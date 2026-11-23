@@ -83,7 +83,9 @@ async function boot() {
   let reveal = 0, revealTarget = TITLE_REVEAL;
   let dream = 0, still = 0, quoteIdx = Math.floor(Math.random() * QUOTES.length), quoteShown = false;
   let elapsed = 0, swirlT = 0;
-  let attractT = 0, attractYaw = 0.08, attractPitch = 0.06; // the slow gaze on the title
+  // The title holds the view of The Starry Night itself: the great cypress at the left, the village
+  // and spire just right of centre, the hills across, the moon high at the right. It barely drifts.
+  let attractT = 0, attractYaw = 0.25, attractPitch = 0.2;
   let hintTimers = [];
   const debug = { dream: null, fixedScale: false };
 
@@ -233,8 +235,8 @@ async function boot() {
     } else {
       // attract: a slow gaze over the valley, starting from wherever the walker last looked
       attractT += dt;
-      player.tYaw = attractYaw + Math.sin(attractT * 0.05) * 0.5;
-      player.tPitch = attractPitch + Math.sin(attractT * 0.07) * 0.05;
+      player.tYaw = attractYaw + Math.sin(attractT * 0.05) * 0.04;
+      player.tPitch = attractPitch + Math.sin(attractT * 0.07) * 0.015;
       player.update(dt, false);
     }
 

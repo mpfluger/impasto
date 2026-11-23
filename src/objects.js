@@ -97,7 +97,10 @@ function buildTerrain(S, world) {
       vec3 n = normalize(vN);
       float dist = length(cameraPosition - vW);
       vec2 seeds = strokeSeeds(vRest, dist);
-      strokeCellMoved(vRest, vW, dist);
+      // Ground seen at a flat angle crowds its strokes together on screen into gravel; there the
+      // strokes are chosen larger, so the near ground is laid in broad strokes as in the painting.
+      float facing = abs(dot(n, normalize(cameraPosition - vW)));
+      strokeCellMoved(vRest, vW, dist / clamp(facing * 1.4, 0.22, 1.0));
       float sx = seeds.x, sy = seeds.y;
       vec2 muv = (vW.xz + 512.0) / 1024.0;
       vec2 jit = vec2(snoise(vec3(vW.xz * 0.11, 1.0)), snoise(vec3(vW.xz * 0.11, 7.0))) * 1.4 / 1024.0;
@@ -160,7 +163,7 @@ function buildTerrain(S, world) {
       col += lampLight(vW, base);
       col = nightShift(col);
       col = applyFog(col, dist);
-      writeOut(col, 1.0, 1.0, screenDir(vW, T), seeds);
+      writeOut(col, 1.0, 0.0, screenDir(vW, T), seeds); // no contour lines across the land; the skyline keeps its own
     }`, { tPatch: { value: tPatch }, tRoad: { value: tRoad } });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;

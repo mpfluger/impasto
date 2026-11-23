@@ -233,6 +233,7 @@ export class Post {
               if (cov <= 0.002) continue;
               float load = 0.6 + 0.4 * r3;
               float h = (0.42 + 0.5 * crown + 0.1 * lip) * pile * load * (0.66 + 0.34 * bristle); // a clear step at every edge
+              if (ii == 1) h = 0.3 + (h - 0.3) * 0.55;         // the land's paint lies flatter: broad strokes, not gravel
               // the stroke carries the colour found at its centre, with a little of what lies beneath
               vec3 base = mix(lc.rgb, c0.rgb, ii == 0 ? 0.0 : 0.22);  // a sky stroke is its own colour
               vec4 A = vec4(mixPaint(base, r1, r2, streak, bristle, j), h);
@@ -396,9 +397,9 @@ export class Post {
 
           float l = lum(col);
           col = mix(vec3(l), col, uSat * (0.97 + 0.3 * uDream));   // a touch less saturated than before
-          // acid drift: hues wander in slow waves across the canvas, a little always, much more in a dream
+          // acid drift: in a dream, hues wander in slow waves across the canvas (awake, colours hold true)
           float wave = sin(vUv.x * 2.3 + vUv.y * 1.7 + uTime * 0.13) + 0.6 * sin(vUv.x * -1.4 + vUv.y * 3.1 - uTime * 0.09 + 2.0);
-          float hr = sin(uTime * 0.11) * (0.05 + 0.4 * uDream) + wave * (0.035 + 0.33 * uDream) + sin(uTime * 0.043 + 1.7) * 0.025;
+          float hr = (sin(uTime * 0.11) * 0.4 + wave * 0.33) * uDream;
           vec3 yiq = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312) * col;
           float ch = cos(hr), sh = sin(hr);
           yiq.yz = vec2(ch * yiq.y - sh * yiq.z, sh * yiq.y + ch * yiq.z);
@@ -420,7 +421,7 @@ export class Post {
           canvas = mix(canvas, vec3(0.2, 0.24, 0.4), edge * 0.75);
           col = mix(canvas, col, vis);
 
-          col += (hash12(fc + fract(uTime) * 100.0) - 0.5) * 0.022;
+          col += (hash12(fc + fract(uTime) * 100.0) - 0.5) * 0.008;
           gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
         }`,
       depthTest: false, depthWrite: false,

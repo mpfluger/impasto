@@ -11,7 +11,8 @@ export class Player {
     this.pos = new THREE.Vector3(START.x, heightAt(START.x, START.z), START.z);
     this.vel = new THREE.Vector3();
     this.vy = 0; this.air = 0; this.grounded = true;
-    this.yaw = 0.08; this.pitch = 0.02; this.tYaw = this.yaw; this.tPitch = this.pitch;
+    // start on the view of The Starry Night (see main.js)
+    this.yaw = 0.25; this.pitch = 0.2; this.tYaw = this.yaw; this.tPitch = this.pitch;
     this.keys = new Set();
     this.bob = 0; this.lastStep = 0;
     this.locked = false;

@@ -364,11 +364,12 @@ export function buildWorld() {
   const flowers = [];
   const palette = [[0.86, 0.16, 0.1], [0.92, 0.25, 0.12], [0.98, 0.95, 0.85], [0.38, 0.35, 0.85], [0.98, 0.82, 0.2], [0.85, 0.45, 0.7]];
   tries = 0;
-  while (flowers.length < 22000 * 7 && tries++ < 400000) {
+  while (flowers.length < 3500 * 7 && tries++ < 400000) {
     const x = (R() - 0.5) * 420, z = (R() - 0.5) * 420 - 40;
     const f = fieldAt(x, z), rd = roadDistance(x, z);
     const near = Math.hypot(x - START.x, z - START.z);
-    const keep = (f === FIELD.MEADOW && R() < 0.8) || (f === FIELD.OLIVE && R() < 0.3) || (rd > 1.8 && rd < 4.5);
+    // a few patches in the meadows, and along the edges of the paths
+    const keep = (rd > 1.8 && rd < 4.5 && R() < 0.6) || (f === FIELD.MEADOW && snoise2(x / 35, z / 35) > 0.5 && R() < 0.6);
     if (!keep || lakeField(x, z) < 1.1 || rd < 1.6 || Math.hypot(x, z) > 330) continue;
     const pick = near < 60 && R() < 0.3 ? 3 : Math.floor(R() * palette.length);
     const c = palette[pick];
