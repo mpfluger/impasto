@@ -97,10 +97,9 @@ function buildTerrain(S, world) {
       vec3 n = normalize(vN);
       float dist = length(cameraPosition - vW);
       vec2 seeds = strokeSeeds(vRest, dist);
-      // Ground seen at a flat angle crowds its strokes together on screen into gravel; there the
-      // strokes are chosen larger, so the near ground is laid in broad strokes as in the painting.
-      float facing = abs(dot(n, normalize(cameraPosition - vW)));
-      strokeCellMoved(vRest, vW, dist / clamp(facing * 1.4, 0.22, 1.0));
+      // Stroke size follows distance alone. Sizing them by viewing angle as well (to broaden the near
+      // ground) made them swap constantly as you walk, and any fixed minimum shatters the near ground.
+      strokeCellMoved(vRest, vW, dist);
       float sx = seeds.x, sy = seeds.y;
       vec2 muv = (vW.xz + 512.0) / 1024.0;
       vec2 jit = vec2(snoise(vec3(vW.xz * 0.11, 1.0)), snoise(vec3(vW.xz * 0.11, 7.0))) * 1.4 / 1024.0;

@@ -176,7 +176,7 @@ export class Post {
               float ord = prio, age = 1e3, sh = prio;
               if (ii == 0){
                 float e = repaintEpoch(prio, uSwirlT), t0 = repaintStart(prio, e);
-                age = uSwirlT - t0; ord = t0; sh = fract(prio + e * 0.6180339);
+                age = uSwirlT - t0; ord = t0 + prio * 0.01; sh = fract(prio + e * 0.6180339);
               }
               float r1 = sh, r2 = fract(sh * 7.13 + 0.31), r3 = fract(sh * 13.7 + 0.71), r4 = fract(sh * 29.3 + 0.17);
               float W = st.w * wmul * (0.82 + 0.3 * r3);
@@ -289,6 +289,7 @@ export class Post {
         uReveal: { value: 0 }, uPaintOn: { value: 1 }, uBloom: { value: 0.8 }, uRelief: { value: 5.2 },
         uSat: { value: 1.1 }, uContrast: { value: 1.05 }, uVignette: { value: 0.3 },
         uOutline: { value: new THREE.Color() }, uCanvas: { value: new THREE.Color() }, uLightView: { value: new THREE.Vector3(-0.6, 0.7, 0.3) },
+        uCamRot: { value: new THREE.Matrix3() }, uTanFov: { value: new THREE.Vector2(1, 1) },
       },
       vertexShader: VS,
       fragmentShader: COMMON + /* glsl */ `
@@ -296,6 +297,7 @@ export class Post {
         uniform vec2 uRes; uniform vec2 uScreen;
         uniform float uNear, uFar, uTime, uDream, uReveal, uPaintOn, uBloom, uRelief, uSat, uContrast, uVignette;
         uniform vec3 uOutline; uniform vec3 uCanvas; uniform vec3 uLightView;
+        uniform mat3 uCamRot; uniform vec2 uTanFov;
         varying vec2 vUv;
         float linD(vec2 uv){ float d = texture(tDepth, uv).r; float z = d * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }
         void main(){
@@ -306,8 +308,14 @@ export class Post {
           float toSide = smoothstep(0.2, 0.85, length(cq));
           float dA = linD(vUv), dB = linD(vUv + vec2(4.0, 0.0) / uRes), dC = linD(vUv + vec2(0.0, 4.0) / uRes);
           float nearShape = smoothstep(0.04, 0.25, max(abs(dB - dA), abs(dC - dA)) / min(dA, min(dB, dC)));
+          // The waves are laid on the world, not on the screen: their phase follows the direction each
+          // pixel looks in, so when you turn they turn with the sky. Tied to the screen, the sky would
+          // slide through them and its strokes would wobble whenever you move. (Whole multiples of the
+          // azimuth keep the phase seamless all the way round.)
+          vec3 vdir = normalize(uCamRot * vec3((vUv * 2.0 - 1.0) * uTanFov, -1.0));
+          float az = atan(vdir.x, vdir.z), el = asin(clamp(vdir.y, -1.0, 1.0));
           // the slow, broad waves of the first version: the picture sways rather than wiggles
-          vec2 ripple = vec2(sin(vUv.y * 9.0 + uTime * 0.7), cos(vUv.x * 8.0 + uTime * 0.6));
+          vec2 ripple = vec2(sin(el * 8.5 + 2.0 * az + uTime * 0.7), cos(5.0 * az + el * 1.5 + uTime * 0.6));
           float amp = (0.0018 + 0.0028 * uDream) * (0.6 + 0.7 * toSide);
           vec2 uv = vUv + ripple * amp;
           // The background flows around things: near the outline of anything standing nearer, what lies
@@ -330,7 +338,7 @@ export class Post {
           if (tl > 1e-3){
             vec2 nrmT = toward / tl, along = vec2(-nrmT.y, nrmT.x);
             float breathe = 0.65 + 0.35 * sin(uTime * 0.7 + dHere * 0.03);
-            float swirl = sin(uTime * 0.45 + dHere * 0.02 + vUv.x * 3.0);
+            float swirl = sin(uTime * 0.45 + dHere * 0.02 + 2.0 * az);
             float strength = smoothstep(0.0, 1.2, tl) * (7.0 + 12.0 * uDream) * breathe;
             uv += (-nrmT * 0.8 + along * swirl * 0.9) * strength * pxs;
           }
@@ -398,7 +406,7 @@ export class Post {
           float l = lum(col);
           col = mix(vec3(l), col, uSat * (0.97 + 0.3 * uDream));   // a touch less saturated than before
           // acid drift: in a dream, hues wander in slow waves across the canvas (awake, colours hold true)
-          float wave = sin(vUv.x * 2.3 + vUv.y * 1.7 + uTime * 0.13) + 0.6 * sin(vUv.x * -1.4 + vUv.y * 3.1 - uTime * 0.09 + 2.0);
+          float wave = sin(az + el * 1.6 + uTime * 0.13) + 0.6 * sin(-az + el * 2.9 - uTime * 0.09 + 2.0);
           float hr = (sin(uTime * 0.11) * 0.4 + wave * 0.33) * uDream;
           vec3 yiq = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312) * col;
           float ch = cos(hr), sh = sin(hr);
@@ -462,6 +470,9 @@ export class Post {
     F.uOutline.value.copy(grade.outline); F.uCanvas.value.copy(grade.canvas);
     camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
     F.uLightView.value.copy(this.S.uLightDir.value).transformDirection(camera.matrixWorldInverse);
+    F.uCamRot.value.setFromMatrix4(camera.matrixWorld);
+    const tanHalf = Math.tan((camera.fov * Math.PI) / 360);
+    F.uTanFov.value.set(tanHalf * camera.aspect, tanHalf);
 
     r.setRenderTarget(this.rtScene);
     r.setClearColor(0x000000, 0);
