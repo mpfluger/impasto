@@ -32,6 +32,11 @@ export class Post {
     this.rtB1 = new THREE.WebGLRenderTarget(4, 4, { ...lin, depthBuffer: false });
     this.rtB2 = new THREE.WebGLRenderTarget(4, 4, { ...lin, depthBuffer: false });
     this.rtGlow = new THREE.WebGLRenderTarget(4, 4, { ...lin, depthBuffer: false });
+    // the finished frame, and the running average of past frames it is blended into (see the resolve pass)
+    this.rtFinal = new THREE.WebGLRenderTarget(4, 4, { ...lin, depthBuffer: false });
+    this.rtHist = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { ...lin, depthBuffer: false }));
+    this.taa = true; this.frame = 0; this.reset = true;
+    this.prevVP = new THREE.Matrix4(); this.prevPos = new THREE.Vector3();
     this.overlay = new THREE.Scene(); // things that glow on top of the finished painting (fireflies)
 
     // Pass 1: drag colour along the brush field (line-integral convolution), and smooth the two
@@ -222,11 +227,21 @@ export class Post {
               float pile = 1.0 + 0.6 * smoothstep(0.62, 0.92, lift);
               float nb = 5.0 + 4.0 * r3;
               float bx = x / W * nb + r1 * 7.0;
-              float hair = hash12(vec2(floor(bx), sh * 91.0));
+              // Bristle detail is kept within what the pixels can show. Each hair's step to the next is
+              // eased over about a pixel, and furrows finer than about two pixels fade out. Unchecked,
+              // they alias and the texture crawls inside the strokes whenever the paint moves.
+              float bpx = W / nb;                                 // pixels per bristle
+              float fine = smoothstep(1.8, 2.8, bpx);
+              float fb = floor(bx), ease = smoothstep(1.0 - min(0.5, 1.0 / bpx), 1.0, bx - fb);
+              float hair = mix(hash12(vec2(fb, sh * 91.0)), hash12(vec2(fb + 1.0, sh * 91.0)), ease);
+              hair = mix(0.5, hair, fine);
               float bristle = (0.5 + 0.5 * sin(bx * 6.2832)) * (0.55 + 0.45 * hair);
-              bristle = mix(0.55, bristle, smoothstep(0.25, 0.7, vnoise2(vec2(floor(bx) * 3.7 + sh * 50.0, y / W * 1.6))));
+              bristle = mix(0.55, bristle, smoothstep(0.25, 0.7, vnoise2(vec2((fb + ease) * 3.7 + sh * 50.0, y / W * 1.6))));
+              bristle = mix(0.55, bristle, fine);
               bristle = mix(bristle, 0.6, smoothstep(0.82, 1.0, lift));
-              float streak = hash12(vec2(floor(bx * 0.5) + 3.0, sh * 37.0));
+              float b2 = bx * 0.5, fs = floor(b2), ease2 = smoothstep(1.0 - min(0.5, 0.5 / bpx), 1.0, b2 - fs);
+              float streak = mix(hash12(vec2(fs + 3.0, sh * 37.0)), hash12(vec2(fs + 4.0, sh * 37.0)), ease2);
+              streak = mix(0.5, streak, smoothstep(0.9, 1.4, bpx));   // streaks are two hairs wide
               // dry brush: toward the lifted end some hairs have run out of paint
               float dry = smoothstep(0.78, 1.0, lift) * (1.0 - smoothstep(0.1, 0.35, hair + 0.3 * (1.0 - lift))) * 0.85;
               cov *= 1.0 - dry;
@@ -388,7 +403,7 @@ export class Post {
             float d1 = linD(uv + o);
             edge = max(edge, smoothstep(0.05, 0.18, (d1 - d0) / d0));
             // land meeting the sky: a broader line, a few pixels thick like a loaded brush
-            float d2 = linD(uv + o * (2.6 + 1.5 * hash12(floor(gl_FragCoord.xy / 9.0))));
+            float d2 = linD(uv + o * (2.6 + 1.5 * hash12(floor(vec2(az, el) * 50.0))));   // varies along the ridge, and stays with it
             if (d0 < 2500.0) skyline = max(skyline, max(step(2500.0, d1), step(2500.0, d2) * 0.85));
           }
           // contours fade with distance, except the skyline: like Vincent's far hills, the ridge of the
@@ -429,7 +444,71 @@ export class Post {
           canvas = mix(canvas, vec3(0.2, 0.24, 0.4), edge * 0.75);
           col = mix(canvas, col, vis);
 
-          col += (hash12(fc + fract(uTime) * 100.0) - 0.5) * 0.008;
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        }`,
+      depthTest: false, depthWrite: false,
+    });
+
+    // Temporal anti-aliasing. Each frame is drawn shifted by a different fraction of a pixel and blended
+    // into the average of the frames before, followed to where they now lie on screen. The paint is full
+    // of detail about a pixel wide (stroke edges, bristle furrows, the relief's highlights), and drawn
+    // once per pixel such detail crawls and shimmers whenever the view moves by part of a pixel; averaged,
+    // it holds still. The past is kept within the range of colours around each pixel now, so things that
+    // move by themselves (swaying trees, birds) leave no trails.
+    this.taaMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tCur: { value: this.rtFinal.texture }, tHist: { value: null }, tDepth: { value: this.rtScene.depthTexture },
+        uInvVP: { value: new THREE.Matrix4() }, uPrevVP: { value: new THREE.Matrix4() },
+        uJit: { value: new THREE.Vector2() }, uTexel: { value: new THREE.Vector2() }, uBlend: { value: 1 },
+      },
+      vertexShader: VS,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tCur, tHist, tDepth; uniform mat4 uInvVP, uPrevVP; uniform vec2 uJit, uTexel; uniform float uBlend;
+        varying vec2 vUv;
+        vec3 toYCoCg(vec3 c){ return vec3(dot(c, vec3(0.25, 0.5, 0.25)), dot(c, vec3(0.5, 0.0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))); }
+        vec3 fromYCoCg(vec3 y){ return vec3(y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z); }
+        // the past frame, sampled sharply (Catmull-Rom from five bilinear taps) so it does not blur as it moves
+        vec3 history(vec2 uv){
+          vec2 pos = uv / uTexel, c = floor(pos - 0.5) + 0.5, f = pos - c;
+          vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+          vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f);
+          vec2 w12 = w1 + w2, t0 = (c - 1.0) * uTexel, t3 = (c + 2.0) * uTexel, t12 = (c + w2 / w12) * uTexel;
+          vec3 r = texture(tHist, vec2(t12.x, t0.y)).rgb * w12.x * w0.y
+                 + texture(tHist, vec2(t0.x, t12.y)).rgb * w0.x * w12.y + texture(tHist, t12).rgb * w12.x * w12.y
+                 + texture(tHist, vec2(t3.x, t12.y)).rgb * w3.x * w12.y + texture(tHist, vec2(t12.x, t3.y)).rgb * w12.x * w3.y;
+          return r / (w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y);
+        }
+        void main(){
+          vec3 cur = toYCoCg(texture(tCur, vUv).rgb);
+          // the range of colours around this pixel now
+          vec3 m1 = vec3(0.0), m2 = vec3(0.0), lo = vec3(1e9), hi = vec3(-1e9);
+          for (int i = 0; i < 9; i++){
+            vec3 c = toYCoCg(texture(tCur, vUv + vec2(float(i % 3 - 1), float(i / 3 - 1)) * uTexel).rgb);
+            m1 += c; m2 += c * c; lo = min(lo, c); hi = max(hi, c);
+          }
+          m1 /= 9.0;
+          vec3 sig = sqrt(max(m2 / 9.0 - m1 * m1, 0.0));
+          lo = max(lo, m1 - 1.25 * sig); hi = min(hi, m1 + 1.25 * sig);
+          // where this pixel's surface lay on screen last frame (the sky, at the far plane, turns with the view)
+          float z = texture(tDepth, vUv).r * 2.0 - 1.0;
+          vec4 wp = uInvVP * vec4(vUv * 2.0 - 1.0 - uJit, z, 1.0);
+          vec4 pc = uPrevVP * vec4(wp.xyz / wp.w, 1.0);
+          vec2 puv = pc.xy / pc.w * 0.5 + 0.5;
+          float a = uBlend;
+          if (pc.w <= 0.0 || puv.x < 0.0 || puv.y < 0.0 || puv.x > 1.0 || puv.y > 1.0) a = 1.0;
+          vec3 hist = clamp(toYCoCg(history(puv)), lo, hi);
+          gl_FragColor = vec4(max(fromYCoCg(mix(hist, cur, a)), 0.0), 1.0);
+        }`,
+      depthTest: false, depthWrite: false,
+    });
+    // onto the screen, with the film grain (fresh every frame, so it is added after the averaging)
+    this.presentMat = new THREE.ShaderMaterial({
+      uniforms: { tSrc: { value: null }, uTime: S.uTime },
+      vertexShader: VS,
+      fragmentShader: COMMON + /* glsl */ `
+        uniform sampler2D tSrc; uniform float uTime; varying vec2 vUv;
+        void main(){
+          vec3 col = texture(tSrc, vUv).rgb + (hash12(gl_FragCoord.xy + fract(uTime) * 100.0) - 0.5) * 0.008;
           gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
         }`,
       depthTest: false, depthWrite: false,
@@ -450,6 +529,10 @@ export class Post {
     this.finalMat.uniforms.uScreen.value.set(sw, sh);
     this.brightMat.uniforms.uTexel.value.set(1 / w, 1 / h);
     this.bw = bw; this.bh = bh;
+    this.rtFinal.setSize(sw, sh);
+    for (const t of this.rtHist) t.setSize(sw, sh);
+    this.taaMat.uniforms.uTexel.value.set(1 / sw, 1 / sh);
+    this.reset = true;
   }
 
   pass(mat, target) {
@@ -474,6 +557,23 @@ export class Post {
     const tanHalf = Math.tan((camera.fov * Math.PI) / 360);
     F.uTanFov.value.set(tanHalf * camera.aspect, tanHalf);
 
+    // this frame's place in the jitter pattern: a sub-pixel shift of the whole projection
+    const pm = camera.projectionMatrix.elements, base8 = pm[8], base9 = pm[9];
+    const T = this.taaMat.uniforms;
+    T.uInvVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert();
+    const vp = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    if (camera.position.distanceTo(this.prevPos) > 4) this.reset = true;   // a jump (into the painting, say)
+    if (this.taa) {
+      this.frame = (this.frame + 1) % 16;
+      const jx = halton(this.frame + 1, 2) - 0.5, jy = halton(this.frame + 1, 3) - 0.5;
+      T.uJit.value.set((2 * jx) / this.w, (2 * jy) / this.h);
+      pm[8] = base8 - T.uJit.value.x; pm[9] = base9 - T.uJit.value.y;
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    } else T.uJit.value.set(0, 0);
+    T.uPrevVP.value.copy(this.prevVP);
+    T.uBlend.value = this.reset || !this.taa ? 1 : 0.1;
+    this.prevVP.copy(vp); this.prevPos.copy(camera.position); this.reset = false;
+
     r.setRenderTarget(this.rtScene);
     r.setClearColor(0x000000, 0);
     r.clear(true, true, false);
@@ -496,6 +596,23 @@ export class Post {
     this.pass(this.blurMat, this.rtB2);
     this.blurMat.uniforms.tSrc.value = this.rtB2.texture; this.blurMat.uniforms.uDir.value.set(0, 1 / this.bh);
     this.pass(this.blurMat, this.rtB1);
-    this.pass(this.finalMat, null);
+    this.pass(this.finalMat, this.rtFinal);
+
+    const [src, dst] = this.rtHist;
+    T.tHist.value = src.texture;
+    this.pass(this.taaMat, dst);
+    this.rtHist.reverse();
+    this.presentMat.uniforms.tSrc.value = dst.texture;
+    this.pass(this.presentMat, null);
+
+    pm[8] = base8; pm[9] = base9;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
+}
+
+// low-discrepancy sequence for the jitter: covers the pixel evenly in a few frames
+function halton(i, b) {
+  let f = 1, r = 0;
+  for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); }
+  return r;
 }

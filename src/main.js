@@ -290,7 +290,7 @@ async function boot() {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-  window.__painting = { S, tod, player, post, camera, debug, audio, setScale: (s) => { scale = s; resize(); } };
+  window.__painting = { S, tod, player, post, camera, scene, debug, audio, setScale: (s) => { scale = s; resize(); } };
 }
 
 boot().catch((e) => { console.error(e); fail('Something went wrong while stretching the canvas: ' + e.message); });

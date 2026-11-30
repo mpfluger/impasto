@@ -58,7 +58,7 @@ GitHub Pages.
 
 ## How it is painted
 
-Nothing is an image file. The world is ordinary 3D geometry, painted every frame in four passes:
+Nothing is an image file. The world is ordinary 3D geometry, painted every frame in five passes:
 
 1. **Scene.** Each material writes three targets: its colour and material id, a *brush field*
    (the direction a stroke should run on screen: along contours, up the cypress flames, round the
@@ -70,6 +70,8 @@ Nothing is an image file. The world is ordinary 3D geometry, painted every frame
 4. **Finish.** The stroke heights are lit like impasto by the scene's own light, so ridges catch
    it and cast small shadows as you move. Then outlines, bloom, colour drift, a slow ripple, and the
    background bending gently around the edges of nearer things.
+5. **Settle.** Each frame is drawn shifted by a different fraction of a pixel and blended into the
+   frames before it (temporal anti-aliasing), so detail a pixel wide holds still as you move.
 
 The sky follows *The Starry Night*: its eleven stars and crescent moon where the painting has them,
 rings of strokes round each vortex, and the dark ultramarine dashes between the light strokes.
@@ -90,10 +92,16 @@ Things that aren't obvious from the code:
   through a half-float texture, and both sides must see the same value.
 - **Strokes on moving things** (swaying trees, the dream's heaving hills) are chosen on the
   object's resting shape and carried along with it (`strokeCellMoved`), otherwise they crawl.
+- **Anything fixed to the screen crawls** when the view moves: build patterns from world positions
+  or view directions (the ripple, the skyline's thickness), never from pixel coordinates, except
+  for what belongs to the canvas itself (its weave, the grain). Detail finer than about two pixels
+  should fade out rather than alias (see the bristles). To measure it, shift the projection by a
+  quarter pixel (`camera.setViewOffset`) with the clocks held, and compare against the first frame
+  shifted by the same amount: whatever is left over is shimmer.
 - **Material ids** are written to the colour target's alpha (+0.5 means "no outline") and index the
   per-material tables at the top of `src/post.js`. Strokes never cross from one id to another.
-- **`window.__painting`** exposes the uniforms, player, time of day and a `debug` object
-  (`dream`, `fixedScale`). The browser tests and the screenshot script rely on it.
+- **`window.__painting`** exposes the uniforms, player, time of day, scene and a `debug` object
+  (`dream`, `fixedScale`); `post.taa = false` turns the temporal anti-aliasing off. The browser tests and the screenshot script rely on it.
 
 ## Credits
 

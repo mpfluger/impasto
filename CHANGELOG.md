@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The paint holds still as you move: each frame is drawn shifted by a fraction of a pixel and
+  blended with the ones before (temporal anti-aliasing), bristle furrows too fine for the screen
+  fade out instead of shimmering, and the skyline's brushed line no longer crawls when you turn.
+- The opening view and the title frame *The Starry Night*; fewer flowers; no contour lines
+  across the land; colour drift only in the dream.
+- The canvas ripple and the swirl around edges turn with the world instead of the screen.
+
 ## 1.0.0 — 2026-11-22
 
 First release.
