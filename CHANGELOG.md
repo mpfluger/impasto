@@ -12,7 +12,10 @@
   sky's repainting, the ripple, the bending around edges, wind, water, fireflies and crows all
   wait for the dream. **Z** dreams at once (and keeps dreaming as you walk) or wakes you.
 - At night the land takes the painting's colours, deep blue-greens and ultramarine with lighter
-  moonlit strokes, instead of a pale mint green; the flowers (not in the painting) close at night.
+  moonlit strokes, darker than the sky, instead of a pale mint green; the flowers (not in the
+  painting) close at night.
+- The stars glow in warm creams and yellows instead of fading into the swirl; the village's lit
+  windows read from afar as the painting's yellow squares; fewer cypresses crowd the village.
 - Standing still, the picture settles completely instead of flickering faintly at stroke edges; it
   also stays sharper and steadier as you move (the anti-aliasing no longer resamples its own
   history at a new offset every frame).

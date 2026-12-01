@@ -286,13 +286,15 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
       if (a < R * 1.15){
         float x = a / R;
         float tw = 0.93 + 0.07 * sin(t * 1.3 + float(j) * 2.1);
-        float halo = smoothstep(1.08, 0.3, x) * tw;
+        // they glow: the halo is laid on fully, in warm creams and yellow-greens, so each star reads as
+        // a lamp in the sky rather than a pale patch in the swirl
+        float halo = smoothstep(1.08, 0.45, x) * tw;
         float rings = 0.5 + 0.5 * cos(x * 17.0 + float(j));
-        vec3 hc = mix(vec3(0.94, 0.95, 0.78), vec3(0.78, 0.9, 0.6), rings);
-        hc = mix(hc, vec3(0.6, 0.76, 0.86), smoothstep(0.55, 1.0, x) * 0.6);
-        col = mix(col, hc, halo * 0.88 * uStarAmt);
-        col = mix(col, vec3(1.0, 0.95, 0.62), smoothstep(0.42, 0.2, x) * uStarAmt);
-        col = mix(col, vec3(1.0, 0.7, 0.16), smoothstep(0.2, 0.1, x) * uStarAmt);
+        vec3 hc = mix(vec3(1.0, 0.97, 0.72), vec3(0.86, 0.93, 0.56), rings);
+        hc = mix(hc, vec3(0.64, 0.8, 0.84), smoothstep(0.65, 1.0, x) * 0.55);
+        col = mix(col, hc, halo * uStarAmt);
+        col = mix(col, vec3(1.0, 0.94, 0.56), smoothstep(0.5, 0.26, x) * uStarAmt);
+        col = mix(col, vec3(1.0, 0.72, 0.18), smoothstep(0.22, 0.1, x) * uStarAmt);
         vec3 ct = cross(S.xyz, d); float cl2 = length(ct);
         if (cl2 > 1e-5) tang += ct / cl2 * halo * 8.0 * uStarAmt;
       }

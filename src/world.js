@@ -307,6 +307,12 @@ export function buildWorld() {
     addCyp(x, z, h, h * (0.12 + R2() * 0.03)); made++;
     halfway.push([x, z]);
   }
+  // The painting's village sits among rounded trees, not cypresses: thin out those close round it, a
+  // few left standing (only now, once everything placed after them has been, so nothing else moves)
+  for (let i = cypresses.length - 1; i >= 3; i--) {
+    const c = cypresses[i];
+    if (Math.hypot(c.x - VILLAGE.x, c.z - VILLAGE.z) < 68 && i % 4 !== 0) cypresses.splice(i, 1);
+  }
   for (const c of cypresses) {
     c.y = heightAt(c.x, c.z) - 0.6;
     obstacles.push({ x: c.x, z: c.z, r: c.r * 0.45 });

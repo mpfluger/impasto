@@ -149,9 +149,10 @@ function buildTerrain(S, world) {
       // At night the land takes the painting's colours: deep blue-greens and ultramarine, with lighter
       // blue-green strokes where the moon catches it. The fields keep only a little of their own hue.
       // (laid on strongly: the blue moonlight greys them)
-      vec3 nightLand = mix(vec3(0.03, 0.3, 0.36), vec3(0.18, 0.5, 0.16), smoothstep(0.35, 0.9, sx));   // teal to green
-      nightLand = mix(nightLand, vec3(0.04, 0.07, 0.42), smoothstep(0.5, 0.12, sy) * 0.85);             // ultramarine
-      nightLand = mix(nightLand, vec3(0.46, 0.68, 0.48), smoothstep(0.8, 0.97, sy) * 0.8);              // moonlit
+      // The land stays darker than the sky, as in the painting, even where it faces the moon.
+      vec3 nightLand = mix(vec3(0.02, 0.22, 0.24), vec3(0.13, 0.36, 0.1), smoothstep(0.35, 0.9, sx));   // teal to green
+      nightLand = mix(nightLand, vec3(0.03, 0.05, 0.3), smoothstep(0.5, 0.12, sy) * 0.85);              // ultramarine
+      nightLand = mix(nightLand, vec3(0.4, 0.6, 0.42), smoothstep(0.82, 0.97, sy) * 0.8);               // moonlit
       base = mix(base, mix(nightLand, base * 0.6, 0.15), uNight);
       // the Alpilles
       float rC = length(vW.xz);
@@ -508,12 +509,17 @@ function buildVillage(S, world) {
         vec2 cell = floor(g); vec2 f = fract(g);
         float inside = step(0.0, g.x) * step(uv.x, L - 0.9) * step(0.0, g.y) * step(uv.y, H - 0.6);
         float win = inside * step(0.27, f.x) * step(f.x, 0.6) * step(0.1, f.y) * step(f.y, 0.56);
+        // Seen from afar a lit window is smaller than a brush stroke and the paint would lose it; the
+        // painting makes them big yellow squares. So their light grows with distance, to about a stroke
+        // across, and shrinks smoothly back to the window as you come near.
+        float grow = smoothstep(30.0, 140.0, dist);
+        float winGlow = inside * step(0.27 - 0.2 * grow, f.x) * step(f.x, 0.6 + 0.2 * grow) * step(0.1, f.y) * step(f.y, 0.56 + 0.3 * grow);
         float shutter = inside * (step(0.1, f.x) * step(f.x, 0.25) + step(0.62, f.x) * step(f.x, 0.77)) * step(0.1, f.y) * step(f.y, 0.56);
         float lit = step(0.32, hash12(cell + seed * 91.0)) * (part > 1.5 ? 0.0 : 1.0);
         vec3 shutCol = fract(seed * 5.3) < 0.5 ? vec3(0.22, 0.5, 0.44) : vec3(0.28, 0.44, 0.78);
         base = mix(base, shutCol, shutter * 0.85);
         base = mix(base, vec3(0.1, 0.14, 0.3), win);
-        glow = win * lit * uWindowAmt;
+        glow = winGlow * lit * uWindowAmt;
       }
       T = normalize(T + vec3(1e-5));
       vec3 col = shadeLit(base, n, 1.0) + lampLight(vW, base);
