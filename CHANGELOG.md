@@ -11,13 +11,15 @@
 - Awake, the painting holds still, as on the canvas: the hour stays at *The Starry Night*, and the
   sky's repainting, the ripple, the bending around edges, wind, water, fireflies and crows all
   wait for the dream. **Z** dreams at once (and keeps dreaming as you walk) or wakes you.
-- At night the land takes the painting's colours, deep blue-greens and ultramarine with lighter
-  moonlit strokes, darker than the sky, instead of a pale mint green; the flowers (not in the
-  painting) close at night.
-- The stars glow in warm creams and yellows instead of fading into the swirl; the village's lit
-  windows read from afar as the painting's yellow squares; fewer cypresses crowd the village.
-- The far hills at night keep their blues, with light blue strokes running along them, instead of
-  a flat dark purple band.
+- The night is painted in *The Starry Night*'s own colours, measured from a photograph of the
+  canvas: a mid-toned, grey-teal blue sky with cream and yellow-green lights (it was a dark, deep
+  ultramarine), slate blue-grey land, teal-blue hills with grey-green strokes along them, and a
+  greyer cypress with teal-blue and pale strokes. Less saturation and almost no vignette.
+- The stars are round discs of clear rings, cream and light blue round a yellow centre; the
+  village's lit windows read from afar as the painting's yellow squares; fewer cypresses crowd
+  the village; the flowers (not in the painting) close at night.
+- The paint's relief is lit from slopes measured across a few pixels, with broader highlights, and
+  walking no longer rolls the view from side to side with each step.
 - Standing still, the picture settles completely instead of flickering faintly at stroke edges; it
   also stays sharper and steadier as you move (the anti-aliasing no longer resamples its own
   history at a new offset every frame).

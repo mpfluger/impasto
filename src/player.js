@@ -115,7 +115,7 @@ export class Player {
       const step = Math.floor(this.bob / Math.PI);
       if (step !== this.lastStep) { this.lastStep = step; this.onStep(Math.min(1, this.speed / 4)); }
     }
-    const bobAmt = Math.min(1, this.speed / 3.4) * 0.045;
+    const bobAmt = Math.min(1, this.speed / 3.4) * 0.025;
 
     // edge turning: rest the cursor near a screen edge and the view keeps drifting that way
     if (active && this.freeLook && this.mouseIn && !this.locked) {
@@ -128,6 +128,7 @@ export class Player {
     this.yaw += (this.tYaw - this.yaw) * sm;
     this.pitch += (this.tPitch - this.pitch) * sm;
     this.camera.position.set(this.pos.x, this.pos.y + EYE + Math.abs(Math.sin(this.bob)) * bobAmt, this.pos.z);
-    this.camera.rotation.set(this.pitch, this.yaw, Math.sin(this.bob) * bobAmt * 0.12, 'YXZ');
+    // no roll with the steps: a painting that rocks from side to side as you walk reads as wobbling
+    this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
   }
 }

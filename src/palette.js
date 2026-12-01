@@ -6,12 +6,14 @@ const V3 = THREE.Vector3;
 
 // Four moods, each a homage: The Starry Night, a rose dawn, Wheat Field with Cypresses, The Sower.
 const MOODS = {
+  // measured from the painting itself (MoMA's photograph): a mid-toned, grey-teal blue night with
+  // cream and yellow-green lights, far from a deep ultramarine
   night: {
-    skyTop: '#22408e', skyMid: '#3463ac', skyHor: '#5f8fb8', swirlA: '#86c4d8', swirlB: '#eef3cf',
-    sunCol: '#ffe070', starCore: '#fffbd0', starHalo: '#f2dc66', cloudCol: '#c8d8f0', cloudShade: '#5a78b0',
-    lightCol: '#a6b6d6', ambSky: '#5f74b0', ambGround: '#3a4668', shadowTint: '#28287a', fog: '#2c4c8c',
-    outline: '#081030', waterDeep: '#0c2050', lampCol: '#ffc04a', canvas: '#e9e1cc',
-    cloudAmt: 0.0, lampAmt: 1.0, windowAmt: 1.0, sat: 1.16, contrast: 1.15, vignette: 0.32, bloom: 0.45,
+    skyTop: '#457aa8', skyMid: '#5494c0', skyHor: '#78aec6', swirlA: '#94bcb2', swirlB: '#e2e4aa',
+    sunCol: '#ffe070', starCore: '#fff6c0', starHalo: '#e6dc8c', cloudCol: '#c8d8f0', cloudShade: '#5a78b0',
+    lightCol: '#b4c2bc', ambSky: '#7890a0', ambGround: '#4a5a64', shadowTint: '#2a3c52', fog: '#4a6878',
+    outline: '#18242c', waterDeep: '#1c3a50', lampCol: '#ffc04a', canvas: '#e9e1cc',
+    cloudAmt: 0.0, lampAmt: 1.0, windowAmt: 1.0, sat: 1.05, contrast: 1.0, vignette: 0.1, bloom: 0.35,
   },
   dawn: {
     skyTop: '#4f62b4', skyMid: '#d9a3b0', skyHor: '#f6cf86', swirlA: '#f8d6b8', swirlB: '#fff4d8',

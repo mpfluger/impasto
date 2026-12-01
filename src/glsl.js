@@ -188,8 +188,8 @@ vec3 lampLight(vec3 wp, vec3 base){
 }
 vec3 nightShift(vec3 col){
   float l = lum(col);
-  vec3 nc = vec3(l * 0.55, l * 0.85 + 0.02, l * 1.3 + 0.07);
-  return mix(col, nc, uNight * 0.16) * (1.0 + uNight * 0.18);   // a light blue cast, not a blue wash
+  vec3 nc = vec3(l * 0.72, l * 1.0 + 0.02, l * 1.12 + 0.04);
+  return mix(col, nc, uNight * 0.16) * (1.0 + uNight * 0.18);   // a light grey-teal cast, as in the painting
 }
 vec3 applyFog(vec3 col, float dist){
   float f = smoothstep(80.0, 900.0, dist);
@@ -288,13 +288,15 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
         float tw = 0.93 + 0.07 * sin(t * 1.3 + float(j) * 2.1);
         // they glow: the halo is laid on fully, in warm creams and yellow-greens, so each star reads as
         // a lamp in the sky rather than a pale patch in the swirl
-        float halo = smoothstep(1.08, 0.45, x) * tw;
-        float rings = 0.5 + 0.5 * cos(x * 17.0 + float(j));
-        vec3 hc = mix(vec3(1.0, 0.97, 0.72), vec3(0.86, 0.93, 0.56), rings);
-        hc = mix(hc, vec3(0.64, 0.8, 0.84), smoothstep(0.65, 1.0, x) * 0.55);
+        // As in the painting: a round disc of clear rings, cream and pale yellow-green alternating with
+        // light blue, round a yellow centre with an orange heart, and a crisp edge against the sky.
+        float halo = smoothstep(1.02, 0.9, x) * tw;
+        float rings = smoothstep(0.25, 0.75, 0.5 + 0.5 * cos(x * 11.0 + float(j)));
+        vec3 hc = mix(vec3(0.6, 0.78, 0.84), vec3(0.96, 0.95, 0.74), rings);
+        hc = mix(hc, vec3(0.84, 0.9, 0.6), smoothstep(0.35, 0.65, x) * rings * 0.5);
         col = mix(col, hc, halo * uStarAmt);
-        col = mix(col, vec3(1.0, 0.94, 0.56), smoothstep(0.5, 0.26, x) * uStarAmt);
-        col = mix(col, vec3(1.0, 0.72, 0.18), smoothstep(0.22, 0.1, x) * uStarAmt);
+        col = mix(col, vec3(1.0, 0.92, 0.5), smoothstep(0.36, 0.28, x) * uStarAmt);
+        col = mix(col, vec3(0.98, 0.62, 0.14), smoothstep(0.16, 0.1, x) * uStarAmt);
         vec3 ct = cross(S.xyz, d); float cl2 = length(ct);
         if (cl2 > 1e-5) tang += ct / cl2 * halo * 8.0 * uStarAmt;
       }

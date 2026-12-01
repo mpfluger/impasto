@@ -361,13 +361,15 @@ export class Post {
 
           // impasto: each stroke's height is lit like thick oil paint under a raking gallery light
           float hC = P.a;
-          float hL = texture(tPaint, uv - vec2(px.x, 0.0)).a, hR = texture(tPaint, uv + vec2(px.x, 0.0)).a;
-          float hD = texture(tPaint, uv - vec2(0.0, px.y)).a, hU = texture(tPaint, uv + vec2(0.0, px.y)).a;
-          // a wider baseline catches the body of each stroke, the narrow one its furrows
-          float hL2 = texture(tPaint, uv - vec2(px.x * 2.5, 0.0)).a, hR2 = texture(tPaint, uv + vec2(px.x * 2.5, 0.0)).a;
-          float hD2 = texture(tPaint, uv - vec2(0.0, px.y * 2.5)).a, hU2 = texture(tPaint, uv + vec2(0.0, px.y * 2.5)).a;
+          // Slopes are measured across a few pixels, never one: a one-pixel slope re-rolls whenever the
+          // view moves by part of a pixel, and the ridges' light shimmers as you turn or walk.
+          float hL = texture(tPaint, uv - vec2(px.x * 1.5, 0.0)).a, hR = texture(tPaint, uv + vec2(px.x * 1.5, 0.0)).a;
+          float hD = texture(tPaint, uv - vec2(0.0, px.y * 1.5)).a, hU = texture(tPaint, uv + vec2(0.0, px.y * 1.5)).a;
+          // a wider baseline catches the body of each stroke, the narrower one its furrows
+          float hL2 = texture(tPaint, uv - vec2(px.x * 3.0, 0.0)).a, hR2 = texture(tPaint, uv + vec2(px.x * 3.0, 0.0)).a;
+          float hD2 = texture(tPaint, uv - vec2(0.0, px.y * 3.0)).a, hU2 = texture(tPaint, uv + vec2(0.0, px.y * 3.0)).a;
           float rel = uRelief * uRes.y / 720.0;
-          vec2 grad = vec2(hL - hR, hD - hU) * 0.6 + vec2(hL2 - hR2, hD2 - hU2) * 0.24;
+          vec2 grad = vec2(hL - hR, hD - hU) * 0.4 + vec2(hL2 - hR2, hD2 - hU2) * 0.2;
           vec3 nrm = normalize(vec3(grad * rel, 1.0));
           // The paint is lit by the scene's own light (the moon by night, the sun by day), seen from where
           // you stand: turn, and the ridges catch it differently and their shadows swing round.
@@ -376,7 +378,7 @@ export class Post {
           vec3 Ld = normalize(vec3(ldir * 0.8, 0.5 + 0.25 * max(uLightView.z, 0.0)));
           float diff = dot(nrm, Ld) - Ld.z;                 // 0 on flat paint, +/- on slopes
           vec3 Hh = normalize(Ld + vec3(0.0, 0.0, 1.0));
-          float spec = pow(max(dot(nrm, Hh), 0.0), 26.0);
+          float spec = pow(max(dot(nrm, Hh), 0.0), 14.0);   // broad, so a highlight is never a single pixel
           float cavity = smoothstep(0.02, 0.3, hC);         // valleys between strokes hold shadow
           float shade = (1.0 + max(diff, 0.0) * 0.7 + min(diff, 0.0) * 0.55) * mix(0.9, 1.0, cavity);
           col *= mix(1.0, shade, uPaintOn);
@@ -389,7 +391,7 @@ export class Post {
           }
           col *= 1.0 - smoothstep(0.04, 0.22, occ) * 0.38 * uPaintOn;
           // old oil paint: a soft, mostly matte sheen on the ridges that face the light
-          col += spec * 0.13 * uPaintOn * (0.3 + lum(col)) * cavity * vec3(1.0, 0.98, 0.93);
+          col += spec * 0.1 * uPaintOn * (0.3 + lum(col)) * cavity * vec3(1.0, 0.98, 0.93);
 
           // contour lines where a nearer form meets a farther one
           float d0 = linD(uv); vec4 c0 = texture(tColor, uv);

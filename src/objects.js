@@ -150,20 +150,22 @@ function buildTerrain(S, world) {
       // blue-green strokes where the moon catches it. The fields keep only a little of their own hue.
       // (laid on strongly: the blue moonlight greys them)
       // The land stays darker than the sky, as in the painting, even where it faces the moon.
-      vec3 nightLand = mix(vec3(0.02, 0.22, 0.24), vec3(0.13, 0.36, 0.1), smoothstep(0.35, 0.9, sx));   // teal to green
-      nightLand = mix(nightLand, vec3(0.03, 0.05, 0.3), smoothstep(0.5, 0.12, sy) * 0.85);              // ultramarine
-      nightLand = mix(nightLand, vec3(0.4, 0.6, 0.42), smoothstep(0.82, 0.97, sy) * 0.8);               // moonlit
+      // (measured from the painting: slate blues and grey-greens)
+      vec3 nightLand = mix(vec3(0.16, 0.3, 0.38), vec3(0.28, 0.36, 0.32), smoothstep(0.35, 0.9, sx));   // slate teal to grey-green
+      nightLand = mix(nightLand, vec3(0.12, 0.16, 0.3), smoothstep(0.5, 0.12, sy) * 0.85);              // deep blue
+      nightLand = mix(nightLand, vec3(0.44, 0.56, 0.6), smoothstep(0.82, 0.97, sy) * 0.8);              // moonlit
       base = mix(base, mix(nightLand, base * 0.6, 0.15), uNight);
       // the Alpilles
       float rC = length(vW.xz);
       float mt = smoothstep(290.0, 420.0, rC) * smoothstep(5.0, 22.0, vW.y + snoise(vec3(vW.xz * 0.01, 2.0)) * 6.0);
       float ridge = snoise(vec3(vW.xz * 0.03, vW.y * 0.05));
       // the hills in the painting's blues: mid blue with lighter and deeper strokes
-      vec3 mcol = mix(vec3(0.2, 0.27, 0.58), vec3(0.4, 0.5, 0.8), sx);
-      mcol = mix(mcol, vec3(0.13, 0.19, 0.44), smoothstep(0.0, -0.5, ridge) * 0.6);
-      mcol = mix(mcol, vec3(0.55, 0.64, 0.88), smoothstep(0.5, 0.9, ridge) * smoothstep(0.6, 0.9, sy) * 0.5);
+      // (at night, as measured from the painting: teal blues with grey-green lights)
+      vec3 mcol = mix(mix(vec3(0.2, 0.27, 0.58), vec3(0.22, 0.38, 0.55), uNight), mix(vec3(0.4, 0.5, 0.8), vec3(0.4, 0.56, 0.66), uNight), sx);
+      mcol = mix(mcol, mix(vec3(0.13, 0.19, 0.44), vec3(0.14, 0.2, 0.32), uNight), smoothstep(0.0, -0.5, ridge) * 0.6);
+      mcol = mix(mcol, mix(vec3(0.55, 0.64, 0.88), vec3(0.5, 0.62, 0.6), uNight), smoothstep(0.5, 0.9, ridge) * smoothstep(0.6, 0.9, sy) * 0.5);
       // and, as in the painting, light blue strokes running along them, so they roll rather than lie flat
-      mcol = mix(mcol, vec3(0.5, 0.64, 0.95), smoothstep(0.72, 0.95, sy) * smoothstep(0.1, 0.5, ridge + 0.4) * 0.7);
+      mcol = mix(mcol, mix(vec3(0.5, 0.64, 0.95), vec3(0.48, 0.66, 0.78), uNight), smoothstep(0.72, 0.95, sy) * smoothstep(0.1, 0.5, ridge + 0.4) * 0.7);
       base = mix(base, mcol * (1.0 - 0.12 * uNight), mt);   // the hills stand a little darker than the night sky
       T = normalize(mix(T, sl > 0.03 ? contour / sl : T, mt));
       T = normalize(T - n * dot(T, n) + vec3(1e-5));
@@ -276,15 +278,18 @@ function buildCypresses(S, world) {
       vec3 V = normalize(cameraPosition - vW);
       // deep green flames, lighter and blue-green where they turn to the light, umber at their edges
       // the painting's cypress: mid greens with lighter strokes, and warm, fairly light browns
-      vec3 dark = vec3(0.09, 0.26, 0.13), mid = vec3(0.17, 0.44, 0.2), hi = vec3(0.36, 0.62, 0.27);
-      vec3 blueGreen = vec3(0.12, 0.38, 0.33), umber = vec3(0.6, 0.34, 0.13);
+      // (at night, as measured from the painting: greyer greens, teal-blue strokes and pale grey-green lights)
+      vec3 dark = mix(vec3(0.09, 0.26, 0.13), vec3(0.1, 0.22, 0.17), uNight);
+      vec3 mid = mix(vec3(0.17, 0.44, 0.2), vec3(0.18, 0.36, 0.27), uNight);
+      vec3 hi = mix(vec3(0.36, 0.62, 0.27), vec3(0.52, 0.64, 0.54), uNight);
+      vec3 blueGreen = mix(vec3(0.12, 0.38, 0.33), vec3(0.17, 0.42, 0.52), uNight), umber = vec3(0.6, 0.34, 0.13);
       vec3 base = mix(dark, mid, 0.35 + 0.65 * seeds.x * (0.6 + 0.4 * vInfo.x));
       base = mix(base, hi, smoothstep(0.62, 0.95, seeds.x) * smoothstep(-0.2, 0.6, dot(n, uLightDir)) * 0.8);
-      base = mix(base, blueGreen, smoothstep(0.3, 0.05, seeds.y) * 0.45);
+      base = mix(base, blueGreen, smoothstep(0.3 + 0.12 * uNight, 0.05, seeds.y) * (0.45 + 0.2 * uNight));
       float rim = 1.0 - abs(dot(n, V));
       float edgeLine = smoothstep(0.6, 0.9, rim) * (0.75 + 0.25 * vInfo.x);
       base = mix(base, umber, edgeLine * 0.85);
-      vec3 col = shadeLit(base * 1.35, n, mix(0.6, 1.0, smoothstep(0.0, 0.3, vH)));
+      vec3 col = shadeLit(base * mix(1.35, 1.9, uNight), n, mix(0.6, 1.0, smoothstep(0.0, 0.3, vH)));
       col += lampLight(vW, base) * 0.6;
       col = mix(col, nightShift(col), 0.15);                // keep its greens and browns at night
       col = mix(col, base * 1.2, edgeLine * 0.45);
