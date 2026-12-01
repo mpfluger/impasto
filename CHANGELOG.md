@@ -8,6 +8,12 @@
 - The opening view and the title frame *The Starry Night*; fewer flowers; no contour lines
   across the land; colour drift only in the dream.
 - The canvas ripple and the swirl around edges turn with the world instead of the screen.
+- Awake, the painting holds still, as on the canvas: the hour stays at *The Starry Night*, and the
+  sky's repainting, the ripple, the bending around edges, wind, water, fireflies and crows all
+  wait for the dream. **Z** dreams at once (and keeps dreaming as you walk) or wakes you.
+- Standing still, the picture settles completely instead of flickering faintly at stroke edges; it
+  also stays sharper and steadier as you move (the anti-aliasing no longer resamples its own
+  history at a new offset every frame).
 
 ## 1.0.0 — 2026-11-22
 

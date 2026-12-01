@@ -35,7 +35,7 @@ export class Post {
     // the finished frame, and the running average of past frames it is blended into (see the resolve pass)
     this.rtFinal = new THREE.WebGLRenderTarget(4, 4, { ...lin, depthBuffer: false });
     this.rtHist = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { ...lin, depthBuffer: false }));
-    this.taa = true; this.frame = 0; this.reset = true;
+    this.taa = true; this.frame = 0; this.reset = true; this.stillFrames = 0;
     this.prevVP = new THREE.Matrix4(); this.prevPos = new THREE.Vector3();
     this.overlay = new THREE.Scene(); // things that glow on top of the finished painting (fireflies)
 
@@ -182,6 +182,7 @@ export class Post {
               if (ii == 0){
                 float e = repaintEpoch(prio, uSwirlT), t0 = repaintStart(prio, e);
                 age = uSwirlT - t0; ord = t0 + prio * 0.01; sh = fract(prio + e * 0.6180339);
+                if (uDream <= 0.0) age = 1e3;   // awake the sky's clock stands still: no stroke is left half-laid
               }
               float r1 = sh, r2 = fract(sh * 7.13 + 0.31), r3 = fract(sh * 13.7 + 0.71), r4 = fract(sh * 29.3 + 0.17);
               float W = st.w * wmul * (0.82 + 0.3 * r3);
@@ -316,13 +317,10 @@ export class Post {
         varying vec2 vUv;
         float linD(vec2 uv){ float d = texture(tDepth, uv).r; float z = d * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }
         void main(){
-          // The canvas breathes: the picture ripples in slow waves, a little always and more in a dream,
-          // most toward the sides of the screen and around shapes, where outlines waver against what lies
-          // behind them.
+          // In a dream the canvas breathes: the picture ripples in slow waves, most toward the sides of
+          // the screen. Awake it holds still, as the painting does.
           vec2 cq = vUv - 0.5; cq.x *= uScreen.x / uScreen.y;
           float toSide = smoothstep(0.2, 0.85, length(cq));
-          float dA = linD(vUv), dB = linD(vUv + vec2(4.0, 0.0) / uRes), dC = linD(vUv + vec2(0.0, 4.0) / uRes);
-          float nearShape = smoothstep(0.04, 0.25, max(abs(dB - dA), abs(dC - dA)) / min(dA, min(dB, dC)));
           // The waves are laid on the world, not on the screen: their phase follows the direction each
           // pixel looks in, so when you turn they turn with the sky. Tied to the screen, the sky would
           // slide through them and its strokes would wobble whenever you move. (Whole multiples of the
@@ -331,15 +329,15 @@ export class Post {
           float az = atan(vdir.x, vdir.z), el = asin(clamp(vdir.y, -1.0, 1.0));
           // the slow, broad waves of the first version: the picture sways rather than wiggles
           vec2 ripple = vec2(sin(el * 8.5 + 2.0 * az + uTime * 0.7), cos(5.0 * az + el * 1.5 + uTime * 0.6));
-          float amp = (0.0018 + 0.0028 * uDream) * (0.6 + 0.7 * toSide);
+          float amp = 0.0046 * uDream * (0.6 + 0.7 * toSide);
           vec2 uv = vUv + ripple * amp;
-          // The background flows around things: near the outline of anything standing nearer, what lies
+          // In a dream the background flows around things: near the outline of anything standing nearer, what lies
           // behind is gently pushed away from it and swirled along it, slowly breathing. The object itself
           // stays still; only the world behind it bends, like air shimmering round a flame.
           vec2 pxs = 1.0 / uRes * (uRes.y / 1080.0);
           float dHere = linD(vUv);
           vec2 toward = vec2(0.0);
-          for (int k = 0; k < 8; k++){
+          if (uDream > 0.0) for (int k = 0; k < 8; k++){
             float a = float(k) * 0.7854;
             vec2 dir = vec2(cos(a), sin(a));
             for (int j = 0; j < 3; j++){
@@ -354,7 +352,7 @@ export class Post {
             vec2 nrmT = toward / tl, along = vec2(-nrmT.y, nrmT.x);
             float breathe = 0.65 + 0.35 * sin(uTime * 0.7 + dHere * 0.03);
             float swirl = sin(uTime * 0.45 + dHere * 0.02 + 2.0 * az);
-            float strength = smoothstep(0.0, 1.2, tl) * (7.0 + 12.0 * uDream) * breathe;
+            float strength = smoothstep(0.0, 1.2, tl) * 19.0 * uDream * breathe;
             uv += (-nrmT * 0.8 + along * swirl * 0.9) * strength * pxs;
           }
           vec2 px = 1.0 / uRes;
@@ -459,11 +457,11 @@ export class Post {
       uniforms: {
         tCur: { value: this.rtFinal.texture }, tHist: { value: null }, tDepth: { value: this.rtScene.depthTexture },
         uInvVP: { value: new THREE.Matrix4() }, uPrevVP: { value: new THREE.Matrix4() },
-        uJit: { value: new THREE.Vector2() }, uTexel: { value: new THREE.Vector2() }, uBlend: { value: 1 },
+        uJit: { value: new THREE.Vector2() }, uTexel: { value: new THREE.Vector2() }, uBlend: { value: 1 }, uClamp: { value: 1 },
       },
       vertexShader: VS,
       fragmentShader: /* glsl */ `
-        uniform sampler2D tCur, tHist, tDepth; uniform mat4 uInvVP, uPrevVP; uniform vec2 uJit, uTexel; uniform float uBlend;
+        uniform sampler2D tCur, tHist, tDepth; uniform mat4 uInvVP, uPrevVP; uniform vec2 uJit, uTexel; uniform float uBlend, uClamp;
         varying vec2 vUv;
         vec3 toYCoCg(vec3 c){ return vec3(dot(c, vec3(0.25, 0.5, 0.25)), dot(c, vec3(0.5, 0.0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))); }
         vec3 fromYCoCg(vec3 y){ return vec3(y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z); }
@@ -493,22 +491,27 @@ export class Post {
           float z = texture(tDepth, vUv).r * 2.0 - 1.0;
           vec4 wp = uInvVP * vec4(vUv * 2.0 - 1.0 - uJit, z, 1.0);
           vec4 pc = uPrevVP * vec4(wp.xyz / wp.w, 1.0);
-          vec2 puv = pc.xy / pc.w * 0.5 + 0.5;
+          // The history is kept unjittered: the pixel's sample is its own centre this frame, nudged by the
+          // jitter, so only the surface's own motion moves where the history is read. (Following the
+          // jitter as well would resample the history at a new sub-pixel offset every frame: blurring it,
+          // and flickering even when nothing moves.)
+          vec2 puv = pc.xy / pc.w * 0.5 + 0.5 + uJit * 0.5;
           float a = uBlend;
           if (pc.w <= 0.0 || puv.x < 0.0 || puv.y < 0.0 || puv.x > 1.0 || puv.y > 1.0) a = 1.0;
-          vec3 hist = clamp(toYCoCg(history(puv)), lo, hi);
+          vec3 hist = toYCoCg(history(puv));
+          hist = mix(hist, clamp(hist, lo, hi), uClamp);
           gl_FragColor = vec4(max(fromYCoCg(mix(hist, cur, a)), 0.0), 1.0);
         }`,
       depthTest: false, depthWrite: false,
     });
     // onto the screen, with the film grain (fresh every frame, so it is added after the averaging)
     this.presentMat = new THREE.ShaderMaterial({
-      uniforms: { tSrc: { value: null }, uTime: S.uTime },
+      uniforms: { tSrc: { value: null }, uSeed: { value: 0 } },
       vertexShader: VS,
       fragmentShader: COMMON + /* glsl */ `
-        uniform sampler2D tSrc; uniform float uTime; varying vec2 vUv;
+        uniform sampler2D tSrc; uniform float uSeed; varying vec2 vUv;
         void main(){
-          vec3 col = texture(tSrc, vUv).rgb + (hash12(gl_FragCoord.xy + fract(uTime) * 100.0) - 0.5) * 0.008;
+          vec3 col = texture(tSrc, vUv).rgb + (hash12(gl_FragCoord.xy + fract(uSeed) * 100.0) - 0.5) * 0.008;
           gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
         }`,
       depthTest: false, depthWrite: false,
@@ -571,7 +574,13 @@ export class Post {
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     } else T.uJit.value.set(0, 0);
     T.uPrevVP.value.copy(this.prevVP);
-    T.uBlend.value = this.reset || !this.taa ? 1 : 0.1;
+    // Standing still and awake, nothing in the painting moves: the frames are simply averaged, ever more
+    // of them, so the picture settles completely; and the history needs no guarding against motion. Once
+    // anything moves, a short memory (a tenth) and the guard come back.
+    const still = !this.reset && this.S.uDream.value === 0 && vp.equals(this.prevVP);
+    this.stillFrames = still ? this.stillFrames + 1 : 0;
+    T.uBlend.value = this.reset || !this.taa ? 1 : Math.max(1 / 24, 1 / (10 + this.stillFrames));
+    T.uClamp.value = Math.max(0, 1 - this.stillFrames / 16);
     this.prevVP.copy(vp); this.prevPos.copy(camera.position); this.reset = false;
 
     r.setRenderTarget(this.rtScene);
@@ -603,6 +612,7 @@ export class Post {
     this.pass(this.taaMat, dst);
     this.rtHist.reverse();
     this.presentMat.uniforms.tSrc.value = dst.texture;
+    this.presentMat.uniforms.uSeed.value = performance.now() * 0.001; // a faint dither, fresh each frame
     this.pass(this.presentMat, null);
 
     pm[8] = base8; pm[9] = base9;

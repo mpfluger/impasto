@@ -4,9 +4,10 @@
 
 Wander a hillside near Saint-Rémy, in Provence, painted stroke by stroke in thick oil paint: under the sky of
 *The Starry Night*, past flame-like cypresses, down to a lamplit village and a lake. Every surface
-is made of brush strokes that stay on the world as you move. The sky is repainted slowly, a stroke
-at a time, as if Vincent were still at work on it. Stand still long enough and the painting begins
-to dream.
+is made of brush strokes that stay on the world as you move. Awake, it holds as still as the
+canvas: nothing moves but you. Stand still long enough, or press **Z**, and the painting begins to
+dream: the sky turns and is repainted a stroke at a time, as if Vincent were still at work on it,
+the canvas breathes, the hills heave, and the wind, fireflies and crows come alive.
 
 ![The starting view at night: the swirling sky, the crescent moon, cypresses and the village below](docs/screenshot.jpg)
 
@@ -26,14 +27,17 @@ A dedicated graphics card helps; resolution adapts automatically if the frame ra
 | **Esc** | leave fullscreen; in a window, back to the title |
 | **F** | fullscreen |
 | **1 2 3 4** | night, dawn, day, dusk |
-| **T** (hold) | hasten time |
+| **Z** | dream, and wake again |
+| **T** (hold) | let the hours pass |
 | **P** | lift the paint and see the 3D world beneath |
 | **M** | sound on / off |
 | **H** | hide the words |
 | **X** | back to the title |
 | **?** | all of the above |
 
-Stand still for about a dozen seconds, gazing at the sky helps, and the painting starts to dream.
+Stand still for about a dozen seconds, gazing at the sky helps, and the painting starts to dream;
+walk on and you wake. **Z** starts the dream at once and keeps it while you walk, until you press it
+again. The hour holds at *The Starry Night* unless you change it (1-4, or hold T).
 
 ## Running it locally
 
@@ -68,10 +72,12 @@ Nothing is an image file. The world is ordinary 3D geometry, painted every frame
 3. **Strokes.** Each pixel gathers nearby strokes and draws them as tapered, bristled capsules
    laid along the flow, the most recent on top, each mixed slightly differently, as on a palette.
 4. **Finish.** The stroke heights are lit like impasto by the scene's own light, so ridges catch
-   it and cast small shadows as you move. Then outlines, bloom, colour drift, a slow ripple, and the
-   background bending gently around the edges of nearer things.
+   it and cast small shadows as you move. Then outlines and bloom, and in a dream colour drift, a
+   slow ripple, and the background bending gently around the edges of nearer things.
 5. **Settle.** Each frame is drawn shifted by a different fraction of a pixel and blended into the
-   frames before it (temporal anti-aliasing), so detail a pixel wide holds still as you move.
+   frames before it (temporal anti-aliasing), so detail a pixel wide holds still as you move. When
+   you stand still and awake, nothing moves, so the frames are simply averaged and the picture
+   settles completely.
 
 The sky follows *The Starry Night*: its eleven stars and crescent moon where the painting has them,
 rings of strokes round each vortex, and the dark ultramarine dashes between the light strokes.

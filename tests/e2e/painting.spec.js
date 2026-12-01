@@ -76,3 +76,25 @@ test('title, step inside, the keys card, and Esc back to the title', async ({ pa
   await expect(title).toHaveClass(/show/);
   expect(errors).toEqual([]);
 });
+
+test('awake nothing moves by itself; Z dreams, and Z again wakes', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/?instant');
+  await ready(page);
+  const clocks = () => page.evaluate(() => { const W = window.__painting; return [W.S.uTime.value, W.S.uSwirlT.value, W.tod.t]; });
+  const before = await clocks();
+  await frames(page, 20);
+  expect(await clocks()).toEqual(before);
+
+  await page.keyboard.press('z');
+  await page.waitForFunction(() => window.__painting.S.uDream.value > 0.05, null, { timeout: 20_000 });
+  await frames(page, 5);
+  expect((await clocks())[0]).toBeGreaterThan(before[0]);
+
+  await page.keyboard.press('z');
+  await page.waitForFunction(() => window.__painting.S.uDream.value === 0, null, { timeout: 60_000 });
+  const woke = await clocks();
+  await frames(page, 10);
+  expect(await clocks()).toEqual(woke);
+  expect(errors).toEqual([]);
+});

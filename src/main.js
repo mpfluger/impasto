@@ -82,7 +82,12 @@ async function boot() {
   let started = false, paint = true, hideUI = false, timeMult = 1;
   let reveal = 0, revealTarget = TITLE_REVEAL;
   let dream = 0, still = 0, quoteIdx = Math.floor(Math.random() * QUOTES.length), quoteShown = false;
-  let elapsed = 0, swirlT = 0;
+  let dreamHeld = false; // Z: dream now, and keep dreaming while you walk, until Z again
+  // Awake, the painting holds still, as on the canvas: nothing moves but you. Everything that moves by
+  // itself (the turning, repainted sky, the breathing canvas, wind, water, fireflies, crows) runs on the
+  // dream's clock, which only runs while you dream, slowly at first. The hour holds too, at The Starry
+  // Night, unless you change it yourself (1-4, or hold T).
+  let dreamT = 0, swirlT = 0;
   // The title holds the view of The Starry Night itself: the great cypress at the left, the village
   // and spire just right of centre, the hills across, the moon high at the right. It barely drifts.
   let attractT = 0, attractYaw = 0.25, attractPitch = 0.2;
@@ -170,7 +175,7 @@ async function boot() {
     release();
     setHelp(false);
     revealTarget = TITLE_REVEAL; // the paint sinks back into the underdrawing
-    still = 0;
+    still = 0; dreamHeld = false;
     attractT = 0; attractYaw = player.yaw; attractPitch = Math.min(0.3, Math.max(-0.1, player.pitch));
     $('hint').classList.remove('show');
     $('title').classList.add('show');
@@ -209,6 +214,11 @@ async function boot() {
       case 'KeyP': paint = !paint; flash(paint ? 'paint' : 'the world beneath the paint'); break;
       case 'KeyM': audio.setMuted(!audio.muted); flash(audio.muted ? 'silence' : 'sound'); break;
       case 'KeyH': hideUI = !hideUI; document.body.classList.toggle('noui', hideUI); break;
+      case 'KeyZ':
+        dreamHeld = !dreamHeld;
+        if (!dreamHeld) still = 0; // wake fully, rather than drifting straight back
+        flash(dreamHeld ? 'dreaming' : 'awake');
+        break;
       case 'Digit1': tod.jump(0.02); flash('the starry night'); break;
       case 'Digit2': tod.jump(0.245); flash('dawn'); break;
       case 'Digit3': tod.jump(0.42); flash('cypresses in the day'); break;
@@ -226,8 +236,7 @@ async function boot() {
   let last = performance.now(), acc = 0, frames = 0;
   const frame = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    elapsed += dt;
-    timeMult = player.keys.has('KeyT') ? 40 : 1;
+    timeMult = player.keys.has('KeyT') ? 40 : 0; // the hour holds unless you hasten it
     tod.advance(dt, timeMult);
 
     if (started) {
@@ -248,11 +257,14 @@ async function boot() {
     if (quiet) still += dt; else still = Math.max(0, still - dt * 6);
     // ~12 s of stillness before it begins, full after ~40 s; gazing up at the sky hurries it
     const lookUp = Math.max(0, player.pitch - 0.2) * 0.5;
-    const dTarget = Math.min(1, Math.max(0, (still - 12) / 25) + (still > 8 ? lookUp : 0));
-    dream += (dTarget - dream) * Math.min(1, dt * (dTarget > dream ? 0.15 : 0.6));
+    const dTarget = dreamHeld ? 1 : Math.min(1, Math.max(0, (still - 12) / 25) + (still > 8 ? lookUp : 0));
+    dream += (dTarget - dream) * Math.min(1, dt * (dTarget > dream ? (dreamHeld ? 0.35 : 0.15) : 0.6));
+    if (dTarget === 0 && dream < 0.002) dream = 0; // fully awake: everything stops where it is
     if (debug.dream != null) dream = debug.dream;
     S.uDream.value = dream;
-    swirlT += dt * (1 + dream * 0.8); // the sky turns a little faster in a dream, never in a lurch
+    // the dream's clocks: still while awake, quickening as the dream deepens, so nothing ever lurches
+    dreamT += dt * dream;
+    swirlT += dt * dream * 1.8;
     S.uSwirlT.value = swirlT;
     if (dream > 0.45 && !quoteShown && !hideUI) {
       quoteShown = true;
@@ -263,12 +275,13 @@ async function boot() {
     }
 
     reveal += (revealTarget - reveal) * Math.min(1, dt * (revealTarget > 0.5 ? 0.45 : 1.2));
-    S.uTime.value = elapsed;
+    S.uTime.value = dreamT;
     S.uPlayer.value.copy(player.pos);
-    const grade = tod.update(elapsed);
+    const grade = tod.update(dreamT);
     sky.position.copy(camera.position);
-    fireflies.userData.update(elapsed, player.pos, tod.night * 0.9 + 0.1 + dream * 0.6);
-    crows.userData.update(elapsed, 1 - tod.night);
+    // fireflies and crows are not in the painting: they come with the dream
+    fireflies.userData.update(dreamT, player.pos, dream * (tod.night * 0.9 + 0.7));
+    crows.userData.update(dreamT, (1 - tod.night) * dream);
     waterDeep.copy(grade.waterDeep); // water colour follows the mood
 
     audio.update({ night: tod.night, day: tod.day, dream, wind: S.uWind.value.length(), speed: player.speed, height: player.pos.y });

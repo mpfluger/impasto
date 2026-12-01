@@ -83,7 +83,7 @@ uniform float uLampAmt;
 uniform vec3 uLampCol;
 uniform float uWindowAmt;
 
-// ---- the sky is painted live ----
+// ---- in a dream, the sky is painted live ----
 // About half the sky strokes are repainted in place, each every 1-2 minutes at its own moment. Between repaints it
 // keeps exactly the colour the sky had when it was laid; when its turn comes a new stroke, with a new
 // shape and the newer colours of the turning swirl, is dragged in over it.
@@ -219,7 +219,7 @@ uniform float uSunSize, uStarAmt, uCloudAmt, uMoonAmt, uSunAmt;
 
 vec3 rotAxis(vec3 v, vec3 k, float a){ float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }
 
-uniform float uSwirlT; // a clock that runs a little faster in a dream (integrated, so it never lurches)
+uniform float uSwirlT; // the sky's clock: it runs only in a dream (integrated, so it never lurches)
 vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   float dream = 1.0;
   float hc = max(d.y, 0.0);
