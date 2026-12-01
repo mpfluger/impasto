@@ -162,11 +162,15 @@ function buildTerrain(S, world) {
       vec3 mcol = mix(vec3(0.2, 0.27, 0.58), vec3(0.4, 0.5, 0.8), sx);
       mcol = mix(mcol, vec3(0.13, 0.19, 0.44), smoothstep(0.0, -0.5, ridge) * 0.6);
       mcol = mix(mcol, vec3(0.55, 0.64, 0.88), smoothstep(0.5, 0.9, ridge) * smoothstep(0.6, 0.9, sy) * 0.5);
-      base = mix(base, mcol * (1.0 - 0.3 * uNight), mt);   // the hills stand dark against the night sky
+      // and, as in the painting, light blue strokes running along them, so they roll rather than lie flat
+      mcol = mix(mcol, vec3(0.5, 0.64, 0.95), smoothstep(0.72, 0.95, sy) * smoothstep(0.1, 0.5, ridge + 0.4) * 0.7);
+      base = mix(base, mcol * (1.0 - 0.12 * uNight), mt);   // the hills stand a little darker than the night sky
       T = normalize(mix(T, sl > 0.03 ? contour / sl : T, mt));
       T = normalize(T - n * dot(T, n) + vec3(1e-5));
       float ao = 1.0 - R.a * 0.62;
       vec3 col = shadeLit(base, n, ao);
+      // the far hills turn away from the moon, but the painting gives them their blues all the same
+      col = mix(col, base * 0.75, mt * uNight * 0.5);
       col += lampLight(vW, base);
       col = nightShift(col);
       col = applyFog(col, dist);

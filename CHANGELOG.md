@@ -16,6 +16,8 @@
   painting) close at night.
 - The stars glow in warm creams and yellows instead of fading into the swirl; the village's lit
   windows read from afar as the painting's yellow squares; fewer cypresses crowd the village.
+- The far hills at night keep their blues, with light blue strokes running along them, instead of
+  a flat dark purple band.
 - Standing still, the picture settles completely instead of flickering faintly at stroke edges; it
   also stays sharper and steadier as you move (the anti-aliasing no longer resamples its own
   history at a new offset every frame).
