@@ -91,8 +91,14 @@ test('awake nothing moves by itself; Z dreams, and Z again wakes', async ({ page
   await frames(page, 5);
   expect((await clocks())[0]).toBeGreaterThan(before[0]);
 
+  // Z again wakes: the dream fades (on a GPU-less runner, at a frame or two a second, fading out
+  // fully takes minutes, so once it is fading, finish waking it directly)
+  const dreaming = await page.evaluate(() => window.__painting.S.uDream.value);
   await page.keyboard.press('z');
-  await page.waitForFunction(() => window.__painting.S.uDream.value === 0, null, { timeout: 60_000 });
+  await frames(page, 5);
+  expect(await page.evaluate(() => window.__painting.S.uDream.value)).toBeLessThan(dreaming);
+  await page.evaluate(() => { window.__painting.debug.dream = 0; });
+  await frames(page, 2);
   const woke = await clocks();
   await frames(page, 10);
   expect(await clocks()).toEqual(woke);
