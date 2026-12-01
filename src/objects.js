@@ -146,6 +146,13 @@ function buildTerrain(S, world) {
       // shore
       float shore = smoothstep(1.0, 0.0, vW.y - WATER_Y);
       base = mix(base, mix(vec3(0.8, 0.72, 0.5), vec3(0.3, 0.56, 0.52), sy), shore * 0.85);
+      // At night the land takes the painting's colours: deep blue-greens and ultramarine, with lighter
+      // blue-green strokes where the moon catches it. The fields keep only a little of their own hue.
+      // (laid on strongly: the blue moonlight greys them)
+      vec3 nightLand = mix(vec3(0.03, 0.3, 0.36), vec3(0.18, 0.5, 0.16), smoothstep(0.35, 0.9, sx));   // teal to green
+      nightLand = mix(nightLand, vec3(0.04, 0.07, 0.42), smoothstep(0.5, 0.12, sy) * 0.85);             // ultramarine
+      nightLand = mix(nightLand, vec3(0.46, 0.68, 0.48), smoothstep(0.8, 0.97, sy) * 0.8);              // moonlit
+      base = mix(base, mix(nightLand, base * 0.6, 0.15), uNight);
       // the Alpilles
       float rC = length(vW.xz);
       float mt = smoothstep(290.0, 420.0, rC) * smoothstep(5.0, 22.0, vW.y + snoise(vec3(vW.xz * 0.01, 2.0)) * 6.0);
@@ -616,6 +623,7 @@ function pointsMaterial(S, isGlow) {
       p.xz += away / max(dp, 0.01) * smoothstep(1.4, 0.2, dp) * 0.5;`}
       vec4 mv = viewMatrix * vec4(p, 1.0);
       gl_PointSize = clamp(aSize * uAmt * uPxScale / -mv.z${isGlow ? '' : ' * 1.7'}, 0.0, ${isGlow ? '40.0' : '34.0'}) * smoothstep(0.6, 2.5, -mv.z);
+      ${isGlow ? '' : 'gl_PointSize *= 1.0 - uNight;   // the painting has no flowers: they close at night'}
       vCol = aColor; vW = p; vSeed = hash12(position.xz * 7.0);
       ${isGlow ? '' : `
       // fewer, broader dabs: about half the flowers are painted, and tiny far ones thin out
