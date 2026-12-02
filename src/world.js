@@ -82,11 +82,13 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const LOOK_H = 22; // the knoll's top, about 20 m above the village
 // The hills across the valley, as the painting draws them seen from the knoll: [u, v] of the skyline on
 // the canvas (measured on a grid over MoMA's photograph), and how far away each part stands (metres): low
-// behind the cypress and the spire, a rounded hill right of the spire, then climbing into the big dark hill.
-const SKYLINE = [[-0.3, 0.72, 430], [0.0, 0.715, 430], [0.12, 0.712, 420], [0.3, 0.7, 400], [0.37, 0.69, 380], [0.43, 0.68, 360],
-  [0.48, 0.69, 350], [0.52, 0.68, 340], [0.56, 0.655, 330], [0.6, 0.635, 320], [0.65, 0.622, 310], [0.69, 0.635, 300],
-  [0.73, 0.648, 300], [0.77, 0.615, 290], [0.81, 0.595, 280], [0.85, 0.575, 270], [0.88, 0.56, 260], [0.9, 0.54, 250],
-  [0.93, 0.52, 250], [0.96, 0.507, 250], [1.0, 0.505, 255], [1.1, 0.52, 270], [1.3, 0.58, 320]];
+// behind the cypress and the spire, a rounded hill right of the spire, then climbing into the big dark hill,
+// which falls away again past the canvas's edge. They stand well back across the valley, so their faces
+// make a band above the trees, as in the painting, rather than a slope coming down to the village.
+const SKYLINE = [[-0.3, 0.72, 620], [0.0, 0.715, 620], [0.12, 0.712, 610], [0.3, 0.7, 600], [0.37, 0.69, 590], [0.43, 0.68, 580],
+  [0.48, 0.69, 570], [0.52, 0.68, 560], [0.56, 0.655, 550], [0.6, 0.635, 540], [0.65, 0.622, 530], [0.69, 0.635, 520],
+  [0.73, 0.648, 520], [0.77, 0.615, 510], [0.81, 0.595, 500], [0.85, 0.575, 490], [0.88, 0.56, 480], [0.9, 0.54, 470],
+  [0.93, 0.52, 470], [0.96, 0.507, 470], [1.0, 0.505, 475], [1.06, 0.53, 490], [1.14, 0.6, 520], [1.3, 0.665, 560]];
 const RIDGE_N = 720, RIDGE = [];
 function paintedRidge(b) { // from a table, filled on first use
   if (!RIDGE.length) for (let i = 0; i <= RIDGE_N; i++) RIDGE.push(ridgeAt(-1.4 + (2.8 * i) / RIDGE_N));
@@ -209,9 +211,9 @@ export function heightAt(x, z) {
     const south = Math.max(0, dx / r), west = Math.max(0, dz / r);
     const roll = 0.5 + 0.5 * snoise2(x / 170, z / 170), roll2 = snoise2(x / 90, z / 90);
     const near = smoothstep(250, 400, r + snoise2(x / 160, z / 160) * 40) * (1 - smoothstep(470, 560, r) * 0.35);
-    h += near * (6 + 16 * Math.pow(south, 1.4) + 9 * west + (12 + 18 * south) * roll + 4 * roll2);
+    h += near * (5 + 8 * Math.pow(south, 1.4) + 7 * west + (10 + 8 * south) * roll + 4 * roll2);
     const far = smoothstep(460, 660, r + snoise2(x / 200, z / 200) * 50);
-    h += far * (16 + 62 * Math.pow(south, 1.2) + 22 * west + 26 * (0.5 + 0.5 * snoise2(x / 230, z / 230)) + 6 * roll2);
+    h += far * (14 + 34 * Math.pow(south, 1.2) + 16 * west + 22 * (0.5 + 0.5 * snoise2(x / 230, z / 230)) + 6 * roll2);
   }
   // Across the valley, in the painting's view, the hills follow the painting's skyline (and nothing
   // stands up behind them): the land climbs gently from the village, then the hills rise, then fall away.
@@ -223,9 +225,9 @@ export function heightAt(x, z) {
       const d = Math.hypot(dx, dz);
       const [crest, D] = paintedRidge(b);
       const n = snoise2(x / 90, z / 90) * 0.06 + snoise2(x / 35, z / 35) * 0.025;
-      const rise = smoothstep(D - 190, D - 5, d), fall = smoothstep(D + 30, D + 420, d);
+      const rise = smoothstep(D * 0.45, D - 5, d), fall = smoothstep(D + 30, D + 420, d);
       const top = crest * (1 + n), eye = LOOK_H + 1.65;
-      let ridge = lerp(2.5, top, rise) * (1 - fall * 0.55) + smoothstep(120, D - 120, d) * 9 * (1 - rise);
+      let ridge = lerp(2.5, top, rise) * (1 - fall * 0.55) + smoothstep(120, D * 0.5, d) * 6 * (1 - rise);
       if (d < D) ridge = Math.min(ridge, eye + (top - eye) * (d / D)); // nothing nearer stands above the crest
       h = lerp(h, ridge, w * smoothstep(150, 230, d));
     }
@@ -385,11 +387,13 @@ export function buildWorld() {
   // The painting's cypress: one great flame just down the knoll at the left, its foot below the
   // canvas and its tip near the top edge (placed by where it stands on the canvas)
   const eyeY = heightAt(START.x, START.z) + 1.65;
+  // (its frame stands D metres ahead of the eye, at canvas column u; its flames are drawn on the canvas)
   const big = (() => {
-    const D = 17, fd = canvasDir(0.265, 0.62), l = Math.hypot(fd[0], fd[2]);
-    const x = START.x + (fd[0] / l) * D, z = START.z + (fd[2] / l) * D;
-    const tip = canvasDir(0.215, 0.07), tl = Math.hypot(tip[0], tip[2]);
-    return { x, z, h: eyeY - heightAt(x, z) + 0.6 + (D * tip[1]) / tl, r: 3.3, painted: true, rot: VIEW.yaw };
+    const D = 17, u = 0.25, t = Math.tan((VIEW.vfov * Math.PI) / 360);
+    const xo = (u - 0.5) * 2 * t * VIEW.aspect * D, cy = Math.cos(VIEW.yaw), sy = Math.sin(VIEW.yaw);
+    const x = START.x + xo * cy - D * sy, z = START.z - xo * sy - D * cy;
+    const top = eyeY + ((0.5 - 0.07) * 2 + VIEW.shift) * t * D;   // the spire's point, at the canvas's top
+    return { x, z, h: top - (heightAt(x, z) - 0.6), r: 3.3, painted: true, rot: VIEW.yaw, D, u, eyeY };
   })();
   const cypresses = [big, { x: -15, z: -9, h: 30, r: 3.6 }];
   const addCyp = (x, z, h, r) => { cypresses.push({ x, z, h, r }); };
@@ -499,7 +503,7 @@ export function buildWorld() {
     const place = (n, u0, u1, v0, v1, s0, s1, gap) => {
       for (let k = 0, made = 0; k < n * 12 && made < n; k++) {
         const g = groundAt(u0 + R3() * (u1 - u0), v0 + R3() * (v1 - v0));
-        if (!g || g[2] < 14 || g[2] > 210) continue;   // none on the knoll itself, nor up on the hills
+        if (!g || g[2] < 14 || g[2] > 330 || heightAt(g[0], g[1]) > 12) continue;   // none on the knoll itself, nor up on the hills
         // sized by how big they look on the canvas: each crown a few percent of its width, near or far
         const [x, z, t] = g, s = Math.max(0.3, (s0 + R3() * (s1 - s0)) * t * 0.01);
         if (!okGround(x, z, 2.5) || nearHouse(x, z, 2.5 * s) || olives.some((o) => Math.hypot(o.x - x, o.z - z) < gap * Math.max(s, o.s))) continue;

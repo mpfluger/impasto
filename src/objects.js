@@ -160,18 +160,21 @@ function buildTerrain(S, world) {
       float mt = max(smoothstep(290.0, 420.0, rC), smoothstep(200.0, 260.0, rS)) * smoothstep(5.0, 18.0, vW.y + snoise(vec3(vW.xz * 0.01, 2.0)) * 6.0);
       // in the painting's view, everything across the valley beyond the trees is hills
       float inView = smoothstep(0.45, 0.6, dot((vW.xz - START_XZ) / max(rS, 1.0), VIEW_FWD));
-      mt = max(mt, smoothstep(230.0, 300.0, rS + snoise(vec3(vW.xz * 0.02, 5.0)) * 25.0) * inView);
+      mt = max(mt, smoothstep(260.0, 340.0, rS + snoise(vec3(vW.xz * 0.02, 5.0)) * 25.0) * inView);
       float ridge = snoise(vec3(vW.xz * 0.03, vW.y * 0.05));
       // the hills in the painting's blues: mid blue with lighter and deeper strokes
       // (at night, as measured from the painting: teal blues with grey-green lights)
-      vec3 mcol = mix(mix(vec3(0.2, 0.27, 0.58), vec3(0.2, 0.32, 0.56), uNight), mix(vec3(0.4, 0.5, 0.8), vec3(0.36, 0.5, 0.68), uNight), sx);
+      vec3 mcol = mix(mix(vec3(0.2, 0.27, 0.58), vec3(0.15, 0.25, 0.52), uNight), mix(vec3(0.4, 0.5, 0.8), vec3(0.3, 0.44, 0.68), uNight), sx);
       mcol = mix(mcol, mix(vec3(0.13, 0.19, 0.44), vec3(0.14, 0.2, 0.32), uNight), smoothstep(0.0, -0.5, ridge) * 0.6);
       mcol = mix(mcol, mix(vec3(0.55, 0.64, 0.88), vec3(0.5, 0.62, 0.6), uNight), smoothstep(0.5, 0.9, ridge) * smoothstep(0.6, 0.9, sy) * 0.5);
       // and, as in the painting, light blue strokes running along them, so they roll rather than lie flat
       mcol = mix(mcol, mix(vec3(0.5, 0.64, 0.95), vec3(0.48, 0.66, 0.78), uNight), smoothstep(0.72, 0.95, sy) * smoothstep(0.1, 0.5, ridge + 0.4) * 0.7);
-      base = mix(base, mcol * (1.0 - 0.3 * uNight), mt);   // the hills stand darker than the night sky
+      base = mix(base, mcol * (1.0 - 0.4 * uNight), mt);   // the hills stand darker than the night sky
       // and the high hill under the moon is nearly black-blue, as Vincent painted it
-      base = mix(base, vec3(0.06, 0.08, 0.14), smoothstep(34.0, 52.0, vW.y) * inView * mt * uNight * 0.75);
+      // (only the big hill on the painting's right, from about 0.84 of the canvas's width, and only its top)
+      vec2 rel = vW.xz - START_XZ;
+      float bRight = atan(rel.y * VIEW_FWD.x - rel.x * VIEW_FWD.y, dot(rel, VIEW_FWD));
+      base = mix(base, vec3(0.06, 0.08, 0.14), smoothstep(0.4, 0.5, bRight) * smoothstep(50.0, 75.0, vW.y) * inView * mt * uNight * 0.75);
       T = normalize(mix(T, sl > 0.03 ? contour / sl : T, mt));
       T = normalize(T - n * dot(T, n) + vec3(1e-5));
       float ao = 1.0 - R.a * 0.62;
@@ -252,49 +255,85 @@ function cypressGeometry(seed) {
   return geo;
 }
 
-// The painting's own cypress, drawn to match the canvas as seen from the start. In metres, x to the
-// viewer's right and z toward the viewer: a broad foot of flames, most of them to the right, and one tall
-// spire leaning a little left to its point. Each tongue sways in an S as it rises and hooks at its tip.
-function paintedCypressGeometry(H) {
-  const T = [ // foot x, foot z, tip x, tip height, foot radius, phase
-    [-1.0, 0.0, -1.35, 23.0, 2.5, 0.0],
-    [-0.3, 1.7, -0.7, 17.5, 1.35, 1.1], [0.5, -1.4, 0.7, 16.5, 1.3, 1.9], [-2.3, 0.6, -2.7, 15.0, 1.25, 0.8],
-    [0.6, 0.6, 0.2, 14.0, 1.6, 2.3], [1.6, 1.0, 1.3, 12.6, 1.6, 0.4], [2.6, 0.3, 3.0, 11.2, 1.5, 3.0],
-    [3.5, 1.1, 4.4, 9.3, 1.4, 1.7], [4.4, -0.3, 5.1, 7.2, 1.2, 2.6], [-1.7, 1.9, -2.1, 9.5, 1.0, 2.9],
-    [1.2, 2.4, 0.9, 8.0, 0.95, 0.2], [-3.0, -0.6, -3.3, 7.5, 0.9, 1.4],
-    [-2.6, 1.2, -3.2, 12.0, 1.1, 2.0], [-1.9, -1.2, -2.6, 18.5, 0.9, 0.6], [2.0, 2.0, 2.2, 10.0, 1.2, 1.2],
-  ];
+// The painting's own cypress, drawn on the canvas as seen from the start: each tongue of flame is given
+// by its foot (below the canvas) and its tip, where MoMA's photograph has them, and stands at its own
+// depth, so it keeps that outline on the canvas. A broad foot of flames, most of them to the right, the
+// tall spire swaying in an S to its point, and every tongue waving as it rises and hooking at its tip.
+const CYPRESS_TONGUES = [ // foot u, tip u, tip v, half width at the foot (of the canvas's width), depth (m), phase, hook (+ right)
+  [0.17, 0.152, 0.316, 0.03, 16.7, 0.8, -0.6],   // the long tongue down the left side
+  [0.237, 0.262, 0.58, 0.034, 16.5, 1.9, 0.8],   // the two on the right of the spire
+  [0.272, 0.298, 0.585, 0.042, 16.8, 2.6, 1],
+  [0.335, 0.39, 0.735, 0.065, 16.2, 0.4, 1.6],   // the big flame on the right, and the curling ones beyond it
+  [0.4, 0.437, 0.776, 0.05, 16.0, 3.0, 2],
+  [0.445, 0.468, 0.88, 0.04, 15.8, 1.2, 1.6],
+  [0.136, 0.124, 0.78, 0.036, 16.0, 2.2, -1],    // low on the left
+  [0.205, 0.226, 0.44, 0.03, 16.0, 1.4, 1],      // and in front, inside the outline, so their edges draw lines
+  [0.168, 0.186, 0.55, 0.03, 15.6, 2.9, -1],
+  [0.3, 0.322, 0.71, 0.04, 15.6, 0.2, 1.2],
+  [0.243, 0.258, 0.69, 0.036, 15.4, 1.7, -1],
+  [0.38, 0.4, 0.86, 0.04, 15.4, 2.4, 1.4],
+  [0.2, 0.19, 0.62, 0.034, 15.2, 0.9, -1],
+  [0.27, 0.28, 0.8, 0.05, 15.9, 2.0, 1],        // filling the foot, as the painting's flames do
+  [0.33, 0.35, 0.9, 0.05, 15.3, 0.6, 1.2],
+  [0.42, 0.44, 0.97, 0.045, 15.1, 1.5, 1.5],
+  [0.15, 0.16, 0.9, 0.04, 15.2, 2.7, -1],
+];
+// the spire and trunk: [v, centre u, half width], measured from the photograph
+const CYPRESS_SPIRE = [[1.06, 0.2, 0.05], [0.6, 0.199, 0.048], [0.5, 0.197, 0.045], [0.4, 0.199, 0.035], [0.33, 0.206, 0.022],
+  [0.3, 0.209, 0.016], [0.25, 0.202, 0.011], [0.2, 0.193, 0.008], [0.14, 0.19, 0.006], [0.1, 0.194, 0.004], [0.07, 0.199, 0.0]];
+function paintedCypressGeometry(c) {
+  const tf = Math.tan((VIEW.vfov * Math.PI) / 360), K = 2 * tf * VIEW.aspect;
+  const xs = (u) => (u - 0.5) * K, ys = (v) => ((0.5 - v) * 2 + VIEW.shift) * tf;
+  const xo = xs(c.u) * c.D, H = c.h;
+  // a point on the canvas at a depth -> metres in the tree's frame (x right, z toward the eye)
+  const at = (u, v, d) => [xs(u) * d - xo, c.eyeY + ys(v) * d - c.y, c.D - d];
+  const spire = (v) => {
+    let k = 0; while (k < CYPRESS_SPIRE.length - 2 && CYPRESS_SPIRE[k + 1][0] > v) k++;
+    const [v0, u0, w0] = CYPRESS_SPIRE[k], [v1, u1, w1] = CYPRESS_SPIRE[k + 1], f = Math.min(1, Math.max(0, (v - v0) / (v1 - v0)));
+    return [u0 + (u1 - u0) * f, w0 + (w1 - w0) * f];
+  };
+  const tongues = [[0.2, 0.199, 0.07, 0.05, c.D, 0, 0], ...CYPRESS_TONGUES];
   const pos = [], nor = [], tan = [], info = [], idx = [];
-  const RINGS = 40, SEG = 12;
+  const SEG = 12, VF = 1.06;
   let base = 0;
-  T.forEach(([xb, zb, xt, yt, rad, ph], k) => {
-    const main = k === 0;
-    const spine = (t) => {
-      const sw = Math.sin(t * 5.0 + ph) * (main ? 0.4 : 0.75) * Math.sin(Math.PI * Math.min(1, t * 1.15));
-      const hook = Math.pow(Math.max(0, t - 0.7) / 0.3, 2) * (main ? 0.25 : 0.55) * (xt > xb ? -1 : 1);
-      return [xb + (xt - xb) * t + sw + hook, yt * t, zb * (1 - 0.4 * t) + Math.cos(t * 4.0 + ph) * 0.3 * t];
+  tongues.forEach(([uf, ut, vt, hw, d, ph, hook], k) => {
+    const main = k === 0, RINGS = main ? 64 : 36;
+    // -> [u, v, half width] along the tongue, t from foot to tip
+    const along = (t) => {
+      const v = VF + (vt - VF) * t;
+      if (main) { const [u, w] = spire(v); return [u, v, w]; }
+      const sw = Math.sin(t * 6.0 + ph) * 0.009 * Math.sin(Math.PI * Math.min(1, t * 1.1));
+      const hk = Math.pow(Math.max(0, t - 0.6) / 0.4, 2) * 0.02 * hook;
+      const w = hw * Math.pow(1 - t, 0.45) * (0.85 + 0.15 * Math.sin(t * 9.0 + ph * 2.0));
+      return [uf + (ut - uf) * Math.pow(t, 1.3) + sw + hk, v, w];
     };
+    // below the canvas each tongue goes straight on down into the ground (wherever the slope has it)
+    const cy = Math.cos(c.rot), sy = Math.sin(c.rot);
+    const [fx, , fz] = at(uf, VF, d), gy = heightAt(c.x + fx * cy + fz * sy, c.z - fx * sy + fz * cy) - 0.8;
+    const vg = Math.max(VF, 0.5 - ((gy - c.eyeY) / d / tf - VIEW.shift) / 2);
     const tr = (k * 0.37) % 1;
-    for (let j = 0; j <= RINGS; j++) {
-      const t = j / RINGS;
-      const c = spine(t), c2 = spine(Math.min(1, t + 0.02)), c1 = spine(Math.max(0, t - 0.02));
+    const ny = Math.min(0.6, ((hw * K * d) / ((vt < VF ? VF - vt : 1) * 2 * tf * d)) * 0.8);   // the tongue's taper, tilting its normals up
+    for (let j = -2; j <= RINGS; j++) {
+      const t = Math.max(0, j / RINGS);
+      const [u, v0, w] = along(t), v = j < 0 ? VF + (vg - VF) * (-j / 2) : v0;
+      const cc = at(u, v, d), c2 = at(...along(Math.min(1, t + 0.02)).slice(0, 2), d), c1 = at(...along(Math.max(0, t - 0.02)).slice(0, 2), d);
       let tx = c2[0] - c1[0], ty = c2[1] - c1[1], tz = c2[2] - c1[2];
-      const tl = Math.hypot(tx, ty, tz); tx /= tl; ty /= tl; tz /= tl;
-      const r = rad * Math.pow(1 - t, main ? 0.72 : 0.85) * Math.min(1, (t + 0.08) / 0.2);
+      const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+      const rx = w * K * d, rz = rx * 0.7;
       for (let s = 0; s <= SEG; s++) {
         const a = (s / SEG) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
-        pos.push(c[0] + ca * r, c[1] / H, c[2] + sa * r);
-        const ny = rad / yt * 0.8, nl = Math.hypot(ca, ny, sa);
+        pos.push(cc[0] + ca * rx, cc[1] / H, cc[2] + sa * rz);
+        const nl = Math.hypot(ca, ny, sa);
         nor.push(ca / nl, ny / nl, sa / nl);
         tan.push(tx, ty, tz);
         info.push(tr, t, main ? 1 : 0);
       }
     }
-    for (let j = 0; j < RINGS; j++) for (let s = 0; s < SEG; s++) {
+    for (let j = 0; j < RINGS + 2; j++) for (let s = 0; s < SEG; s++) {
       const a = base + j * (SEG + 1) + s, b = a + SEG + 1;
       idx.push(a, b, a + 1, a + 1, b, b + 1);
     }
-    base += (RINGS + 1) * (SEG + 1);
+    base += (RINGS + 3) * (SEG + 1);
   });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -363,7 +402,7 @@ function buildCypresses(S, world) {
   const group = new THREE.Group();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new V3(0, 1, 0);
   for (const c of world.cypresses.filter((t) => t.painted)) {
-    const mesh = new THREE.InstancedMesh(paintedCypressGeometry(c.h), mat, 1);
+    const mesh = new THREE.InstancedMesh(paintedCypressGeometry(c), mat, 1);
     m.compose(new V3(c.x, c.y, c.z), q.setFromAxisAngle(Y, c.rot), new V3(1, c.h, 1));
     mesh.setMatrixAt(0, m); mesh.instanceMatrix.needsUpdate = true; mesh.frustumCulled = false;
     group.add(mesh);
@@ -472,7 +511,7 @@ function buildOlives(S, world) {
         T = normalize(normalize(ring + vec3(1e-3, 0.0, 0.0)) + normalize(cross(n, rv) + vec3(1e-4)) * 0.15);
         base = mix(base * 0.78, base * 1.2 + vec3(0.06, 0.07, 0.05), smoothstep(0.18, 0.5, rr));
         // at night, as measured from MoMA's photograph: blues and teal-greys, curls of pale grey-green
-        vec3 nb = mix(vec3(0.06, 0.16, 0.42), vec3(0.1, 0.24, 0.34), seeds.x);
+        vec3 nb = mix(vec3(0.07, 0.19, 0.38), vec3(0.13, 0.28, 0.3), seeds.x);
         nb = mix(nb, vec3(0.3, 0.38, 0.36), smoothstep(0.6, 0.9, seeds.y) * 0.8);
         nb = mix(nb * 0.85, nb * 1.25 + vec3(0.02, 0.06, 0.09), smoothstep(0.18, 0.5, rr));
         nb = mix(nb, vec3(0.2, 0.4, 0.5), smoothstep(0.35, 0.95, n.y) * 0.35);   // their rounded tops catch the light

@@ -83,7 +83,9 @@ the view is laid out by the canvas itself. The cypress, the hills' skyline, the 
 trees, the eleven stars, the moon, the spirals and the pale wave across the lower sky all stand
 where the painting has them, measured from a photograph of it. As a painter does, the camera looks
 level with its picture shifted up (like a view camera's lens), so verticals stay upright and eye
-level sits low, at the painting's lowest hills. The sky's strokes run in rings round each vortex
+level sits low, at the painting's lowest hills. The hills stand half a kilometre off, so their faces
+make a band above the trees, and the cypress's tongues of flame are each placed by their foot and tip
+on the canvas. The sky's strokes run in rings round each vortex
 and in level courses across the open sky, with dark ultramarine dashes between the light strokes.
 Strokes are narrow and long, as on the canvas: about half a percent of the screen's height wide in
 the sky, a little wider on the land, and five to eight times as long.

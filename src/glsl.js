@@ -193,7 +193,7 @@ vec3 nightShift(vec3 col){
 }
 vec3 applyFog(vec3 col, float dist){
   float f = smoothstep(80.0, 900.0, dist);
-  return mix(col, uFogCol, f * 0.5);
+  return mix(col, uFogCol, f * mix(0.5, 0.15, uNight));   // (the painting's night has hardly any haze: its far hills keep their blues)
 }
 vec3 rotateAround(vec3 t, vec3 n, float a){ return t * cos(a) + cross(n, t) * sin(a); }
 

@@ -26,6 +26,15 @@
   Saint-Étienne-du-Grès, Mas-Blanc, Les Baux, Châteaurenard and Noves.
 - Night colours re-measured: a greener cypress with more teal strokes, a bluer tree band, lighter
   village walls, and the high hill under the moon nearly black-blue.
+- The painting's cypress is drawn as flames again: some eighteen tongues, each laid out by where its
+  foot and tip stand on the canvas (the tall spire swaying in an S to its point near the top edge, the
+  long tongue down its left side, and the broad flames to the right curling over at their tips).
+  Off the canvas each tongue goes on down to the ground, so it stands on the slope from any side.
+- The hills across the valley stand farther back (about half a kilometre), with the same skyline
+  on the canvas: their faces now make a band above the trees, as in the painting, instead of a
+  steep slope coming down to the village, and past the canvas's right edge the big hill falls
+  away. Only that hill's top is dark; the far hills keep their blues by night (less haze), and the
+  Alpilles and the low hills round the valley are lower.
 
 - The paint holds still as you move: each frame is drawn shifted by a fraction of a pixel and
   blended with the ones before (temporal anti-aliasing), bristle furrows too fine for the screen
