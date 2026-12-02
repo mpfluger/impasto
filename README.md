@@ -78,8 +78,13 @@ Nothing is an image file. The world is ordinary 3D geometry, painted every frame
    you stand still and awake, nothing moves, so the frames are simply averaged and the picture
    settles completely.
 
-The sky follows *The Starry Night*: its eleven stars and crescent moon where the painting has them,
-rings of strokes round each vortex, and the dark ultramarine dashes between the light strokes.
+You start on a knoll above the village, looking out at the scene as Vincent painted it: from there
+the view is laid out by the canvas itself. The cypress, the hills' skyline, the church, the band of
+trees, the eleven stars, the moon, the spirals and the pale wave across the lower sky all stand
+where the painting has them, measured from a photograph of it. The sky's strokes run in rings
+round each vortex and in level courses across the open sky, with dark ultramarine dashes between
+the light strokes. Strokes are narrow and long, as on the canvas: about 0.65% of the screen's
+height wide and five to eight times as long.
 
 ## Working on it
 

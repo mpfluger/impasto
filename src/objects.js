@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { NOISE, UNIFORMS, FRAG, SKY } from './glsl.js';
-import { heightAt, MAP_N, WATER_Y, LAKE, mulberry32, snoise2 } from './world.js';
+import { heightAt, MAP_N, WATER_Y, LAKE, START, VIEW, mulberry32, snoise2 } from './world.js';
 
 const V3 = THREE.Vector3;
 
 function makeMat(S, vs, fs, extra = {}, opts = {}, sky = false) {
-  const pre = NOISE + UNIFORMS + `#define WATER_Y ${WATER_Y.toFixed(2)}\n`;
+  const pre = NOISE + UNIFORMS + `#define WATER_Y ${WATER_Y.toFixed(2)}\nconst vec2 START_XZ = vec2(${START.x.toFixed(2)}, ${START.z.toFixed(2)});\nconst vec2 VIEW_FWD = vec2(${(-Math.sin(VIEW.yaw)).toFixed(4)}, ${(-Math.cos(VIEW.yaw)).toFixed(4)});\n`;
   return new THREE.ShaderMaterial({
     uniforms: { ...S, ...extra },
     vertexShader: pre + vs,
@@ -156,12 +156,15 @@ function buildTerrain(S, world) {
       nightLand = mix(nightLand, vec3(0.44, 0.56, 0.6), smoothstep(0.82, 0.97, sy) * 0.8);              // moonlit
       base = mix(base, mix(nightLand, base * 0.6, 0.15), uNight);
       // the Alpilles
-      float rC = length(vW.xz);
-      float mt = smoothstep(290.0, 420.0, rC) * smoothstep(5.0, 22.0, vW.y + snoise(vec3(vW.xz * 0.01, 2.0)) * 6.0);
+      float rC = length(vW.xz), rS = length(vW.xz - START_XZ);
+      float mt = max(smoothstep(290.0, 420.0, rC), smoothstep(200.0, 260.0, rS)) * smoothstep(5.0, 18.0, vW.y + snoise(vec3(vW.xz * 0.01, 2.0)) * 6.0);
+      // in the painting's view, everything across the valley beyond the trees is hills
+      float inView = smoothstep(0.45, 0.6, dot((vW.xz - START_XZ) / max(rS, 1.0), VIEW_FWD));
+      mt = max(mt, smoothstep(230.0, 300.0, rS + snoise(vec3(vW.xz * 0.02, 5.0)) * 25.0) * inView);
       float ridge = snoise(vec3(vW.xz * 0.03, vW.y * 0.05));
       // the hills in the painting's blues: mid blue with lighter and deeper strokes
       // (at night, as measured from the painting: teal blues with grey-green lights)
-      vec3 mcol = mix(mix(vec3(0.2, 0.27, 0.58), vec3(0.22, 0.38, 0.55), uNight), mix(vec3(0.4, 0.5, 0.8), vec3(0.4, 0.56, 0.66), uNight), sx);
+      vec3 mcol = mix(mix(vec3(0.2, 0.27, 0.58), vec3(0.2, 0.32, 0.56), uNight), mix(vec3(0.4, 0.5, 0.8), vec3(0.36, 0.5, 0.68), uNight), sx);
       mcol = mix(mcol, mix(vec3(0.13, 0.19, 0.44), vec3(0.14, 0.2, 0.32), uNight), smoothstep(0.0, -0.5, ridge) * 0.6);
       mcol = mix(mcol, mix(vec3(0.55, 0.64, 0.88), vec3(0.5, 0.62, 0.6), uNight), smoothstep(0.5, 0.9, ridge) * smoothstep(0.6, 0.9, sy) * 0.5);
       // and, as in the painting, light blue strokes running along them, so they roll rather than lie flat
@@ -172,7 +175,7 @@ function buildTerrain(S, world) {
       float ao = 1.0 - R.a * 0.62;
       vec3 col = shadeLit(base, n, ao);
       // the far hills turn away from the moon, but the painting gives them their blues all the same
-      col = mix(col, base * 0.75, mt * uNight * 0.5);
+      col = mix(col, base * 0.95, mt * uNight * 0.7);
       col += lampLight(vW, base);
       col = nightShift(col);
       col = applyFog(col, dist);
@@ -247,25 +250,74 @@ function cypressGeometry(seed) {
   return geo;
 }
 
+// The painting's own cypress, drawn to match the canvas as seen from the start. In metres, x to the
+// viewer's right and z toward the viewer: a broad foot of flames, most of them to the right, and one tall
+// spire leaning a little left to its point. Each tongue sways in an S as it rises and hooks at its tip.
+function paintedCypressGeometry(H) {
+  const T = [ // foot x, foot z, tip x, tip height, foot radius, phase
+    [-1.0, 0.0, -1.35, 23.0, 2.5, 0.0],
+    [-0.3, 1.7, -0.7, 17.5, 1.35, 1.1], [0.5, -1.4, 0.7, 16.5, 1.3, 1.9], [-2.3, 0.6, -2.7, 15.0, 1.25, 0.8],
+    [0.6, 0.6, 0.2, 14.0, 1.6, 2.3], [1.6, 1.0, 1.3, 12.6, 1.6, 0.4], [2.6, 0.3, 3.0, 11.2, 1.5, 3.0],
+    [3.5, 1.1, 4.4, 9.3, 1.4, 1.7], [4.4, -0.3, 5.1, 7.2, 1.2, 2.6], [-1.7, 1.9, -2.1, 9.5, 1.0, 2.9],
+    [1.2, 2.4, 0.9, 8.0, 0.95, 0.2], [-3.0, -0.6, -3.3, 7.5, 0.9, 1.4],
+    [-2.6, 1.2, -3.2, 12.0, 1.1, 2.0], [-1.9, -1.2, -2.6, 18.5, 0.9, 0.6], [2.0, 2.0, 2.2, 10.0, 1.2, 1.2],
+  ];
+  const pos = [], nor = [], tan = [], info = [], idx = [];
+  const RINGS = 40, SEG = 12;
+  let base = 0;
+  T.forEach(([xb, zb, xt, yt, rad, ph], k) => {
+    const main = k === 0;
+    const spine = (t) => {
+      const sw = Math.sin(t * 5.0 + ph) * (main ? 0.4 : 0.75) * Math.sin(Math.PI * Math.min(1, t * 1.15));
+      const hook = Math.pow(Math.max(0, t - 0.7) / 0.3, 2) * (main ? 0.25 : 0.55) * (xt > xb ? -1 : 1);
+      return [xb + (xt - xb) * t + sw + hook, yt * t, zb * (1 - 0.4 * t) + Math.cos(t * 4.0 + ph) * 0.3 * t];
+    };
+    const tr = (k * 0.37) % 1;
+    for (let j = 0; j <= RINGS; j++) {
+      const t = j / RINGS;
+      const c = spine(t), c2 = spine(Math.min(1, t + 0.02)), c1 = spine(Math.max(0, t - 0.02));
+      let tx = c2[0] - c1[0], ty = c2[1] - c1[1], tz = c2[2] - c1[2];
+      const tl = Math.hypot(tx, ty, tz); tx /= tl; ty /= tl; tz /= tl;
+      const r = rad * Math.pow(1 - t, main ? 0.72 : 0.85) * Math.min(1, (t + 0.08) / 0.2);
+      for (let s = 0; s <= SEG; s++) {
+        const a = (s / SEG) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        pos.push(c[0] + ca * r, c[1] / H, c[2] + sa * r);
+        const ny = rad / yt * 0.8, nl = Math.hypot(ca, ny, sa);
+        nor.push(ca / nl, ny / nl, sa / nl);
+        tan.push(tx, ty, tz);
+        info.push(tr, t, main ? 1 : 0);
+      }
+    }
+    for (let j = 0; j < RINGS; j++) for (let s = 0; s < SEG; s++) {
+      const a = base + j * (SEG + 1) + s, b = a + SEG + 1;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+    base += (RINGS + 1) * (SEG + 1);
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('aTan', new THREE.Float32BufferAttribute(tan, 3));
+  geo.setAttribute('aInfo', new THREE.Float32BufferAttribute(info, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
 function buildCypresses(S, world) {
   const mat = makeMat(S, /* glsl */ `
     attribute vec3 aTan; attribute vec3 aInfo;
     varying vec3 vW; varying vec3 vN; varying vec3 vT; varying float vH; varying float vRnd; varying vec3 vInfo; varying vec3 vRest;
     void main(){
       vec3 ip = instanceMatrix[3].xyz;
+      mat3 M = mat3(instanceMatrix);   // each tree turned its own way (set on the instance), so no two show the same flames
       float sx = length(instanceMatrix[0].xyz), sy = length(instanceMatrix[1].xyz);
       float rnd = hash12(ip.xz);
-      // each tree turned its own way, so no two cypresses show the same flames
-      float ra = rnd * 6.2831, c = cos(ra), s = sin(ra);
-      vec3 p = position; p.xz = vec2(c * p.x - s * p.z, s * p.x + c * p.z);
-      vec3 nl = normal; nl.xz = vec2(c * nl.x - s * nl.z, s * nl.x + c * nl.z);
-      vec3 tl = aTan; tl.xz = vec2(c * tl.x - s * tl.z, s * tl.x + c * tl.z);
-      float h = p.y;
-      vec3 w = ip + vec3(p.x * sx, p.y * sy, p.z * sx);
+      float h = position.y;
+      vec3 w = ip + M * position;
       vRest = w;
       float sway = sin(uTime * 0.6 + rnd * 6.0) * 0.4 + snoise(vec3(ip.xz * 0.02, uTime * 0.15));
       w.xz += (uWind * (sway * 0.5 + 0.4)) * h * h * sy * 0.025 * (1.0 + uDream * 1.3);
-      vW = w; vN = normalize(vec3(nl.x / sx, nl.y / sy, nl.z / sx)); vT = normalize(vec3(tl.x * sx, tl.y * sy, tl.z * sx));
+      vW = w; vN = normalize(M * (normal / vec3(sx * sx, sy * sy, sx * sx))); vT = normalize(M * aTan);
       vH = h; vRnd = rnd; vInfo = aInfo;
       gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
     }`, /* glsl */ `
@@ -279,17 +331,25 @@ function buildCypresses(S, world) {
       // deep green flames, lighter and blue-green where they turn to the light, umber at their edges
       // the painting's cypress: mid greens with lighter strokes, and warm, fairly light browns
       // (at night, as measured from the painting: greyer greens, teal-blue strokes and pale grey-green lights)
-      vec3 dark = mix(vec3(0.09, 0.26, 0.13), vec3(0.1, 0.22, 0.17), uNight);
-      vec3 mid = mix(vec3(0.17, 0.44, 0.2), vec3(0.18, 0.36, 0.27), uNight);
-      vec3 hi = mix(vec3(0.36, 0.62, 0.27), vec3(0.52, 0.64, 0.54), uNight);
-      vec3 blueGreen = mix(vec3(0.12, 0.38, 0.33), vec3(0.17, 0.42, 0.52), uNight), umber = vec3(0.6, 0.34, 0.13);
+      // (at night, as measured from MoMA's photograph: deep greens, a dark grey-green, umber in a fifth of
+      // the strokes, running up the flames, and a few teal ones)
+      vec3 dark = mix(vec3(0.09, 0.26, 0.13), vec3(0.02, 0.16, 0.1), uNight);
+      vec3 mid = mix(vec3(0.17, 0.44, 0.2), vec3(0.07, 0.2, 0.13), uNight);
+      vec3 hi = mix(vec3(0.36, 0.62, 0.27), vec3(0.2, 0.36, 0.26), uNight);
+      vec3 blueGreen = mix(vec3(0.12, 0.38, 0.33), vec3(0.14, 0.34, 0.4), uNight), umber = vec3(0.6, 0.34, 0.13);
       vec3 base = mix(dark, mid, 0.35 + 0.65 * seeds.x * (0.6 + 0.4 * vInfo.x));
       base = mix(base, hi, smoothstep(0.62, 0.95, seeds.x) * smoothstep(-0.2, 0.6, dot(n, uLightDir)) * 0.8);
       base = mix(base, blueGreen, smoothstep(0.3 + 0.12 * uNight, 0.05, seeds.y) * (0.45 + 0.2 * uNight));
+      base = mix(base, mix(umber * 0.8, vec3(0.3, 0.21, 0.13), uNight), smoothstep(0.7, 0.76, seeds.y) * (0.5 + 0.5 * uNight));
+      // Vincent drew the flames with long umber lines winding up them
+      float ph = dot(vRest.xz, vec2(0.83, 0.55)) * 1.5 + sin(vRest.y * 0.33 + vRnd * 6.0) * 1.3 + vRnd * 9.0;
+      float wl = smoothstep(0.7, 0.86, sin(ph * 3.14159));
+      base = mix(base, mix(umber * 0.8, vec3(0.3, 0.19, 0.11), uNight), wl * smoothstep(0.08, 0.2, vH) * 0.9);
       float rim = 1.0 - abs(dot(n, V));
       float edgeLine = smoothstep(0.6, 0.9, rim) * (0.75 + 0.25 * vInfo.x);
       base = mix(base, umber, edgeLine * 0.85);
-      vec3 col = shadeLit(base * mix(1.35, 1.9, uNight), n, mix(0.6, 1.0, smoothstep(0.0, 0.3, vH)));
+      vec3 col = shadeLit(base * mix(1.35, 1.15, uNight), n, mix(0.6, 1.0, smoothstep(0.0, 0.3, vH)));
+      col = mix(col, base, uNight * 0.6);   // by night the painting keeps its colours, not the moon's
       col += lampLight(vW, base) * 0.6;
       col = mix(col, nightShift(col), 0.15);                // keep its greens and browns at night
       col = mix(col, base * 1.2, edgeLine * 0.45);
@@ -297,15 +357,24 @@ function buildCypresses(S, world) {
       // strokes run up each tongue along its own spine
       writeOut(col, 3.0, 1.0, screenDir(vW, vT), seeds);
     }`, {}, { side: THREE.DoubleSide });
-  const list = world.cypresses;
+  const list = world.cypresses.filter((c) => !c.painted);
   const group = new THREE.Group();
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new V3(0, 1, 0);
+  for (const c of world.cypresses.filter((t) => t.painted)) {
+    const mesh = new THREE.InstancedMesh(paintedCypressGeometry(c.h), mat, 1);
+    m.compose(new V3(c.x, c.y, c.z), q.setFromAxisAngle(Y, c.rot), new V3(1, c.h, 1));
+    mesh.setMatrixAt(0, m); mesh.instanceMatrix.needsUpdate = true; mesh.frustumCulled = false;
+    group.add(mesh);
+  }
   for (let v = 0; v < 3; v++) {
     const sub = list.filter((_, i) => i % 3 === v);
     if (!sub.length) continue;
     const mesh = new THREE.InstancedMesh(cypressGeometry(500 + v * 77), mat, sub.length);
-    const m = new THREE.Matrix4();
     // the cluster is wider than the old single column; scale it to keep the trees' footprint
-    sub.forEach((c, i) => { m.makeScale(c.r * 1.25, c.h, c.r * 1.25); m.setPosition(c.x, c.y, c.z); mesh.setMatrixAt(i, m); });
+    sub.forEach((c, i) => {
+      const ra = (Math.sin(c.x * 12.9898 + c.z * 78.233) * 43758.5453 % 1) * Math.PI * 2;
+      m.compose(new V3(c.x, c.y, c.z), q.setFromAxisAngle(Y, ra), new V3(c.r * 1.25, c.h, c.r * 1.25)); mesh.setMatrixAt(i, m);
+    });
     mesh.instanceMatrix.needsUpdate = true;
     mesh.frustumCulled = false;
     group.add(mesh);
@@ -395,9 +464,16 @@ function buildOlives(S, world) {
         float rr = length(rv) / 1.1;
         T = normalize(cross(n, rv) + vec3(1e-4));
         base = mix(base * 0.78, base * 1.2 + vec3(0.06, 0.07, 0.05), smoothstep(0.18, 0.5, rr));
+        // at night, as measured from MoMA's photograph: blues and teal-greys, curls of pale grey-green
+        vec3 nb = mix(vec3(0.09, 0.2, 0.38), vec3(0.13, 0.26, 0.3), seeds.x);
+        nb = mix(nb, vec3(0.3, 0.38, 0.36), smoothstep(0.6, 0.9, seeds.y) * 0.8);
+        nb = mix(nb * 0.85, nb * 1.25 + vec3(0.05, 0.07, 0.06), smoothstep(0.18, 0.5, rr));
+        nb = mix(nb, vec3(0.3, 0.45, 0.44), smoothstep(0.35, 0.95, n.y) * 0.35);   // their rounded tops catch the light
+        base = mix(base, nb, uNight);
         id = 4.0;
       }
       vec3 col = shadeLit(base, n, 1.0) + lampLight(vW, base) * 0.5;
+      if (vPart > 0.5) col = mix(col, base, uNight * 0.6);   // the painting keeps their colours by night
       col = nightShift(col); col = applyFog(col, dist);
       writeOut(col, id, 1.0, screenDir(vW, T), seeds);
     }`);
@@ -407,7 +483,11 @@ function buildOlives(S, world) {
     if (!list.length) continue;
     const mesh = new THREE.InstancedMesh(oliveGeometry(100 + v * 31), mat, list.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion();
-    list.forEach((o, i) => { q.setFromAxisAngle(new V3(0, 1, 0), o.rot); m.compose(new V3(o.x, o.y, o.z), q, new V3(o.s, o.s, o.s)); mesh.setMatrixAt(i, m); });
+    list.forEach((o, i) => {
+      q.setFromAxisAngle(new V3(0, 1, 0), o.rot);
+      const sc = o.round ? new V3(o.s * 1.2, o.s * 0.9, o.s * 1.2) : new V3(o.s, o.s, o.s);   // the painting's trees are broad, rounded clumps
+      m.compose(new V3(o.x, o.y - (o.round ? o.s * 0.6 : 0), o.z), q, sc); mesh.setMatrixAt(i, m);
+    });
     mesh.instanceMatrix.needsUpdate = true;
     mesh.frustumCulled = false;
     group.add(mesh);
@@ -469,9 +549,10 @@ function buildVillage(S, world) {
       const xf = mk(0, 0);
       box(xf, hs.w, hs.d, hs.h, 0.62, 2);
       gableRoof((x, y, z) => xf(-z, y, x), hs.d, hs.w, hs.h, 3.6, 0.62, 2);
-      const tf = mk(0, hs.d / 2 + 2.2);
-      box(tf, 4.4, 4.4, hs.h + 9, 0.62, 2);
-      pyramid(tf, 4.4, hs.h + 9, 10, 0.62);
+      // a short tower and a tall, slender spire: the painting's needle, rising above the hills' foot
+      const tf = mk(0, hs.d / 2 + 1.6);
+      box(tf, 3.2, 3.2, hs.h + 3, 0.62, 2);
+      pyramid(tf, 3.2, hs.h + 3, 14, 0.62);
     } else {
       const xf = mk(0, 0);
       box(xf, hs.w, hs.d, hs.h, hs.seed, 0);
@@ -521,19 +602,21 @@ function buildVillage(S, world) {
         // Seen from afar a lit window is smaller than a brush stroke and the paint would lose it; the
         // painting makes them big yellow squares. So their light grows with distance, to about a stroke
         // across, and shrinks smoothly back to the window as you come near.
-        float grow = smoothstep(30.0, 140.0, dist);
+        float grow = smoothstep(150.0, 320.0, dist);
         float winGlow = inside * step(0.27 - 0.2 * grow, f.x) * step(f.x, 0.6 + 0.2 * grow) * step(0.1, f.y) * step(f.y, 0.56 + 0.3 * grow);
         float shutter = inside * (step(0.1, f.x) * step(f.x, 0.25) + step(0.62, f.x) * step(f.x, 0.77)) * step(0.1, f.y) * step(f.y, 0.56);
-        float lit = step(0.32, hash12(cell + seed * 91.0)) * (part > 1.5 ? 0.0 : 1.0);
+        float lit = step(0.72, hash12(cell + seed * 91.0)) * (part > 1.5 ? 0.0 : 1.0);   // a few lit windows, as in the painting
         vec3 shutCol = fract(seed * 5.3) < 0.5 ? vec3(0.22, 0.5, 0.44) : vec3(0.28, 0.44, 0.78);
         base = mix(base, shutCol, shutter * 0.85);
         base = mix(base, vec3(0.1, 0.14, 0.3), win);
         glow = winGlow * lit * uWindowAmt;
       }
       T = normalize(T + vec3(1e-5));
+      // at night the village is slate and blue-grey, its walls a little lighter than its roofs
+      base = mix(base, vec3(lum(base)) * vec3(0.72, 0.86, 1.0) * (id > 6.5 ? 0.7 : 1.15), uNight * 0.7);
       vec3 col = shadeLit(base, n, 1.0) + lampLight(vW, base);
       col = nightShift(col);
-      col = mix(col, vec3(1.0, 0.8, 0.28) * 1.7, glow);
+      col = mix(col, vec3(1.0, 0.8, 0.28) * 1.5, glow);
       col = applyFog(col, dist);
       writeOut(col, id, 1.0, screenDir(vW, T), seeds);
     }`);

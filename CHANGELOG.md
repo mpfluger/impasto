@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- The start looks like *The Starry Night*, measured from MoMA's photograph of it: you stand on a
+  knoll above the village, and the view is laid out by the canvas. The great cypress rises at the
+  left almost to the top of the picture; the hills' skyline falls from left to right to the dark
+  hill under the moon; the village and its slender church spire sit low in the middle, with a band
+  of round blue-green trees below the hills; the stars, moon and spirals are where the painting
+  has them, and the pale wave sweeps along the lower sky toward the moon. From there you can walk
+  down into the valley.
+- Narrower, longer strokes (about 0.65% of the screen's height wide), flatter relief, open sky
+  painted in level courses round the zenith, and the night's colours matched region by region:
+  sky, cypress (dark greens with winding umber lines), hills, trees, village and moon.
+
 - The paint holds still as you move: each frame is drawn shifted by a fraction of a pixel and
   blended with the ones before (temporal anti-aliasing), bristle furrows too fine for the screen
   fade out instead of shimmering, and the skyline's brushed line no longer crawls when you turn.

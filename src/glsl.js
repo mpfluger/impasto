@@ -216,6 +216,36 @@ uniform vec4 uStars[NS];
 uniform vec3 uSkyTop, uSkyMid, uSkyHor, uSwirlA, uSwirlB, uSunCol, uStarCore, uStarHalo, uCloudCol, uCloudShade;
 uniform vec3 uSunDir, uMoonDir;
 uniform float uSunSize, uStarAmt, uCloudAmt, uMoonAmt, uSunAmt;
+uniform mat3 uCanvasM; uniform vec2 uCanvasK;
+
+// The wave: the pale band that sweeps along the lower sky of The Starry Night, under the great spiral,
+// round the smaller one and up toward the moon, drawn where the painting has it on the canvas
+// (as seen from the start). Its points are [u, v] on the canvas, with the band's half-width.
+#define NWAVE 10
+const vec3 WAVE[NWAVE] = vec3[](vec3(-0.25, 0.5, 0.05), vec3(-0.02, 0.47, 0.05), vec3(0.12, 0.51, 0.045), vec3(0.27, 0.56, 0.04),
+  vec3(0.42, 0.56, 0.045), vec3(0.56, 0.54, 0.05), vec3(0.7, 0.53, 0.055), vec3(0.84, 0.43, 0.07), vec3(1.0, 0.38, 0.075), vec3(1.25, 0.33, 0.07));
+// -> weight (0-1) of the band here, and its direction along the canvas (u, v)
+vec3 waveAt(vec3 d){
+  vec3 c = uCanvasM * d;
+  if (c.z > -0.05) return vec3(0.0);
+  vec2 uv = vec2(c.x / -c.z / uCanvasK.x + 0.5, 0.5 - c.y / -c.z / uCanvasK.y);
+  float asp = uCanvasK.x / uCanvasK.y;
+  float best = 1e9, hw = 0.05; vec2 dir = vec2(1.0, 0.0);
+  for (int i = 0; i < NWAVE - 1; i++){
+    vec2 a = WAVE[i].xy, b = WAVE[i + 1].xy;
+    vec2 ab = (b - a) * vec2(asp, 1.0), ap = (uv - a) * vec2(asp, 1.0);
+    float t = clamp(dot(ap, ab) / dot(ab, ab), 0.0, 1.0);
+    float dd = length(ap - ab * t);
+    if (dd < best){ best = dd; hw = mix(WAVE[i].z, WAVE[i + 1].z, t); dir = b - a; }
+  }
+  return vec3(smoothstep(hw * 1.5, hw * 0.4, best), normalize(dir));
+}
+// a direction along the canvas (u, v) at d, in the world
+vec3 canvasTangent(vec3 d, vec2 duv){
+  vec3 c = uCanvasM * d;
+  vec3 t = vec3(duv.x * uCanvasK.x, -duv.y * uCanvasK.y, 0.0) * -c.z;
+  return transpose(uCanvasM) * t;
+}
 
 vec3 rotAxis(vec3 v, vec3 k, float a){ float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }
 
@@ -262,14 +292,23 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   float n2 = fbm3(wd * 3.2 + 7.0);
   float s = 0.5 + 0.5 * (n1 * 0.5 + n2 * 0.65);
   s = s * 0.72 + bands * 0.5 - 0.08;
-  float horizonFade = smoothstep(-0.05, 0.12, d.y);
+  float horizonFade = smoothstep(-0.05, 0.03, d.y);   // the strokes run right down to the hills, as in the painting
   float sA = smoothstep(0.38, 0.72, s) * horizonFade;   // plenty of pale streaks, as in the painting
   float sB = smoothstep(0.68, 0.98, s) * horizonFade;
   float sD = smoothstep(0.36, 0.1, s);
   float strandAmt = 1.0 - uCloudAmt * 0.6;
   col = mix(col, uSwirlA, sA * 0.78 * strandAmt);
   col = mix(col, uSwirlB, sB * 0.75 * strandAmt);
-  col = mix(col, col * 0.7, sD * 0.55);
+  col = mix(col, col * 0.75, sD * 0.4);
+
+  // the wave, in pale creams and light blues, broken by the strands, its strokes running along it
+  vec3 wv = waveAt(d);
+  if (wv.x > 0.0){
+    float wb = wv.x * (0.75 + 0.25 * smoothstep(0.3, 0.7, s)) * horizonFade * (1.0 - uCloudAmt);
+    vec3 wc = mix(uSwirlA, uSwirlB, smoothstep(0.25, 0.65, n2 * 0.5 + 0.5 + (s - 0.5) * 0.6));
+    col = mix(col, wc * 1.12, min(1.0, wb * 1.15));
+    tang += normalize(canvasTangent(d, wv.yz)) * wv.x * 5.0;
+  }
 
   // swirling clouds by day
   float cl = smoothstep(0.48, 0.74, s + fbm3(wd * 1.6 + 3.0) * 0.3) * uCloudAmt * smoothstep(-0.02, 0.15, d.y);
@@ -292,10 +331,10 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
         // light blue, round a yellow centre with an orange heart, and a crisp edge against the sky.
         float halo = smoothstep(1.02, 0.9, x) * tw;
         float rings = smoothstep(0.25, 0.75, 0.5 + 0.5 * cos(x * 11.0 + float(j)));
-        vec3 hc = mix(vec3(0.6, 0.78, 0.84), vec3(0.96, 0.95, 0.74), rings);
-        hc = mix(hc, vec3(0.84, 0.9, 0.6), smoothstep(0.35, 0.65, x) * rings * 0.5);
+        vec3 hc = mix(vec3(0.56, 0.72, 0.74), vec3(0.9, 0.9, 0.6), rings);
+        hc = mix(hc, vec3(0.78, 0.82, 0.46), smoothstep(0.35, 0.65, x) * rings * 0.6);
         col = mix(col, hc, halo * uStarAmt);
-        col = mix(col, vec3(1.0, 0.92, 0.5), smoothstep(0.36, 0.28, x) * uStarAmt);
+        col = mix(col, vec3(0.98, 0.86, 0.36), smoothstep(0.36, 0.28, x) * uStarAmt);
         col = mix(col, vec3(0.98, 0.62, 0.14), smoothstep(0.16, 0.1, x) * uStarAmt);
         vec3 ct = cross(S.xyz, d); float cl2 = length(ct);
         if (cl2 > 1e-5) tang += ct / cl2 * halo * 8.0 * uStarAmt;
@@ -317,11 +356,12 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
       float x = a / HR;
       float halo = smoothstep(1.05, 0.25, x);
       float rings = 0.5 + 0.5 * cos(x * 14.0);
-      vec3 hc = mix(vec3(0.86, 0.88, 0.56), vec3(0.62, 0.78, 0.5), smoothstep(0.35, 0.9, x));
+      // (as measured from MoMA's photograph: an ochre-yellow crescent, a yellow-green halo)
+      vec3 hc = mix(vec3(0.7, 0.72, 0.3), vec3(0.48, 0.6, 0.36), smoothstep(0.35, 0.9, x));
       hc = mix(hc, hc * 0.82, rings * 0.6);
       col = mix(col, hc, halo * 0.9 * uMoonAmt);
-      col = mix(col, vec3(0.9, 0.9, 0.66), disk * uMoonAmt);            // the dark side, filled with pale paint
-      col = mix(col, mix(vec3(0.78, 0.42, 0.04), vec3(0.92, 0.62, 0.1), smoothstep(mr * 0.98, mr * 0.84, a)), cres * uMoonAmt);
+      col = mix(col, vec3(0.72, 0.72, 0.4), disk * uMoonAmt);            // the dark side, filled with greenish cream
+      col = mix(col, mix(vec3(0.7, 0.44, 0.04), vec3(0.86, 0.64, 0.12), smoothstep(mr * 0.98, mr * 0.84, a)), cres * uMoonAmt);
       vec3 ct = cross(uMoonDir, d); float cl3 = length(ct);
       if (cl3 > 1e-5) tang += ct / cl3 * halo * 10.0 * uMoonAmt;
     }
@@ -343,10 +383,28 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   return col;
 }
 
-// Sky strokes. Around each vortex the sky is laid in concentric courses, one brush wide; every
-// course turns as a solid ring at its own pace (faster near the eye), so whole strokes travel
-// round the vortex, sliding past their neighbours, the swirl moving stroke by stroke. Elsewhere,
-// in the open sky, strokes are scattered as on the land.
+// Sky strokes, laid in courses one brush wide, each course a row of long strokes. Around each vortex
+// the courses are concentric rings; elsewhere, in the open sky, they run level round the horizon, as
+// Vincent laid the long strokes of the lower sky. (Scattered like the land's, the open sky's strokes
+// came out as short dabs, like gravel.)
+void ringStroke(vec3 d, vec3 C, vec3 U, vec3 V, float F, float salt){
+  float ringW = 1.0 / F;
+  float ang = acos(clamp(dot(d, C), -1.0, 1.0));
+  float k = floor(ang / ringW);
+  float rk = (k + 0.5) * ringW;
+  float phi = atan(dot(d, V), dot(d, U));
+  float n = max(3.0, floor(6.2831 * sin(rk) / (ringW * 3.6)));   // strokes in this course
+  float hk = hash12(vec2(k, salt * 7.0 + 0.5));
+  float u = phi / 6.2831 * n + hk * 3.0;                          // strokes stay where they were laid
+  float j = floor(u);
+  float hj = hash12(vec2(k * 13.1 + mod(j, n), salt * 3.0 + 1.0));
+  float phc = (j + 0.5 + (hj - 0.5) * 0.3 - hk * 3.0) / n * 6.2831;
+  float rc = rk + (hj - 0.5) * ringW * 0.25;
+  vec3 cen = cos(rc) * C + sin(rc) * (cos(phc) * U + sin(phc) * V);
+  vec3 vc = (viewMatrix * vec4(cen, 0.0)).xyz, vp = (viewMatrix * vec4(d, 0.0)).xyz;
+  // the hash is kept to 1/1024 so the paint pass reads back exactly the same repaint schedule
+  gS = vec4(toScreen(vc) - toScreen(vp), floor(fract(hj * 7.31 + k * 0.137 + salt * 0.311) * 1024.0) / 1024.0, uPxScale / F);
+}
 void strokeCellSky(vec3 d, float F){
   int vi = 0; float best = 0.0;
   for (int i = 0; i < NV; i++){
@@ -354,25 +412,9 @@ void strokeCellSky(vec3 d, float F){
     float f = exp(-a * a);
     if (f > best){ best = f; vi = i; }
   }
-  float ringW = 1.0 / F;
-  vec3 C = uVC[vi]; vec4 P = uVP[vi];
-  float ang = acos(clamp(dot(d, C), -1.0, 1.0));
-  if (best < 0.32 || ang < ringW * 0.7){ strokeCellDir(d, F); return; }
-  float k = floor(ang / ringW);
-  float rk = (k + 0.5) * ringW;
-  float fk = exp(-(rk / P.x) * (rk / P.x));
-  float spin = 0.0;                                              // strokes stay where they were laid
-  float phi = atan(dot(d, uVV[vi]), dot(d, uVU[vi]));
-  float n = max(3.0, floor(6.2831 * sin(rk) / (ringW * 3.6)));   // strokes in this course
-  float hk = hash12(vec2(k, float(vi) * 7.0 + 0.5));
-  float u = (phi - spin) / 6.2831 * n + hk * 3.0;
-  float j = floor(u);
-  float hj = hash12(vec2(k * 13.1 + mod(j, n), float(vi) * 3.0 + 1.0));
-  float phc = (j + 0.5 + (hj - 0.5) * 0.3 - hk * 3.0) / n * 6.2831 + spin;
-  float rc = rk + (hj - 0.5) * ringW * 0.25;
-  vec3 cen = cos(rc) * C + sin(rc) * (cos(phc) * uVU[vi] + sin(phc) * uVV[vi]);
-  vec3 vc = (viewMatrix * vec4(cen, 0.0)).xyz, vp = (viewMatrix * vec4(d, 0.0)).xyz;
-  // the hash is kept to 1/1024 so the paint pass reads back exactly the same repaint schedule
-  gS = vec4(toScreen(vc) - toScreen(vp), floor(fract(hj * 7.31 + k * 0.137 + float(vi) * 0.311) * 1024.0) / 1024.0, uPxScale / F);
+  float ang = acos(clamp(dot(d, uVC[vi]), -1.0, 1.0));
+  if (ang < 0.7 / F){ strokeCellDir(d, F); return; }             // the very eye of a vortex
+  if (best < 0.32){ ringStroke(d, vec3(0.0, 1.0, 0.0), vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0), F, 11.0); return; }
+  ringStroke(d, uVC[vi], uVU[vi], uVV[vi], F, float(vi));
 }
 `;

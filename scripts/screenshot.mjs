@@ -16,7 +16,7 @@ try {
     const W = window.__painting;
     W.debug.dream = 0; W.debug.fixedScale = true; W.setScale(1);
     const p = W.player; p.freeLook = false;
-    p.tYaw = p.yaw = 0.25; p.tPitch = p.pitch = 0.2; // the view of The Starry Night
+    p.tYaw = p.yaw = W.view.yaw; p.tPitch = p.pitch = W.view.pitch; // the view of The Starry Night
     await new Promise((r) => setTimeout(r, 2500));
   });
   await page.screenshot({ path: 'docs/screenshot.jpg', type: 'jpeg', quality: 85 });

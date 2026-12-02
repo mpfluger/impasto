@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { NV, NS, NLAMPS } from './glsl.js';
-import { mulberry32 } from './world.js';
+import { mulberry32, canvasDir, VIEW } from './world.js';
 
 const V3 = THREE.Vector3;
 
@@ -9,9 +9,9 @@ const MOODS = {
   // measured from the painting itself (MoMA's photograph): a mid-toned, grey-teal blue night with
   // cream and yellow-green lights, far from a deep ultramarine
   night: {
-    skyTop: '#457aa8', skyMid: '#5494c0', skyHor: '#78aec6', swirlA: '#94bcb2', swirlB: '#e2e4aa',
+    skyTop: '#6894bc', skyMid: '#729ec0', skyHor: '#7ea6c4', swirlA: '#9cbcd0', swirlB: '#e0deb0',
     sunCol: '#ffe070', starCore: '#fff6c0', starHalo: '#e6dc8c', cloudCol: '#c8d8f0', cloudShade: '#5a78b0',
-    lightCol: '#b4c2bc', ambSky: '#7890a0', ambGround: '#4a5a64', shadowTint: '#2a3c52', fog: '#4a6878',
+    lightCol: '#b4c2bc', ambSky: '#7890a0', ambGround: '#4a5a64', shadowTint: '#2a3c52', fog: '#6a8cb0',
     outline: '#18242c', waterDeep: '#1c3a50', lampCol: '#ffc04a', canvas: '#e9e1cc',
     cloudAmt: 0.0, lampAmt: 1.0, windowAmt: 1.0, sat: 1.05, contrast: 1.0, vignette: 0.1, bloom: 0.35,
   },
@@ -56,29 +56,35 @@ export function createUniforms(world) {
     uSkyTop: u(new THREE.Color()), uSkyMid: u(new THREE.Color()), uSkyHor: u(new THREE.Color()), uSwirlA: u(new THREE.Color()), uSwirlB: u(new THREE.Color()),
     uSunCol: u(new THREE.Color()), uStarCore: u(new THREE.Color()), uStarHalo: u(new THREE.Color()), uCloudCol: u(new THREE.Color()), uCloudShade: u(new THREE.Color()),
     uSunDir: u(new V3()), uMoonDir: u(new V3()), uSunSize: u(0.08), uStarAmt: u(1), uCloudAmt: u(0), uMoonAmt: u(1), uSunAmt: u(0), uSkySeedF: u(100),
+    // the painting's view (world to camera) and the canvas size in it, so the sky can follow the canvas
+    uCanvasM: u(new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(VIEW.pitch, VIEW.yaw, 0, 'YXZ'))).transpose()),
+    uCanvasK: u(new THREE.Vector2(2 * Math.tan((VIEW.vfov * Math.PI) / 360) * VIEW.aspect, 2 * Math.tan((VIEW.vfov * Math.PI) / 360))),
   };
-  // vortices: azimuth (0 = north, toward the village), elevation, radius, spin, arms, speed
+  // vortices: where they turn on the canvas [u, v] (or, behind you, azimuth and elevation), radius, spin,
+  // arms, speed. In the painting's view: the great spiral at the middle and the smaller one curling into
+  // it lower right, the two together making the wave; and a loose turn high at the left.
   const VORT = [
-    [2, 30, 0.3, 2.4, 2, 1.0], [-30, 21, 0.16, 1.9, 1, 1.3], [32, 47, 0.2, 1.6, 2, 0.8],
-    [95, 30, 0.32, -2.1, 2, -0.9], [180, 36, 0.38, 1.8, 3, 0.7], [-100, 26, 0.3, 2.0, 2, 1.1], [40, 80, 0.42, 1.2, 3, 0.5],
+    [{ u: 0.48, v: 0.32 }, 0.24, 2.4, 2, 1.0], [{ u: 0.7, v: 0.47 }, 0.15, -2.2, 1, -1.3], [{ u: 0.17, v: 0.24 }, 0.17, 1.4, 1, 0.8],
+    [[95, 30], 0.32, -2.1, 2, -0.9], [[180, 36], 0.38, 1.8, 3, 0.7], [[-100, 26], 0.3, 2.0, 2, 1.1], [[40, 80], 0.42, 1.2, 3, 0.5],
   ];
+  const fromAz = ([az, el]) => dirFromAzEl(az, el);
   for (let i = 0; i < NV; i++) {
-    const [az, el, r, sp, arms, spd] = VORT[i];
-    const c = dirFromAzEl(az, el);
+    const [at, r, sp, arms, spd] = VORT[i];
+    const c = at.u !== undefined ? new V3(...canvasDir(at.u, at.v)) : fromAz(at);
     const U = new V3().crossVectors(new V3(0, 1, 0), c).normalize();
     const Vv = new V3().crossVectors(c, U).normalize();
     S.uVC.value.push(c); S.uVU.value.push(U); S.uVV.value.push(Vv); S.uVP.value.push(new THREE.Vector4(r, sp, arms, spd));
   }
-  // great haloed stars: a cluster above the village, the rest scattered
+  // The eleven stars, each where it is on the canvas [u, v, halo radius as a fraction of the canvas
+  // width], measured from MoMA's photograph; and a few more behind you.
   const rng = mulberry32(1889);
-  // [azimuth, elevation, halo radius]: measured from the canvas of The Starry Night, which looks
-  // north over the village just as the walk begins (the moon follows its own path, top right)
-  const fixed = [[-28, 42, 0.067], [-19, 43, 0.039], [-11, 42, 0.05], [-6, 41, 0.039], [7, 39.5, 0.067], [-18.6, 33, 0.056],
-    [14.5, 29, 0.067], [-12.5, 22.5, 0.045], [-32, 13.5, 0.034], [-26, 11.6, 0.05], [-10.4, 8.5, 0.095]];
+  const fixed = [[0.109, 0.048, 0.037], [0.231, 0.036, 0.021], [0.346, 0.042, 0.029], [0.415, 0.069, 0.021], [0.608, 0.09, 0.037],
+    [0.236, 0.175, 0.037], [0.707, 0.231, 0.039], [0.327, 0.325, 0.029], [0.043, 0.452, 0.024], [0.13, 0.476, 0.031], [0.356, 0.53, 0.06]];
+  const W = 2 * Math.tan((VIEW.vfov * Math.PI) / 360) * VIEW.aspect; // the canvas width, in radians near its middle
   for (let i = 0; i < NS; i++) {
-    const f = fixed[i] || [70 + (i - 11) * 50 + rng() * 25, 18 + rng() * 35, 0.04 + rng() * 0.02];
-    const d = dirFromAzEl(f[0], f[1]);
-    S.uStars.value.push(new THREE.Vector4(d.x, d.y, d.z, f[2]));
+    const f = fixed[i];
+    const d = f ? new V3(...canvasDir(f[0], f[1])) : fromAz([70 + (i - 11) * 50 + rng() * 25, 18 + rng() * 35]);
+    S.uStars.value.push(new THREE.Vector4(d.x, d.y, d.z, f ? f[2] * W : 0.04 + rng() * 0.02));
   }
   for (let i = 0; i < NLAMPS; i++) {
     const l = world.lamps[i];
@@ -86,6 +92,11 @@ export function createUniforms(world) {
   }
   return S;
 }
+
+// The moon's path through the night, turned so that at the hour of The Starry Night it stands where
+// the painting has it, high at the right of the canvas.
+const moonPath = (t) => { const mt = 2 * Math.PI * t; return new V3(0.5 - 0.9 * Math.sin(mt), 0.5 * Math.cos(mt), -0.75).normalize(); };
+const MOON_TURN = new THREE.Quaternion().setFromUnitVectors(moonPath(0.02), new V3(...canvasDir(0.904, 0.187)));
 
 export class TimeOfDay {
   constructor(S) {
@@ -104,8 +115,7 @@ export class TimeOfDay {
     const S = this.S, t = this.t;
     const a = 2 * Math.PI * (t - 0.25);
     const sun = new V3(Math.cos(a), Math.sin(a) * 0.82, Math.sin(a) * 0.5).normalize();
-    const mt = 2 * Math.PI * t;
-    const moon = new V3(0.5 - 0.9 * Math.sin(mt), 0.5 * Math.cos(mt), -0.75).normalize();
+    const moon = moonPath(t).applyQuaternion(MOON_TURN);
     const e = sun.y;
     const night = ss(0.02, -0.2, e), day = ss(0.12, 0.42, e);
     const golden = Math.max(0, 1 - night - day);

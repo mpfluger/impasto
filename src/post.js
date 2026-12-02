@@ -120,13 +120,14 @@ export class Post {
         // Each stroke is mixed on the palette separately: a pale tint with lead white, the mid tone
         // or a deeper shade, nudged warm or cool and toward teal or violet; streaks of unmixed paint
         // run along it.
+        float paleK = 1.0;   // how much lead white the pale strokes take (less in the night sky)
         vec3 mixPaint(vec3 base, float r1, float r2, float streak, float bristle, float j){
           float tone = r1 < 0.2 ? 0.8 : (r1 > 0.62 ? 1.18 : 1.0 + (r1 - 0.4) * 0.3);
           vec3 c = base * mix(1.0, tone, j);
           float L = lum(base);
           vec3 white = mix(vec3(0.86, 0.95, 1.0), vec3(1.0, 0.96, 0.82), smoothstep(0.0, 0.5, base.r - base.b + 0.25));
           float pale = r1 > 0.58 ? (0.22 + 0.3 * fract(r2 * 5.3)) : 0.0;
-          c = mix(c, white * clamp(L * 1.9 + 0.2, 0.32, 1.0), pale * j);
+          c = mix(c, white * clamp(L * 1.9 + 0.2, 0.32, 1.0), pale * j * paleK);
           c += (r2 - 0.5) * j * vec3(0.16, 0.05, -0.16) * (0.3 + 1.2 * L);
           c += (fract(r1 * 7.31 + r2 * 3.7) - 0.5) * j * vec3(-0.1, 0.12, 0.03) * (0.3 + L);
           c *= streak > 0.78 ? 1.2 : (streak < 0.22 ? 0.82 : 1.0);
@@ -145,6 +146,7 @@ export class Post {
           if (ii == 9 || ii == 10){ gl_FragColor = vec4(c0.rgb, 0.3); return; }
 
           dirMode = ii == 0 ? 0 : 1;
+          paleK = ii == 0 ? 1.0 - 0.55 * uNight : (ii == 3 ? 0.15 : 1.0);   // the cypress takes almost no white
           vec2 P = gl_FragCoord.xy;
           vec4 S0 = texelFetch(tStroke, ivec2(P), 0);
           float j = uJit[ii];
@@ -157,7 +159,7 @@ export class Post {
           vec2 d = dirAt(vUv), n = vec2(-d.y, d.x);
           // look far enough along the flow to find the ends of the longest strokes, including the larger
           // ones where stroke size steps up with distance, so no stroke ever loses its ends
-          float reach = Wn * 3.8;
+          float reach = Wn * 5.2;
 
           float p1 = -1e9, p2 = -1e9;                           // order of the top two strokes (higher lies on top)
           float seenA = -1.0, seenB = -1.0, seenC = -1.0;       // centres already tested (neighbouring samples often agree)
@@ -186,14 +188,14 @@ export class Post {
               }
               float r1 = sh, r2 = fract(sh * 7.13 + 0.31), r3 = fract(sh * 13.7 + 0.71), r4 = fract(sh * 29.3 + 0.17);
               float W = st.w * wmul * (0.82 + 0.3 * r3);
-              // long strokes as in the painting (about four widths); a stroke only changes when it is repainted
-              float Ls = W * (3.0 + 1.8 * r2);
+              // long, narrow strokes as in the painting (five to eight widths); a stroke only changes when it is repainted
+              float Ls = W * (4.8 + 2.8 * r2);
               // Vincent's dark accents: short, narrow, near-black ultramarine dashes tucked between the
               // light strokes, thick in the sky, a few on the land
               float r5 = fract(sh * 53.7 + 0.29);
-              bool darkDash = ii == 0 && r5 < 0.14;            // in the sky only, as in the painting
+              bool darkDash = ii == 0 && r5 < 0.14 && lum(lc.rgb) < 0.42;   // in the sky only, and never across the moon or a star
               if (darkDash){ W *= 0.33; Ls *= 0.55; }
-              if (ii == 3){ W *= 0.8; Ls *= 1.6; }              // the cypress: long, narrow strokes up its tongues
+              if (ii == 3){ W *= 1.3; Ls *= 1.9; }              // the cypress: long strokes sweeping up its flames
               // one fixed orientation per stroke: the smoothed field gives its line, the signed flow at its own
               // centre which way it runs, so every pixel of the stroke agrees and nothing flips
               vec2 dc = dirAt(C / uRes);
@@ -253,7 +255,7 @@ export class Post {
               // the stroke carries the colour found at its centre, with a little of what lies beneath
               vec3 base = mix(lc.rgb, c0.rgb, ii == 0 ? 0.0 : 0.22);  // a sky stroke is its own colour
               vec4 A = vec4(mixPaint(base, r1, r2, streak, bristle, j), h);
-              if (darkDash) A.rgb = mix(vec3(0.12, 0.2, 0.46), vec3(0.03, 0.04, 0.13), uNight) * (0.85 + 0.3 * bristle);
+              if (darkDash) A.rgb = mix(vec3(0.12, 0.2, 0.46), vec3(0.1, 0.19, 0.33), uNight) * (0.85 + 0.3 * bristle);
               if (ord > p1){ p2 = p1; A2 = A1; k2 = k1; p1 = ord; A1 = A; k1 = cov; }
               else if (ord > p2){ p2 = ord; A2 = A; k2 = cov; }
             }
@@ -302,7 +304,7 @@ export class Post {
         tBloom: { value: this.rtB1.texture }, tGlow: { value: this.rtGlow.texture },
         uRes: { value: new THREE.Vector2() }, uScreen: { value: new THREE.Vector2() },
         uNear: { value: 0.1 }, uFar: { value: 3000 }, uTime: S.uTime, uDream: S.uDream,
-        uReveal: { value: 0 }, uPaintOn: { value: 1 }, uBloom: { value: 0.8 }, uRelief: { value: 5.2 },
+        uReveal: { value: 0 }, uPaintOn: { value: 1 }, uBloom: { value: 0.8 }, uRelief: { value: 3.0 },
         uSat: { value: 1.1 }, uContrast: { value: 1.05 }, uVignette: { value: 0.3 },
         uOutline: { value: new THREE.Color() }, uCanvas: { value: new THREE.Color() }, uLightView: { value: new THREE.Vector3(-0.6, 0.7, 0.3) },
         uCamRot: { value: new THREE.Matrix3() }, uTanFov: { value: new THREE.Vector2(1, 1) },
@@ -389,7 +391,7 @@ export class Post {
             float hs = texture(tPaint, uv + ldir * px * float(k) * 2.0 * shStep).a;
             occ = max(occ, hs - hC - float(k) * 0.06);
           }
-          col *= 1.0 - smoothstep(0.04, 0.22, occ) * 0.38 * uPaintOn;
+          col *= 1.0 - smoothstep(0.04, 0.22, occ) * 0.24 * uPaintOn;
           // old oil paint: a soft, mostly matte sheen on the ridges that face the light
           col += spec * 0.1 * uPaintOn * (0.3 + lum(col)) * cavity * vec3(1.0, 0.98, 0.93);
 
@@ -411,7 +413,7 @@ export class Post {
           // the village keeps its dark outlines even from afar; the cypress is drawn round in umber
           float idE = floor(c0.a);
           float fadeE = (idE > 5.5 && idE < 7.5) ? 1.0 : (1.0 - smoothstep(180.0, 650.0, d0) * 0.75);
-          edge = max(edge * flag * fadeE, skyline * smoothstep(300.0, 600.0, d0) * 0.85);
+          edge = max(edge * flag * fadeE, skyline * smoothstep(150.0, 350.0, d0) * 0.85);
           vec3 oc = abs(idE - 3.0) < 0.5 ? vec3(0.34, 0.17, 0.07) : uOutline;
           col = mix(col, oc * (0.55 + 0.7 * lum(col)), edge * 0.8 * uPaintOn);
 

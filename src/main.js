@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildWorld } from './world.js';
+import { buildWorld, VIEW } from './world.js';
 import { buildScene } from './objects.js';
 import { createUniforms, TimeOfDay } from './palette.js';
 import { Post } from './post.js';
@@ -47,7 +47,9 @@ async function boot() {
 
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 3000);
   const fovRad = (62 * Math.PI) / 180;
-  const BRUSH = fovRad * 0.0095 * 1.2; // world-anchored stroke cell size: strokes about 1% of the screen height, as in the painting
+  // world-anchored stroke cell size: strokes about 0.65% of the screen height wide, as measured on the
+  // painting when it fills the screen's height (and some six or seven times as long)
+  const BRUSH = fovRad * 0.0095 * 0.7;
   S.uStrokeWorld.value = BRUSH;
   S.uSkySeedF.value = 1 / BRUSH;
 
@@ -90,7 +92,7 @@ async function boot() {
   let dreamT = 0, swirlT = 0;
   // The title holds the view of The Starry Night itself: the great cypress at the left, the village
   // and spire just right of centre, the hills across, the moon high at the right. It barely drifts.
-  let attractT = 0, attractYaw = 0.25, attractPitch = 0.2;
+  let attractT = 0, attractYaw = VIEW.yaw, attractPitch = VIEW.pitch;
   let hintTimers = [];
   const debug = { dream: null, fixedScale: false };
 
@@ -176,7 +178,7 @@ async function boot() {
     setHelp(false);
     revealTarget = TITLE_REVEAL; // the paint sinks back into the underdrawing
     dreaming = false;
-    attractT = 0; attractYaw = player.yaw; attractPitch = Math.min(0.3, Math.max(-0.1, player.pitch));
+    attractT = 0; attractYaw = player.yaw; attractPitch = Math.min(VIEW.pitch, Math.max(-0.1, player.pitch));
     $('hint').classList.remove('show');
     $('title').classList.add('show');
     audio.stop(); // the title is quiet; the music lives inside the painting
@@ -297,7 +299,7 @@ async function boot() {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-  window.__painting = { S, tod, player, post, camera, scene, debug, audio, setScale: (s) => { scale = s; resize(); } };
+  window.__painting = { S, tod, player, post, camera, scene, debug, audio, view: VIEW, setScale: (s) => { scale = s; resize(); } };
 }
 
 boot().catch((e) => { console.error(e); fail('Something went wrong while stretching the canvas: ' + e.message); });

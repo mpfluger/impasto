@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { heightAt, START, WATER_Y, BOUNDS } from './world.js';
+import { heightAt, START, VIEW, WATER_Y, BOUNDS } from './world.js';
 
 const EYE = 1.65;
 
@@ -12,7 +12,7 @@ export class Player {
     this.vel = new THREE.Vector3();
     this.vy = 0; this.air = 0; this.grounded = true;
     // start on the view of The Starry Night (see main.js)
-    this.yaw = 0.25; this.pitch = 0.2; this.tYaw = this.yaw; this.tPitch = this.pitch;
+    this.yaw = VIEW.yaw; this.pitch = VIEW.pitch; this.tYaw = this.yaw; this.tPitch = this.pitch;
     this.keys = new Set();
     this.bob = 0; this.lastStep = 0;
     this.locked = false;
