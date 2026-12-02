@@ -10,7 +10,8 @@
 - The canvas ripple and the swirl around edges turn with the world instead of the screen.
 - Awake, the painting holds still, as on the canvas: the hour stays at *The Starry Night*, and the
   sky's repainting, the ripple, the bending around edges, wind, water, fireflies and crows all
-  wait for the dream. **Z** dreams at once (and keeps dreaming as you walk) or wakes you.
+  wait for the dream. Only **Z** starts the dream (it no longer comes by itself when you stand
+  still), keeps it while you walk, and wakes you again.
 - The night is painted in *The Starry Night*'s own colours, measured from a photograph of the
   canvas: a mid-toned, grey-teal blue sky with cream and yellow-green lights (it was a dark, deep
   ultramarine), slate blue-grey land, teal-blue hills with grey-green strokes along them, and a

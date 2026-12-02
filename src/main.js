@@ -81,8 +81,8 @@ async function boot() {
   const TITLE_REVEAL = 0.22; // on the title, only the underdrawing and the first touches of paint
   let started = false, paint = true, hideUI = false, timeMult = 1;
   let reveal = 0, revealTarget = TITLE_REVEAL;
-  let dream = 0, still = 0, quoteIdx = Math.floor(Math.random() * QUOTES.length), quoteShown = false;
-  let dreamHeld = false; // Z: dream now, and keep dreaming while you walk, until Z again
+  let dream = 0, quoteIdx = Math.floor(Math.random() * QUOTES.length), quoteShown = false;
+  let dreaming = false; // only Z starts the dream (and keeps it while you walk), and Z again ends it
   // Awake, the painting holds still, as on the canvas: nothing moves but you. Everything that moves by
   // itself (the turning, repainted sky, the breathing canvas, wind, water, fireflies, crows) runs on the
   // dream's clock, which only runs while you dream, slowly at first. The hour holds too, at The Starry
@@ -175,7 +175,7 @@ async function boot() {
     release();
     setHelp(false);
     revealTarget = TITLE_REVEAL; // the paint sinks back into the underdrawing
-    still = 0; dreamHeld = false;
+    dreaming = false;
     attractT = 0; attractYaw = player.yaw; attractPitch = Math.min(0.3, Math.max(-0.1, player.pitch));
     $('hint').classList.remove('show');
     $('title').classList.add('show');
@@ -215,9 +215,8 @@ async function boot() {
       case 'KeyM': audio.setMuted(!audio.muted); flash(audio.muted ? 'silence' : 'sound'); break;
       case 'KeyH': hideUI = !hideUI; document.body.classList.toggle('noui', hideUI); break;
       case 'KeyZ':
-        dreamHeld = !dreamHeld;
-        if (!dreamHeld) still = 0; // wake fully, rather than drifting straight back
-        flash(dreamHeld ? 'dreaming' : 'awake');
+        dreaming = !dreaming;
+        flash(dreaming ? 'dreaming' : 'awake');
         break;
       case 'Digit1': tod.jump(0.02); flash('the starry night'); break;
       case 'Digit2': tod.jump(0.245); flash('dawn'); break;
@@ -249,16 +248,11 @@ async function boot() {
       player.update(dt, false);
     }
 
-    // stillness invites the dream: stand quietly for a long while, and the world begins to move.
-    // Looking around gently is part of standing still; turning quickly or walking wakes you.
-    const turn = Math.abs(player.tYaw - (frame.lastYaw ?? player.tYaw)) / Math.max(dt, 1e-3);
-    frame.lastYaw = player.tYaw;
-    const quiet = started && player.speed < 0.25 && turn < 1.2;
-    if (quiet) still += dt; else still = Math.max(0, still - dt * 6);
-    // ~12 s of stillness before it begins, full after ~40 s; gazing up at the sky hurries it
-    const lookUp = Math.max(0, player.pitch - 0.2) * 0.5;
-    const dTarget = dreamHeld ? 1 : Math.min(1, Math.max(0, (still - 12) / 25) + (still > 8 ? lookUp : 0));
-    dream += (dTarget - dream) * Math.min(1, dt * (dTarget > dream ? (dreamHeld ? 0.35 : 0.15) : 0.6));
+    // The dream comes only when you ask for it (Z). It used to come by itself after standing still a
+    // while, so the painting would start to breathe and repaint with no sign that it was dreaming.
+    // It deepens over a few seconds and, on waking, settles back a little faster.
+    const dTarget = dreaming ? 1 : 0;
+    dream += (dTarget - dream) * Math.min(1, dt * (dTarget > dream ? 0.35 : 0.9));
     if (dTarget === 0 && dream < 0.002) dream = 0; // fully awake: everything stops where it is
     if (debug.dream != null) dream = debug.dream;
     S.uDream.value = dream;

@@ -5,8 +5,7 @@
 Wander a hillside near Saint-Rémy, in Provence, painted stroke by stroke in thick oil paint: under the sky of
 *The Starry Night*, past flame-like cypresses, down to a lamplit village and a lake. Every surface
 is made of brush strokes that stay on the world as you move. Awake, it holds as still as the
-canvas: nothing moves but you. Stand still long enough, or press **Z**, and the painting begins to
-dream: the sky turns and is repainted a stroke at a time, as if Vincent were still at work on it,
+canvas: nothing moves but you. Press **Z** and the painting begins to dream: the sky turns and is repainted a stroke at a time, as if Vincent were still at work on it,
 the canvas breathes, the hills heave, and the wind, fireflies and crows come alive.
 
 ![The starting view at night: the swirling sky, the crescent moon, cypresses and the village below](docs/screenshot.jpg)
@@ -35,9 +34,9 @@ A dedicated graphics card helps; resolution adapts automatically if the frame ra
 | **X** | back to the title |
 | **?** | all of the above |
 
-Stand still for about a dozen seconds, gazing at the sky helps, and the painting starts to dream;
-walk on and you wake. **Z** starts the dream at once and keeps it while you walk, until you press it
-again. The hour holds at *The Starry Night* unless you change it (1-4, or hold T).
+**Z** starts the dream; it stays while you walk, until you press Z again. Nothing else starts it,
+so whatever moves by itself is the dream. The hour holds at *The Starry Night* unless you change it
+(1-4, or hold T).
 
 ## Running it locally
 
