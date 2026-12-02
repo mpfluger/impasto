@@ -164,19 +164,23 @@ function buildTerrain(S, world) {
       float ridge = snoise(vec3(vW.xz * 0.03, vW.y * 0.05));
       // the hills in the painting's blues: mid blue with lighter and deeper strokes
       // (at night, as measured from the painting: teal blues with grey-green lights)
-      vec3 mcol = mix(mix(vec3(0.2, 0.27, 0.58), vec3(0.15, 0.25, 0.52), uNight), mix(vec3(0.4, 0.5, 0.8), vec3(0.3, 0.44, 0.68), uNight), sx);
+      vec3 mcol = mix(mix(vec3(0.2, 0.27, 0.58), vec3(0.11, 0.22, 0.56), uNight), mix(vec3(0.4, 0.5, 0.8), vec3(0.26, 0.42, 0.74), uNight), sx);
       mcol = mix(mcol, mix(vec3(0.13, 0.19, 0.44), vec3(0.14, 0.2, 0.32), uNight), smoothstep(0.0, -0.5, ridge) * 0.6);
       mcol = mix(mcol, mix(vec3(0.55, 0.64, 0.88), vec3(0.5, 0.62, 0.6), uNight), smoothstep(0.5, 0.9, ridge) * smoothstep(0.6, 0.9, sy) * 0.5);
       // and, as in the painting, light blue strokes running along them, so they roll rather than lie flat
       mcol = mix(mcol, mix(vec3(0.5, 0.64, 0.95), vec3(0.48, 0.66, 0.78), uNight), smoothstep(0.72, 0.95, sy) * smoothstep(0.1, 0.5, ridge + 0.4) * 0.7);
       base = mix(base, mcol * (1.0 - 0.4 * uNight), mt);   // the hills stand darker than the night sky
       // and the high hill under the moon is nearly black-blue, as Vincent painted it
-      // (only the big hill on the painting's right, from about 0.84 of the canvas's width, and only its top)
+      // (only the big hill on the painting's right, behind the long ridge in front of it)
       vec2 rel = vW.xz - START_XZ;
       float bRight = atan(rel.y * VIEW_FWD.x - rel.x * VIEW_FWD.y, dot(rel, VIEW_FWD));
-      base = mix(base, vec3(0.06, 0.08, 0.14), smoothstep(0.4, 0.5, bRight) * smoothstep(50.0, 75.0, vW.y) * inView * mt * uNight * 0.75);
+      base = mix(base, vec3(0.06, 0.08, 0.14), smoothstep(0.38, 0.46, bRight) * smoothstep(480.0, 530.0, dot(rel, VIEW_FWD)) * smoothstep(25.0, 50.0, vW.y) * inView * mt * uNight * 0.8);
       T = normalize(mix(T, sl > 0.03 ? contour / sl : T, mt));
+      // across the valley, as in the painting, the hills' strokes slant up to the right
+      vec3 rightW = vec3(-VIEW_FWD.y, 0.0, VIEW_FWD.x);
+      T = normalize(mix(T, normalize(T * sign(dot(T, rightW) + 1e-4) + vec3(0.0, 0.75, 0.0)), mt * inView));
       T = normalize(T - n * dot(T, n) + vec3(1e-5));
+      strokeCellAlong(vRest, vW, dist, T, 6.0);   // long strokes, side by side
       float ao = 1.0 - R.a * 0.62;
       vec3 col = shadeLit(base, n, ao);
       // the far hills turn away from the moon, but the painting gives them their blues all the same
@@ -184,7 +188,8 @@ function buildTerrain(S, world) {
       col += lampLight(vW, base);
       col = nightShift(col);
       col = applyFog(col, dist);
-      writeOut(col, 1.0, 0.0, screenDir(vW, T), seeds); // no contour lines across the land; the skyline keeps its own
+      // no contour lines across the land (the skyline keeps its own), except where one far hill stands in front of another
+      writeOut(col, 1.0, step(0.5, mt) * step(250.0, rS), screenDir(vW, T), seeds);
     }`, { tPatch: { value: tPatch }, tRoad: { value: tRoad } });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
@@ -302,8 +307,8 @@ function paintedCypressGeometry(c) {
     const along = (t) => {
       const v = VF + (vt - VF) * t;
       if (main) { const [u, w] = spire(v); return [u, v, w]; }
-      const sw = Math.sin(t * 6.0 + ph) * 0.009 * Math.sin(Math.PI * Math.min(1, t * 1.1));
-      const hk = Math.pow(Math.max(0, t - 0.6) / 0.4, 2) * 0.02 * hook;
+      const sw = Math.sin(t * 6.0 + ph) * 0.014 * Math.sin(Math.PI * Math.min(1, t * 1.1));   // an S, as a flame wavers
+      const hk = Math.pow(Math.max(0, t - 0.55) / 0.45, 2) * 0.03 * hook;
       const w = hw * Math.pow(1 - t, 0.45) * (0.85 + 0.15 * Math.sin(t * 9.0 + ph * 2.0));
       return [uf + (ut - uf) * Math.pow(t, 1.3) + sw + hk, v, w];
     };
@@ -367,7 +372,7 @@ function buildCypresses(S, world) {
       vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
       float dist = length(cameraPosition - vW);
       vec2 seeds = strokeSeeds(vRest, dist);
-      strokeCellMoved(vRest, vW, dist);
+      strokeCellAlong(vRest, vW, dist, vT, 5.0);   // long strokes up the flames
       vec3 V = normalize(cameraPosition - vW);
       // deep green flames, lighter and blue-green where they turn to the light, umber at their edges
       // the painting's cypress: mid greens with lighter strokes, and warm, fairly light browns
@@ -387,7 +392,7 @@ function buildCypresses(S, world) {
       float wl = smoothstep(0.7, 0.86, sin(ph * 3.14159));
       base = mix(base, mix(umber * 0.8, vec3(0.3, 0.19, 0.11), uNight), wl * smoothstep(0.08, 0.2, vH) * 0.9);
       float rim = 1.0 - abs(dot(n, V));
-      float edgeLine = smoothstep(0.6, 0.9, rim) * (0.75 + 0.25 * vInfo.x);
+      float edgeLine = smoothstep(0.42, 0.78, rim) * (0.8 + 0.2 * vInfo.x);   // each tongue drawn round in umber
       base = mix(base, umber, edgeLine * 0.85);
       vec3 col = shadeLit(base * mix(1.35, 1.15, uNight), n, mix(0.6, 1.0, smoothstep(0.0, 0.3, vH)));
       col = mix(col, base, uNight * 0.6);   // by night the painting keeps its colours, not the moon's
@@ -518,6 +523,7 @@ function buildOlives(S, world) {
         base = mix(base, nb, uNight);
         id = 4.0;
       }
+      if (vPart > 0.5) strokeCellAlong(vRest, vW, dist * 2.0, T, 3.5);   // strokes arcing round the crown
       vec3 col = shadeLit(base, n, 1.0) + lampLight(vW, base) * 0.5;
       if (vPart > 0.5) col = mix(col, base, uNight * 0.6);   // the painting keeps their colours by night
       col = nightShift(col); col = applyFog(col, dist);

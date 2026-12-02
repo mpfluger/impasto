@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- The hills are separate hills again, as in the painting: the low ones at the left, the rounded hill
+  right of the spire, the long ridge in front at the right and the big dark hill rising behind it, each
+  placed by its crest on the canvas, and drawn round in dark blue where one stands in front of another.
+- A lower, gentler knoll to start on: some 15 m above the village rather than 20, with one long slope
+  down toward the roofs instead of a flat top and a steep drop. More roofs fill the slope below.
+- The sky goes on all round as the painting's does: each quarter-turn of it has the painting's stars,
+  spirals and pale wave (every other quarter mirrored, so they join seamlessly).
+- Strokes on the land, the trees and the cypress now look like the sky's: each is its own colour (deep,
+  middle, light or pale, leaning cooler or warmer), and they are long and lie side by side instead of
+  piling up into dabs. The hills' strokes slant up to the right, and the hills are bluer.
+- The cypress's tongues waver more and curl further at their tips, its strokes run up them in close
+  dark greens, and each tongue is drawn round in umber.
+
 - The start looks like *The Starry Night*, measured from MoMA's photograph of it: you stand on a
   knoll above the village, and the view is laid out by the canvas. The great cypress rises at the
   left almost to the top of the picture; the hills' skyline falls from left to right to the dark

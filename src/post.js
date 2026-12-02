@@ -200,7 +200,7 @@ export class Post {
               float r5 = fract(sh * 53.7 + 0.29);
               bool darkDash = ii == 0 && r5 < 0.14 && lum(lc.rgb) < 0.42;   // in the sky only, and never across the moon or a star
               if (darkDash){ W *= 0.33; Ls *= 0.55; }
-              if (ii == 3){ W *= 1.3; Ls *= 1.9; }              // the cypress: long strokes sweeping up its flames
+              if (ii == 3){ W *= 0.95; Ls *= 1.6; }             // the cypress: long strokes sweeping up its flames
               // one fixed orientation per stroke: the smoothed field gives its line, the signed flow at its own
               // centre which way it runs, so every pixel of the stroke agrees and nothing flips
               vec2 dc = dirAt(C / uRes);
@@ -256,9 +256,23 @@ export class Post {
               if (cov <= 0.002) continue;
               float load = 0.6 + 0.4 * r3;
               float h = (0.42 + 0.5 * crown + 0.1 * lip) * pile * load * (0.66 + 0.34 * bristle); // a clear step at every edge
-              if (ii == 1) h = 0.3 + (h - 0.3) * 0.55;         // the land's paint lies flatter: broad strokes, not gravel
+              if (ii == 1) h = 0.3 + (h - 0.3) * 0.8;          // the land's paint lies a little flatter
               // the stroke carries the colour found at its centre, with a little of what lies beneath
-              vec3 base = mix(lc.rgb, c0.rgb, ii == 0 ? 0.0 : 0.22);  // a sky stroke is its own colour
+              vec3 base = mix(lc.rgb, c0.rgb, ii == 0 ? 0.0 : 0.08);  // a stroke is its own colour, with only a trace of what lies beneath
+              // On the land, the trees and the cypress, as in the sky, Vincent's strokes lie side by side in
+              // clearly different colours: a deep one, the middle tone, a lighter one and now and then a pale
+              // one, each leaning toward a neighbouring hue (ultramarine or green, teal or yellow-green).
+              if (ii >= 1 && ii <= 8 && ii != 5){
+                float rv = fract(sh * 3.77 + 0.13), rh = fract(sh * 11.3 + 0.57);
+                bool house = ii == 6 || ii == 7;
+                float val = rv < 0.24 ? 0.6 : (rv < 0.6 ? 1.0 : (rv < 0.88 ? 1.32 : 1.7));
+                if (house) val = mix(1.0, val, 0.35);
+                if (ii == 3) val = mix(1.0, val, 0.45);   // the cypress: dark greens close in value, its umber lines doing the drawing
+                vec3 coolT = ii == 3 ? vec3(0.75, 1.0, 1.15) : vec3(0.72, 0.9, 1.35);
+                vec3 warmT = ii == 3 ? vec3(1.15, 1.2, 0.72) : (ii == 1 ? vec3(0.95, 1.15, 0.85) : vec3(0.85, 1.25, 0.85));
+                vec3 tilt = mix(vec3(1.0), rh < 0.5 ? coolT : warmT, (house ? 0.25 : (ii == 3 ? 0.45 : 0.75)) * abs(rh - 0.5) * 2.0);
+                base *= val * tilt;
+              }
               vec4 A = vec4(mixPaint(base, r1, r2, streak, bristle, j), h);
               if (darkDash) A.rgb = mix(vec3(0.12, 0.2, 0.46), vec3(0.1, 0.19, 0.33), uNight) * (0.85 + 0.3 * bristle);
               if (ord > p1){ p2 = p1; A2 = A1; k2 = k1; p1 = ord; A1 = A; k1 = cov; }
@@ -417,7 +431,7 @@ export class Post {
           // mountains keeps a dark blue line against the sky (and you can watch it swell in a dream)
           // the village keeps its dark outlines even from afar; the cypress is drawn round in umber
           float idE = floor(c0.a);
-          float fadeE = (idE > 5.5 && idE < 7.5) ? 1.0 : (1.0 - smoothstep(180.0, 650.0, d0) * 0.75);
+          float fadeE = (idE > 5.5 && idE < 7.5) || abs(idE - 1.0) < 0.5 ? 1.0 : (1.0 - smoothstep(180.0, 650.0, d0) * 0.75);   // (and the hills')
           edge = max(edge * flag * fadeE, skyline * smoothstep(150.0, 350.0, d0) * 0.85);
           vec3 oc = abs(idE - 3.0) < 0.5 ? vec3(0.34, 0.17, 0.07) : uOutline;
           col = mix(col, oc * (0.55 + 0.7 * lum(col)), edge * 0.8 * uPaintOn);

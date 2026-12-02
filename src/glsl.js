@@ -6,8 +6,8 @@
 //               so every stroke stays put on the surface it was painted on.
 
 export const NLAMPS = 10;
-export const NV = 7;   // sky vortices
-export const NS = 16;  // the eleven stars of the painting, and a few behind you
+export const NV = 13;  // sky vortices: the painting's three, in each quarter of the sky, and one overhead
+export const NS = 47;  // the eleven stars of the painting, in each quarter of the sky, and three for the moon
 
 export const NOISE = /* glsl */ `
 float hash13(vec3 p3){ p3 = fract(p3 * 0.1031); p3 += dot(p3, p3.zyx + 31.32); return fract((p3.x + p3.y) * p3.z); }
@@ -151,6 +151,21 @@ void strokeCellMoved(vec3 rest, vec3 wp, float dist){
   float s; vec4 c = strokeCentre(rest, dist, s);
   strokeFromCentre(c.xyz + (wp - rest), c.w, s, wp);
 }
+// Long strokes laid side by side, as in the painting: the centres' lattice is stretched k times along the
+// strokes' direction T, so each stroke can be k times as long as it is wide without lying over a heap of
+// others (when they did, only scraps of each showed, like dabs). T is taken to the nearest of a few fixed
+// directions, so the lattice never swims as T turns; strokes break off where it changes, as a painter's do.
+void strokeCellAlong(vec3 rest, vec3 wp, float dist, vec3 T, float k){
+  float lod = log2(max(dist * uStrokeWorld, 1e-4));
+  float l0 = floor(lod), t = lod - l0;
+  float s = exp2(l0);
+  if (hash13(floor(rest / s) + 0.37) < t) s *= 2.0;
+  vec3 Tq = normalize(floor(T * 1.5 + 0.5) + vec3(1e-4, 0.0, 0.0));
+  vec3 p = rest / s;
+  vec4 c = nearestCentre(p - Tq * dot(p, Tq) * (1.0 - 1.0 / k));
+  vec3 cp = c.xyz + Tq * dot(c.xyz, Tq) * (k - 1.0);
+  strokeFromCentre(cp * s + (wp - rest), fract(c.w + s * 0.137 + dot(Tq, vec3(0.13, 0.29, 0.53))), s, wp);
+}
 // The same for things at infinity (the sky): centres scattered over the sphere of directions.
 void strokeCellDir(vec3 d, float F){
   vec4 c = nearestCentre(d * F);
@@ -224,9 +239,22 @@ uniform mat3 uCanvasM; uniform vec3 uCanvasK;   // the canvas's width and height
 #define NWAVE 10
 const vec3 WAVE[NWAVE] = vec3[](vec3(-0.25, 0.5, 0.05), vec3(-0.02, 0.47, 0.05), vec3(0.12, 0.51, 0.045), vec3(0.27, 0.56, 0.04),
   vec3(0.42, 0.56, 0.045), vec3(0.56, 0.54, 0.05), vec3(0.7, 0.53, 0.055), vec3(0.84, 0.43, 0.07), vec3(1.0, 0.38, 0.075), vec3(1.25, 0.33, 0.07));
+// The painting's sky goes on all round: the sky is cut into four quarter-turns, each painted as the canvas
+// is, and every other one mirrored, so they join at their edges. -> d in its quarter's canvas frame
+// (k: how many quarters to the right of the painting's view; m: -1 where mirrored)
+vec3 panelOf(vec3 d, out float k, out float m){
+  vec3 c = uCanvasM * d;
+  k = floor(atan(c.x, -c.z) / 1.5707963 + 0.5);
+  float a = -k * 1.5707963, ca = cos(a), sa = sin(a);
+  c = vec3(c.x * ca - c.z * sa, c.y, c.x * sa + c.z * ca);
+  m = mod(k, 2.0) > 0.5 ? -1.0 : 1.0;
+  c.x *= m;
+  return c;
+}
 // -> weight (0-1) of the band here, and its direction along the canvas (u, v)
 vec3 waveAt(vec3 d){
-  vec3 c = uCanvasM * d;
+  float k, m;
+  vec3 c = panelOf(d, k, m);
   if (c.z > -0.05) return vec3(0.0);
   vec2 uv = vec2(c.x / -c.z / uCanvasK.x + 0.5, uCanvasK.z - c.y / -c.z / uCanvasK.y);
   float asp = uCanvasK.x / uCanvasK.y;
@@ -242,8 +270,11 @@ vec3 waveAt(vec3 d){
 }
 // a direction along the canvas (u, v) at d, in the world
 vec3 canvasTangent(vec3 d, vec2 duv){
-  vec3 c = uCanvasM * d;
-  vec3 t = vec3(duv.x * uCanvasK.x, -duv.y * uCanvasK.y, 0.0) * -c.z;
+  float k, m;
+  vec3 c = panelOf(d, k, m);
+  vec3 t = vec3(duv.x * uCanvasK.x * m, -duv.y * uCanvasK.y, 0.0) * -c.z;
+  float a = k * 1.5707963, ca = cos(a), sa = sin(a);
+  t = vec3(t.x * ca - t.z * sa, t.y, t.x * sa + t.z * ca);
   return transpose(uCanvasM) * t;
 }
 
@@ -271,6 +302,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
     float ca = clamp(dot(d, c), -1.0, 1.0);
     float ang = acos(ca);
     float rr = ang / P.x;
+    if (rr > 3.2) continue;   // (too far to turn anything here)
     float fall = exp(-rr * rr);
     wd = rotAxis(wd, c, (P.y + t * P.w * 0.003) * fall);
     vec3 q = d - c * ca; float ql = length(q);

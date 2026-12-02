@@ -79,38 +79,31 @@ export function fbm2(x, y, oct = 4) {
 }
 export const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
-const LOOK_H = 22; // the knoll's top, about 20 m above the village
-// The hills across the valley, as the painting draws them seen from the knoll: [u, v] of the skyline on
-// the canvas (measured on a grid over MoMA's photograph), and how far away each part stands (metres): low
-// behind the cypress and the spire, a rounded hill right of the spire, then climbing into the big dark hill,
-// which falls away again past the canvas's edge. They stand well back across the valley, so their faces
-// make a band above the trees, as in the painting, rather than a slope coming down to the village.
-const SKYLINE = [[-0.3, 0.72, 620], [0.0, 0.715, 620], [0.12, 0.712, 610], [0.3, 0.7, 600], [0.37, 0.69, 590], [0.43, 0.68, 580],
-  [0.48, 0.69, 570], [0.52, 0.68, 560], [0.56, 0.655, 550], [0.6, 0.635, 540], [0.65, 0.622, 530], [0.69, 0.635, 520],
-  [0.73, 0.648, 520], [0.77, 0.615, 510], [0.81, 0.595, 500], [0.85, 0.575, 490], [0.88, 0.56, 480], [0.9, 0.54, 470],
-  [0.93, 0.52, 470], [0.96, 0.507, 470], [1.0, 0.505, 475], [1.06, 0.53, 490], [1.14, 0.6, 520], [1.3, 0.665, 560]];
-const RIDGE_N = 720, RIDGE = [];
-function paintedRidge(b) { // from a table, filled on first use
-  if (!RIDGE.length) for (let i = 0; i <= RIDGE_N; i++) RIDGE.push(ridgeAt(-1.4 + (2.8 * i) / RIDGE_N));
-  const f = Math.min(RIDGE_N, Math.max(0, ((b + 1.4) / 2.8) * RIDGE_N)), i = Math.min(RIDGE_N - 1, Math.floor(f)), k = f - i;
-  return [lerp(RIDGE[i][0], RIDGE[i + 1][0], k), lerp(RIDGE[i][1], RIDGE[i + 1][1], k)];
-}
-function ridgeAt(b) { // bearing right of the view (radians) -> [crest height, crest distance]
-  const t = Math.tan((VIEW.vfov * Math.PI) / 360);
-  const at = (u) => {
-    let k = 0; while (k < SKYLINE.length - 2 && SKYLINE[k + 1][0] < u) k++;
-    const [u0, v0, d0] = SKYLINE[k], [u1, v1, d1] = SKYLINE[k + 1];
-    const f = Math.min(1, Math.max(0, (u - u0) / (u1 - u0)));
-    return [lerp(v0, v1, f), lerp(d0, d1, f)];
-  };
-  const bearing = (d) => Math.atan2(d[0] * Math.cos(VIEW.yaw) - d[2] * Math.sin(VIEW.yaw), -d[0] * Math.sin(VIEW.yaw) - d[2] * Math.cos(VIEW.yaw));
-  // the canvas column at this bearing (columns lean together as the view looks up, so correct once)
-  let u = Math.tan(b) / (2 * t * VIEW.aspect) + 0.5;
-  u += (b - bearing(canvasDir(u, at(u)[0]))) / (2 * t * VIEW.aspect) * (1 + Math.tan(b) ** 2);
-  const [v, D0] = at(u);
-  const e = Math.asin(canvasDir(u, v)[1]); // elevation above the eye
-  const D = e < 0 ? Math.min(D0, (LOOK_H + 1.65 - 5) / Math.tan(-e)) : D0; // (should a crest fall below eye level)
-  return [LOOK_H + 1.65 + D * Math.tan(e), D];
+const LOOK_H = 17; // the knoll's top, some 15 m above the village
+// The hills across the valley, one by one, as the painting draws them seen from the knoll: where each one's
+// crest stands on the canvas [u, v] (measured on a grid over MoMA's photograph), how far it reaches to
+// either side (in canvas widths), and how far off it stands (metres). Low far hills at the left and behind
+// the cypress, a low one right of the cypress, the rounded hill right of the spire, the long ridge in front
+// at the right with the big dark hill rising behind it; and more past the canvas's edges. Nearer hills
+// stand in front of farther ones, so their outlines cross, as in the painting.
+const HILLS = [ // u, crest v, reach left, reach right, distance, roundness (1: a dome; less: flatter on top)
+  [-0.32, 0.69, 0.14, 0.14, 560, 1], [0.0, 0.706, 0.18, 0.13, 430, 1], [0.25, 0.703, 0.18, 0.17, 660, 1], [0.445, 0.688, 0.09, 0.075, 520, 0.6],
+  [0.665, 0.627, 0.23, 0.16, 470, 1], [0.9, 0.618, 0.22, 0.22, 400, 0.5], [0.955, 0.505, 0.17, 0.2, 610, 1], [1.27, 0.64, 0.14, 0.15, 520, 1],
+].map(([u, v, wl, wr, D, p]) => {
+  const t = Math.tan((VIEW.vfov * Math.PI) / 360), K = 2 * t * VIEW.aspect;
+  const top = LOOK_H + 1.65 + (0.5 + VIEW.shift / 2 - v) * 2 * t * D;
+  return { x: (u - 0.5) * K * D, D, top, p, wl: wl * K * D, wr: wr * K * D, rd: 0.55 * (wl + wr) * 0.5 * K * D };
+});
+const HILL_BASE = 3;
+// -> the height of the hills here (or 0), from x right and depth ahead in the painting's view
+function hillsAt(cx, cd) {
+  let h = 0;
+  for (const H of HILLS) {
+    const lat = cx - H.x, dep = cd - H.D;
+    const r2 = (lat / (lat < 0 ? H.wl : H.wr)) ** 2 + (dep / H.rd) ** 2;
+    if (r2 < 1) h = Math.max(h, HILL_BASE + (H.top - HILL_BASE) * Math.pow(1 - r2, H.p));
+  }
+  return h;
 }
 
 // ---------- lake ----------
@@ -215,30 +208,30 @@ export function heightAt(x, z) {
     const far = smoothstep(460, 660, r + snoise2(x / 200, z / 200) * 50);
     h += far * (14 + 34 * Math.pow(south, 1.2) + 16 * west + 22 * (0.5 + 0.5 * snoise2(x / 230, z / 230)) + 6 * roll2);
   }
-  // Across the valley, in the painting's view, the hills follow the painting's skyline (and nothing
-  // stands up behind them): the land climbs gently from the village, then the hills rise, then fall away.
+  // Across the valley, in the painting's view, the land lies low and level out to the hills (and nothing
+  // stands up behind them), and the hills rise from it one by one.
   {
     const dx = x - START.x, dz = z - START.z;
     const f = dx * VIEW_F[0] + dz * VIEW_F[1], sr = dz * VIEW_F[0] - dx * VIEW_F[1];
     const b = Math.atan2(sr, f), w = smoothstep(1.35, 0.95, Math.abs(b));
     if (w > 0) {
       const d = Math.hypot(dx, dz);
-      const [crest, D] = paintedRidge(b);
-      const n = snoise2(x / 90, z / 90) * 0.06 + snoise2(x / 35, z / 35) * 0.025;
-      const rise = smoothstep(D * 0.45, D - 5, d), fall = smoothstep(D + 30, D + 420, d);
-      const top = crest * (1 + n), eye = LOOK_H + 1.65;
-      let ridge = lerp(2.5, top, rise) * (1 - fall * 0.55) + smoothstep(120, D * 0.5, d) * 6 * (1 - rise);
-      if (d < D) ridge = Math.min(ridge, eye + (top - eye) * (d / D)); // nothing nearer stands above the crest
-      h = lerp(h, ridge, w * smoothstep(150, 230, d));
+      const n = snoise2(x / 90, z / 90) * 0.04 + snoise2(x / 35, z / 35) * 0.015;
+      const plain = HILL_BASE + 3 * smoothstep(150, 350, d) * (1 - smoothstep(0.6, 1.0, Math.abs(b))) + fbm2(x / 60, z / 60, 2) * 1.2;
+      const hill = hillsAt(sr, f) * (1 + n);   // (sr: to the view's right; f: ahead)
+      h = lerp(h, Math.max(plain, hill), w * smoothstep(150, 230, d));
     }
   }
-  // the knoll you start on: a small flat top, falling away steeply toward the village (so you look
-  // down on its roofs, as in the painting) and gently behind
+  // the knoll you start on: a small flat top, falling away toward the village in one long, hollow slope
+  // (so you look down over it onto the roofs, as in the painting), and more gently behind
   {
     const dx = x - START.x, dz = z - START.z;
     const f = dx * VIEW_F[0] + dz * VIEW_F[1], s = dx * VIEW_F[1] - dz * VIEW_F[0];
-    const d = Math.hypot(s * 0.75, f > 0 ? f : f * 0.4);
-    h = lerp(h, LOOK_H + fbm2(x / 30, z / 30, 2) * 1.2 * smoothstep(3, 12, d), 1 - smoothstep(1, 34, d));
+    const d = Math.hypot(s * 0.8, f > 0 ? f : f * 0.45);
+    // a small flat top, then one long slope, steepest just below the top and easing out into the valley
+    const k = Math.max(0, 1 - Math.max(0, d - 4) / 105);
+    const top = 0.8 + (LOOK_H - 0.8) * k * k + fbm2(x / 30, z / 30, 2) * 1.0 * smoothstep(3, 12, d) * k;
+    h = lerp(h, top, smoothstep(0, 0.35, k));
     h = Math.max(h, lerp(h, 0.8, 1 - smoothstep(45, 85, d))); // and dry ground at its foot, down to the village
   }
   // roads sit slightly into the ground
@@ -351,6 +344,21 @@ export function buildWorld() {
     const base = Math.atan2(roadDZ[idx], roadDX[idx]);
     const rot = -base + (R() < 0.5 ? 0 : Math.PI / 2) + (R() - 0.5) * 0.25;
     houses.push({ x, z, y: heightAt(x, z), w, d, h, rot, church: false, rad, seed: R() });
+  }
+  // and, as in the painting, roofs on down the slope below you toward the foot of the canvas (placed by
+  // where they stand on the canvas: whatever the ray from the eye first meets)
+  {
+    const eye = heightAt(START.x, START.z) + 1.65;
+    for (let k = 0, made = 0; k < 400 && made < 16; k++) {
+      const d = canvasDir(0.44 + R() * 0.54, 0.82 + R() * 0.12);
+      let t = 8; while (t < 160 && eye + d[1] * t > heightAt(START.x + d[0] * t, START.z + d[2] * t)) t += 1.5;
+      if (t < 50 || t >= 160) continue;
+      const x = START.x + d[0] * t, z = START.z + d[2] * t;
+      const w = 4.2 + R() * 3, dd = 3.6 + R() * 2.6, h = 3 + R() * 2.2, rad = Math.hypot(w, dd) * 0.5;
+      if (lakeField(x, z) < 1.25 || roadDistance(x, z) < rad + 1.5 || nearHouse(x, z, rad + 0.7)) continue;
+      houses.push({ x, z, y: heightAt(x, z), w, d: dd, h, rot: VIEW.yaw + (R() < 0.5 ? 0 : Math.PI / 2) + (R() - 0.5) * 0.3, church: false, rad, seed: R() });
+      made++;
+    }
   }
   // The other villages round Saint-Rémy, in the directions they lie from Saint-Paul-de-Mausole (bearing
   // from north, degrees) and in the same order of distance, drawn in so they stand on the far land:
@@ -511,7 +519,7 @@ export function buildWorld() {
         olives.push({ x, z, y: heightAt(x, z) - 0.2, s, rot: R3() * Math.PI * 2, v: Math.floor(R3() * 3), round: true }); made++;
       }
     };
-    place(170, 0.42, 1.25, 0.69, 0.8, 0.8, 1.2, 1.7);    // the band below the hills, between them and the village
+    place(120, 0.42, 1.25, 0.69, 0.8, 1.3, 1.9, 1.5);    // the band below the hills, between them and the village
     place(40, 0.35, 1.15, 0.75, 1.0, 0.7, 1.1, 2.2);     // among the houses
     place(14, -0.2, 0.15, 0.86, 1.0, 0.7, 1.0, 2.0);     // bushes at the lower left
     // Beyond the painting's frame the land goes on as Vincent painted it: rows of the same round,
