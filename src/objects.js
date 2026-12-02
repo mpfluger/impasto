@@ -31,7 +31,7 @@ function buildSky(S) {
       vec3 d = normalize(vDir);
       vec3 tang, wd;
       // which stroke this is, and so the moment it was last painted: the sky is shaded as it was then
-      strokeCellSky(d, uSkySeedF * 0.9);
+      strokeCellSky(d, uSkySeedF * 1.7);   // the sky's strokes are finer than the land's: about 0.5% of the canvas height, as measured
       float tPaint = repaintStart(gS.z, repaintEpoch(gS.z, uSwirlT));
       vec3 col = skyShade(d, tang, wd, tPaint);
       vec3 wp = cameraPosition + d * 1000.0;
@@ -169,13 +169,15 @@ function buildTerrain(S, world) {
       mcol = mix(mcol, mix(vec3(0.55, 0.64, 0.88), vec3(0.5, 0.62, 0.6), uNight), smoothstep(0.5, 0.9, ridge) * smoothstep(0.6, 0.9, sy) * 0.5);
       // and, as in the painting, light blue strokes running along them, so they roll rather than lie flat
       mcol = mix(mcol, mix(vec3(0.5, 0.64, 0.95), vec3(0.48, 0.66, 0.78), uNight), smoothstep(0.72, 0.95, sy) * smoothstep(0.1, 0.5, ridge + 0.4) * 0.7);
-      base = mix(base, mcol * (1.0 - 0.12 * uNight), mt);   // the hills stand a little darker than the night sky
+      base = mix(base, mcol * (1.0 - 0.3 * uNight), mt);   // the hills stand darker than the night sky
+      // and the high hill under the moon is nearly black-blue, as Vincent painted it
+      base = mix(base, vec3(0.06, 0.08, 0.14), smoothstep(34.0, 52.0, vW.y) * inView * mt * uNight * 0.75);
       T = normalize(mix(T, sl > 0.03 ? contour / sl : T, mt));
       T = normalize(T - n * dot(T, n) + vec3(1e-5));
       float ao = 1.0 - R.a * 0.62;
       vec3 col = shadeLit(base, n, ao);
       // the far hills turn away from the moon, but the painting gives them their blues all the same
-      col = mix(col, base * 0.95, mt * uNight * 0.7);
+      col = mix(col, base * 0.95, uNight * max(mt * 0.7, 0.45));   // (and the land its deep blue-greens)
       col += lampLight(vW, base);
       col = nightShift(col);
       col = applyFog(col, dist);
@@ -334,12 +336,12 @@ function buildCypresses(S, world) {
       // (at night, as measured from MoMA's photograph: deep greens, a dark grey-green, umber in a fifth of
       // the strokes, running up the flames, and a few teal ones)
       vec3 dark = mix(vec3(0.09, 0.26, 0.13), vec3(0.02, 0.16, 0.1), uNight);
-      vec3 mid = mix(vec3(0.17, 0.44, 0.2), vec3(0.07, 0.2, 0.13), uNight);
+      vec3 mid = mix(vec3(0.17, 0.44, 0.2), vec3(0.05, 0.24, 0.16), uNight);
       vec3 hi = mix(vec3(0.36, 0.62, 0.27), vec3(0.2, 0.36, 0.26), uNight);
       vec3 blueGreen = mix(vec3(0.12, 0.38, 0.33), vec3(0.14, 0.34, 0.4), uNight), umber = vec3(0.6, 0.34, 0.13);
       vec3 base = mix(dark, mid, 0.35 + 0.65 * seeds.x * (0.6 + 0.4 * vInfo.x));
       base = mix(base, hi, smoothstep(0.62, 0.95, seeds.x) * smoothstep(-0.2, 0.6, dot(n, uLightDir)) * 0.8);
-      base = mix(base, blueGreen, smoothstep(0.3 + 0.12 * uNight, 0.05, seeds.y) * (0.45 + 0.2 * uNight));
+      base = mix(base, blueGreen, smoothstep(0.3 + 0.16 * uNight, 0.05, seeds.y) * (0.45 + 0.35 * uNight));
       base = mix(base, mix(umber * 0.8, vec3(0.3, 0.21, 0.13), uNight), smoothstep(0.7, 0.76, seeds.y) * (0.5 + 0.5 * uNight));
       // Vincent drew the flames with long umber lines winding up them
       float ph = dot(vRest.xz, vec2(0.83, 0.55)) * 1.5 + sin(vRest.y * 0.33 + vRnd * 6.0) * 1.3 + vRnd * 9.0;
@@ -432,21 +434,21 @@ function oliveGeometry(seed) {
 function buildOlives(S, world) {
   const mat = makeMat(S, /* glsl */ `
     attribute float aPart;
-    varying vec3 vW; varying vec3 vN; varying float vPart; varying vec3 vRest;
+    varying vec3 vW; varying vec3 vN; varying float vPart; varying vec3 vRest; varying float vScl; varying vec3 vCrown;
     void main(){
       vec4 w = instanceMatrix * vec4(position, 1.0);
-      vRest = w.xyz;
+      vRest = w.xyz; vScl = length(instanceMatrix[0].xyz); vCrown = (instanceMatrix * vec4(0.0, 3.3, 0.0, 1.0)).xyz;
       vec3 ip = instanceMatrix[3].xyz;
       float sway = snoise(vec3(ip.xz * 0.05, uTime * 0.2));
       w.xz += uWind * (0.15 + 0.25 * sway) * aPart * max(position.y - 1.2, 0.0) * 0.3 * (1.0 + uDream * 0.9);
       vW = w.xyz; vN = normalize(mat3(instanceMatrix) * normal); vPart = aPart;
       gl_Position = projectionMatrix * viewMatrix * w;
     }`, /* glsl */ `
-    varying vec3 vW; varying vec3 vN; varying float vPart; varying vec3 vRest;
+    varying vec3 vW; varying vec3 vN; varying float vPart; varying vec3 vRest; varying float vScl; varying vec3 vCrown;
     void main(){
       vec3 n = normalize(vN); float dist = length(cameraPosition - vW);
       vec2 seeds = strokeSeeds(vRest, dist);
-      strokeCellMoved(vRest, vW, dist);
+      strokeCellMoved(vRest, vW, dist * (vPart > 0.5 ? 2.0 : 1.0));   // the crowns in a few broad strokes, as Vincent painted them
       vec3 base; vec3 T; float id;
       if (vPart < 0.5){
         base = mix(vec3(0.34, 0.24, 0.2), vec3(0.6, 0.46, 0.3), seeds.x);
@@ -459,16 +461,21 @@ function buildOlives(S, world) {
         // foliage painted in curls, like the rounded blue-green trees round the painting's village:
         // strokes wind round small centres scattered over the crown, each curl with a pale rim
         base = mix(base * 1.12, vec3(0.26, 0.52, 0.42), 0.35);
-        vec4 cc = nearestCentre(vW / 1.1);
-        vec3 rv = vW - cc.xyz * 1.1; rv -= n * dot(rv, n);
-        float rr = length(rv) / 1.1;
-        T = normalize(cross(n, rv) + vec3(1e-4));
+        // curls sized with the tree (constant for each tree), a few to a crown: finer than the strokes, they
+        // turned to speckle at a distance, and each stroke's colour and direction jumped as the view moved
+        float cs = 2.4 * max(1.0, vScl);
+        vec4 cc = nearestCentre(vRest / cs);
+        vec3 rv = vRest - cc.xyz * cs; rv -= n * dot(rv, n);
+        float rr = length(rv) / cs;
+        // the strokes arc round the crown, over its rounded top, as in the painting; the curls only bend them
+        vec3 ring = cross(vec3(0.0, 1.0, 0.0), vRest - vCrown);
+        T = normalize(normalize(ring + vec3(1e-3, 0.0, 0.0)) + normalize(cross(n, rv) + vec3(1e-4)) * 0.15);
         base = mix(base * 0.78, base * 1.2 + vec3(0.06, 0.07, 0.05), smoothstep(0.18, 0.5, rr));
         // at night, as measured from MoMA's photograph: blues and teal-greys, curls of pale grey-green
-        vec3 nb = mix(vec3(0.09, 0.2, 0.38), vec3(0.13, 0.26, 0.3), seeds.x);
+        vec3 nb = mix(vec3(0.06, 0.16, 0.42), vec3(0.1, 0.24, 0.34), seeds.x);
         nb = mix(nb, vec3(0.3, 0.38, 0.36), smoothstep(0.6, 0.9, seeds.y) * 0.8);
-        nb = mix(nb * 0.85, nb * 1.25 + vec3(0.05, 0.07, 0.06), smoothstep(0.18, 0.5, rr));
-        nb = mix(nb, vec3(0.3, 0.45, 0.44), smoothstep(0.35, 0.95, n.y) * 0.35);   // their rounded tops catch the light
+        nb = mix(nb * 0.85, nb * 1.25 + vec3(0.02, 0.06, 0.09), smoothstep(0.18, 0.5, rr));
+        nb = mix(nb, vec3(0.2, 0.4, 0.5), smoothstep(0.35, 0.95, n.y) * 0.35);   // their rounded tops catch the light
         base = mix(base, nb, uNight);
         id = 4.0;
       }
@@ -613,7 +620,7 @@ function buildVillage(S, world) {
       }
       T = normalize(T + vec3(1e-5));
       // at night the village is slate and blue-grey, its walls a little lighter than its roofs
-      base = mix(base, vec3(lum(base)) * vec3(0.72, 0.86, 1.0) * (id > 6.5 ? 0.7 : 1.15), uNight * 0.7);
+      base = mix(base, vec3(lum(base)) * vec3(0.72, 0.86, 1.0) * (id > 6.5 ? 0.85 : 1.5), uNight * 0.7);
       vec3 col = shadeLit(base, n, 1.0) + lampLight(vW, base);
       col = nightShift(col);
       col = mix(col, vec3(1.0, 0.8, 0.28) * 1.5, glow);

@@ -216,7 +216,7 @@ uniform vec4 uStars[NS];
 uniform vec3 uSkyTop, uSkyMid, uSkyHor, uSwirlA, uSwirlB, uSunCol, uStarCore, uStarHalo, uCloudCol, uCloudShade;
 uniform vec3 uSunDir, uMoonDir;
 uniform float uSunSize, uStarAmt, uCloudAmt, uMoonAmt, uSunAmt;
-uniform mat3 uCanvasM; uniform vec2 uCanvasK;
+uniform mat3 uCanvasM; uniform vec3 uCanvasK;   // the canvas's width and height (as tangents) and where its eye level lies
 
 // The wave: the pale band that sweeps along the lower sky of The Starry Night, under the great spiral,
 // round the smaller one and up toward the moon, drawn where the painting has it on the canvas
@@ -228,7 +228,7 @@ const vec3 WAVE[NWAVE] = vec3[](vec3(-0.25, 0.5, 0.05), vec3(-0.02, 0.47, 0.05),
 vec3 waveAt(vec3 d){
   vec3 c = uCanvasM * d;
   if (c.z > -0.05) return vec3(0.0);
-  vec2 uv = vec2(c.x / -c.z / uCanvasK.x + 0.5, 0.5 - c.y / -c.z / uCanvasK.y);
+  vec2 uv = vec2(c.x / -c.z / uCanvasK.x + 0.5, uCanvasK.z - c.y / -c.z / uCanvasK.y);
   float asp = uCanvasK.x / uCanvasK.y;
   float best = 1e9, hw = 0.05; vec2 dir = vec2(1.0, 0.0);
   for (int i = 0; i < NWAVE - 1; i++){
@@ -305,8 +305,9 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   vec3 wv = waveAt(d);
   if (wv.x > 0.0){
     float wb = wv.x * (0.75 + 0.25 * smoothstep(0.3, 0.7, s)) * horizonFade * (1.0 - uCloudAmt);
-    vec3 wc = mix(uSwirlA, uSwirlB, smoothstep(0.25, 0.65, n2 * 0.5 + 0.5 + (s - 0.5) * 0.6));
-    col = mix(col, wc * 1.12, min(1.0, wb * 1.15));
+    // mostly pale teal-white, with only streaks of cream
+    vec3 wc = mix(uSwirlA, uSwirlB, smoothstep(0.55, 0.9, n2 * 0.5 + 0.5 + (s - 0.5) * 0.6) * 0.7);
+    col = mix(col, wc * 1.1, min(1.0, wb * 1.1));
     tang += normalize(canvasTangent(d, wv.yz)) * wv.x * 5.0;
   }
 

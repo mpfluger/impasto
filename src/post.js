@@ -121,14 +121,16 @@ export class Post {
         // or a deeper shade, nudged warm or cool and toward teal or violet; streaks of unmixed paint
         // run along it.
         float paleK = 1.0;   // how much lead white the pale strokes take (less in the night sky)
+        float warmK = 1.0;   // strokes vary warm and cool; the night sky's vary instead between teal and ultramarine
         vec3 mixPaint(vec3 base, float r1, float r2, float streak, float bristle, float j){
           float tone = r1 < 0.2 ? 0.8 : (r1 > 0.62 ? 1.18 : 1.0 + (r1 - 0.4) * 0.3);
           vec3 c = base * mix(1.0, tone, j);
           float L = lum(base);
           vec3 white = mix(vec3(0.86, 0.95, 1.0), vec3(1.0, 0.96, 0.82), smoothstep(0.0, 0.5, base.r - base.b + 0.25));
+          white = mix(white, vec3(0.88, 1.0, 0.9), 1.0 - warmK);   // the night sky's pale strokes are grey-green, not sky blue
           float pale = r1 > 0.58 ? (0.22 + 0.3 * fract(r2 * 5.3)) : 0.0;
           c = mix(c, white * clamp(L * 1.9 + 0.2, 0.32, 1.0), pale * j * paleK);
-          c += (r2 - 0.5) * j * vec3(0.16, 0.05, -0.16) * (0.3 + 1.2 * L);
+          c += (r2 - 0.5) * j * mix(vec3(-0.03, 0.14, -0.05), vec3(0.16, 0.05, -0.16), warmK) * (0.3 + mix(0.3, 1.2, warmK) * L);
           c += (fract(r1 * 7.31 + r2 * 3.7) - 0.5) * j * vec3(-0.1, 0.12, 0.03) * (0.3 + L);
           c *= streak > 0.78 ? 1.2 : (streak < 0.22 ? 0.82 : 1.0);
           c += (streak > 0.9 ? 0.07 : 0.0) * vec3(1.0, 0.97, 0.88) * (0.3 + L);
@@ -147,6 +149,7 @@ export class Post {
 
           dirMode = ii == 0 ? 0 : 1;
           paleK = ii == 0 ? 1.0 - 0.55 * uNight : (ii == 3 ? 0.15 : 1.0);   // the cypress takes almost no white
+          warmK = ii == 0 ? 1.0 - uNight : 1.0;
           vec2 P = gl_FragCoord.xy;
           vec4 S0 = texelFetch(tStroke, ivec2(P), 0);
           float j = uJit[ii];
@@ -177,6 +180,8 @@ export class Post {
               vec2 C = vec2(qi) + 0.5 + st.xy;                   // the stroke's centre, in pixels
               if (length(P - C) > st.w * wmul * 3.0) continue;   // too far away to reach this pixel
               vec4 lc = texture(tLic, C / uRes);
+              lc.rgb = (lc.rgb + texture(tLic, (C + vec2(1.5, 0.5)) / uRes).rgb + texture(tLic, (C + vec2(-0.5, 1.5)) / uRes).rgb
+                + texture(tLic, (C + vec2(-1.5, -0.5)) / uRes).rgb + texture(tLic, (C + vec2(0.5, -1.5)) / uRes).rgb) * 0.2;
               if (abs(lc.a - id0) > 0.5) continue;              // strokes stay on their own object
               // sky strokes are repainted in turn: each repaint is a new stroke (new shape, the newer colour),
               // dragged in from its start, and the most recently painted lie on top
@@ -307,7 +312,7 @@ export class Post {
         uReveal: { value: 0 }, uPaintOn: { value: 1 }, uBloom: { value: 0.8 }, uRelief: { value: 3.0 },
         uSat: { value: 1.1 }, uContrast: { value: 1.05 }, uVignette: { value: 0.3 },
         uOutline: { value: new THREE.Color() }, uCanvas: { value: new THREE.Color() }, uLightView: { value: new THREE.Vector3(-0.6, 0.7, 0.3) },
-        uCamRot: { value: new THREE.Matrix3() }, uTanFov: { value: new THREE.Vector2(1, 1) },
+        uCamRot: { value: new THREE.Matrix3() }, uTanFov: { value: new THREE.Vector3(1, 1, 0) },
       },
       vertexShader: VS,
       fragmentShader: COMMON + /* glsl */ `
@@ -315,7 +320,7 @@ export class Post {
         uniform vec2 uRes; uniform vec2 uScreen;
         uniform float uNear, uFar, uTime, uDream, uReveal, uPaintOn, uBloom, uRelief, uSat, uContrast, uVignette;
         uniform vec3 uOutline; uniform vec3 uCanvas; uniform vec3 uLightView;
-        uniform mat3 uCamRot; uniform vec2 uTanFov;
+        uniform mat3 uCamRot; uniform vec3 uTanFov;   // tangents of the half view, and the lens shift
         varying vec2 vUv;
         float linD(vec2 uv){ float d = texture(tDepth, uv).r; float z = d * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }
         void main(){
@@ -327,7 +332,7 @@ export class Post {
           // pixel looks in, so when you turn they turn with the sky. Tied to the screen, the sky would
           // slide through them and its strokes would wobble whenever you move. (Whole multiples of the
           // azimuth keep the phase seamless all the way round.)
-          vec3 vdir = normalize(uCamRot * vec3((vUv * 2.0 - 1.0) * uTanFov, -1.0));
+          vec3 vdir = normalize(uCamRot * vec3((vUv * 2.0 - 1.0 + vec2(0.0, uTanFov.z)) * uTanFov.xy, -1.0));
           float az = atan(vdir.x, vdir.z), el = asin(clamp(vdir.y, -1.0, 1.0));
           // the slow, broad waves of the first version: the picture sways rather than wiggles
           vec2 ripple = vec2(sin(el * 8.5 + 2.0 * az + uTime * 0.7), cos(5.0 * az + el * 1.5 + uTime * 0.6));
@@ -562,7 +567,7 @@ export class Post {
     F.uLightView.value.copy(this.S.uLightDir.value).transformDirection(camera.matrixWorldInverse);
     F.uCamRot.value.setFromMatrix4(camera.matrixWorld);
     const tanHalf = Math.tan((camera.fov * Math.PI) / 360);
-    F.uTanFov.value.set(tanHalf * camera.aspect, tanHalf);
+    F.uTanFov.value.set(tanHalf * camera.aspect, tanHalf, camera.projectionMatrix.elements[9]);
 
     // this frame's place in the jitter pattern: a sub-pixel shift of the whole projection
     const pm = camera.projectionMatrix.elements, base8 = pm[8], base9 = pm[9];

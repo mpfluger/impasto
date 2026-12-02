@@ -9,7 +9,7 @@ const MOODS = {
   // measured from the painting itself (MoMA's photograph): a mid-toned, grey-teal blue night with
   // cream and yellow-green lights, far from a deep ultramarine
   night: {
-    skyTop: '#6894bc', skyMid: '#729ec0', skyHor: '#7ea6c4', swirlA: '#9cbcd0', swirlB: '#e0deb0',
+    skyTop: '#6494b6', skyMid: '#6e9cb8', skyHor: '#7aa4ba', swirlA: '#9cbec4', swirlB: '#e0deb0',
     sunCol: '#ffe070', starCore: '#fff6c0', starHalo: '#e6dc8c', cloudCol: '#c8d8f0', cloudShade: '#5a78b0',
     lightCol: '#b4c2bc', ambSky: '#7890a0', ambGround: '#4a5a64', shadowTint: '#2a3c52', fog: '#6a8cb0',
     outline: '#18242c', waterDeep: '#1c3a50', lampCol: '#ffc04a', canvas: '#e9e1cc',
@@ -58,7 +58,7 @@ export function createUniforms(world) {
     uSunDir: u(new V3()), uMoonDir: u(new V3()), uSunSize: u(0.08), uStarAmt: u(1), uCloudAmt: u(0), uMoonAmt: u(1), uSunAmt: u(0), uSkySeedF: u(100),
     // the painting's view (world to camera) and the canvas size in it, so the sky can follow the canvas
     uCanvasM: u(new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(VIEW.pitch, VIEW.yaw, 0, 'YXZ'))).transpose()),
-    uCanvasK: u(new THREE.Vector2(2 * Math.tan((VIEW.vfov * Math.PI) / 360) * VIEW.aspect, 2 * Math.tan((VIEW.vfov * Math.PI) / 360))),
+    uCanvasK: u(new THREE.Vector3(2 * Math.tan((VIEW.vfov * Math.PI) / 360) * VIEW.aspect, 2 * Math.tan((VIEW.vfov * Math.PI) / 360), 0.5 + VIEW.shift / 2)),
   };
   // vortices: where they turn on the canvas [u, v] (or, behind you, azimuth and elevation), radius, spin,
   // arms, speed. In the painting's view: the great spiral at the middle and the smaller one curling into

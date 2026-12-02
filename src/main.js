@@ -74,6 +74,8 @@ async function boot() {
     const w = Math.max(64, Math.floor(sw * scale)), h = Math.max(64, Math.floor(sh * scale));
     post.setSize(w, h, sw, sh);
     camera.aspect = cw / ch; camera.updateProjectionMatrix();
+    camera.projectionMatrix.elements[9] = VIEW.shift;   // the lens shifted up, as a painter keeps verticals upright
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     S.uPxScale.value = h * 0.5 * camera.projectionMatrix.elements[5];
   };
   resize();

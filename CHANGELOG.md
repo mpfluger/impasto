@@ -12,6 +12,20 @@
 - Narrower, longer strokes (about 0.65% of the screen's height wide), flatter relief, open sky
   painted in level courses round the zenith, and the night's colours matched region by region:
   sky, cypress (dark greens with winding umber lines), hills, trees, village and moon.
+- The view looks level, as a painter's does, with the picture shifted up instead of tilted: the
+  cypress and the spire stand upright, and eye level sits at the painting's lowest hills. The
+  skyline is re-measured on a grid over the photograph.
+- Finer sky strokes (about half a percent of the screen's height, as measured); at night they vary
+  between teal and ultramarine, their pale strokes are grey-green, and the wave is pale teal-white.
+- Steadier paint as you turn and walk: the trees' strokes arc round each crown, in broader strokes,
+  and their curls are sized with the tree; before, the tree band's detail was finer than a stroke,
+  so strokes there changed colour and direction from one frame to the next.
+- The land goes on beyond the painting's frame: rounded hills all round (the Alpilles high to the
+  south, as from the asylum's east-facing window), rows of round blue-green trees, and the villages
+  round Saint-Rémy in the directions they really lie: Saint-Rémy, Maillane, Graveson,
+  Saint-Étienne-du-Grès, Mas-Blanc, Les Baux, Châteaurenard and Noves.
+- Night colours re-measured: a greener cypress with more teal strokes, a bluer tree band, lighter
+  village walls, and the high hill under the moon nearly black-blue.
 
 - The paint holds still as you move: each frame is drawn shifted by a fraction of a pixel and
   blended with the ones before (temporal anti-aliasing), bristle furrows too fine for the screen

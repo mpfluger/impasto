@@ -10,12 +10,17 @@ export const LAKE = { x: 80, z: -210, rx: 62, rz: 38, rot: 0.35 };
 export const START = { x: -30, z: -75 };
 // The view of The Starry Night from the start: which way it looks, and the canvas it fills (the
 // painting is 92.1 x 73.7 cm; on a wider screen it is the middle of the view, at the full height).
-export const VIEW = { yaw: 0.19, pitch: 0.21, vfov: 62, aspect: 92.1 / 73.7 };
+// Vincent kept his verticals upright: the eye looks level, and the picture is shifted up instead of
+// tilted (as a view camera's lens is). Eye level is then the lowest point of the painted skyline, the far
+// hills at the left, 72% of the way down: a crest drawn below eye level could not be a skyline, since
+// the land behind it would show above it.
+// shift is that offset, in half-heights of the screen; the game's camera always has it.
+export const VIEW = { yaw: 0.19, pitch: 0, shift: 0.44, vfov: 62, aspect: 92.1 / 73.7 };
 // The direction in the world of a point on the canvas (u from the left, v from the top, 0-1),
 // seen from the start: so the stars, the moon, the swirls and the cypress go where Vincent put them.
 export function canvasDir(u, v) {
   const t = Math.tan((VIEW.vfov * Math.PI) / 360);
-  const xs = (u - 0.5) * 2 * t * VIEW.aspect, ys = (0.5 - v) * 2 * t;
+  const xs = (u - 0.5) * 2 * t * VIEW.aspect, ys = ((0.5 - v) * 2 + VIEW.shift) * t;
   const cp = Math.cos(VIEW.pitch), sp = Math.sin(VIEW.pitch), cy = Math.cos(VIEW.yaw), sy = Math.sin(VIEW.yaw);
   const y = ys * cp + sp, z = ys * sp - cp;
   const x2 = xs * cy + z * sy, z2 = -xs * sy + z * cy;
@@ -30,7 +35,7 @@ export function canvasOf(x, y, z, eyeY) {
   const dx = x - START.x, dy = y - eyeY, dz = z - START.z;
   const x1 = dx * cy - dz * sy, z1 = dx * sy + dz * cy;
   const y2 = dy * cp + z1 * sp, z2 = -dy * sp + z1 * cp;
-  return [x1 / -z2 / (2 * t * VIEW.aspect) + 0.5, 0.5 - y2 / -z2 / (2 * t), -z2];
+  return [x1 / -z2 / (2 * t * VIEW.aspect) + 0.5, 0.5 + VIEW.shift / 2 - y2 / -z2 / (2 * t), -z2];
 }
 export const OLIVE = { x: -128, z: -40, r: 72 };
 export const BOUNDS = 360;
@@ -76,11 +81,12 @@ export const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - 
 const lerp = (a, b, t) => a + (b - a) * t;
 const LOOK_H = 22; // the knoll's top, about 20 m above the village
 // The hills across the valley, as the painting draws them seen from the knoll: [u, v] of the skyline on
-// the canvas (measured from MoMA's photograph), and how far away each part stands (metres): low behind the
-// cypress, a rounded hill left of the spire, then climbing to the right into the big dark hill.
-const SKYLINE = [[-0.3, 0.7, 430], [0.0, 0.68, 430], [0.12, 0.67, 420], [0.3, 0.665, 400], [0.42, 0.628, 360], [0.5, 0.642, 360],
-  [0.56, 0.652, 350], [0.63, 0.632, 330], [0.71, 0.612, 320], [0.78, 0.583, 300], [0.84, 0.558, 285], [0.875, 0.53, 260],
-  [0.9, 0.515, 250], [0.94, 0.508, 250], [0.98, 0.52, 255], [1.1, 0.53, 270], [1.3, 0.58, 320]];
+// the canvas (measured on a grid over MoMA's photograph), and how far away each part stands (metres): low
+// behind the cypress and the spire, a rounded hill right of the spire, then climbing into the big dark hill.
+const SKYLINE = [[-0.3, 0.72, 430], [0.0, 0.715, 430], [0.12, 0.712, 420], [0.3, 0.7, 400], [0.37, 0.69, 380], [0.43, 0.68, 360],
+  [0.48, 0.69, 350], [0.52, 0.68, 340], [0.56, 0.655, 330], [0.6, 0.635, 320], [0.65, 0.622, 310], [0.69, 0.635, 300],
+  [0.73, 0.648, 300], [0.77, 0.615, 290], [0.81, 0.595, 280], [0.85, 0.575, 270], [0.88, 0.56, 260], [0.9, 0.54, 250],
+  [0.93, 0.52, 250], [0.96, 0.507, 250], [1.0, 0.505, 255], [1.1, 0.52, 270], [1.3, 0.58, 320]];
 const RIDGE_N = 720, RIDGE = [];
 function paintedRidge(b) { // from a table, filled on first use
   if (!RIDGE.length) for (let i = 0; i <= RIDGE_N; i++) RIDGE.push(ridgeAt(-1.4 + (2.8 * i) / RIDGE_N));
@@ -99,8 +105,9 @@ function ridgeAt(b) { // bearing right of the view (radians) -> [crest height, c
   // the canvas column at this bearing (columns lean together as the view looks up, so correct once)
   let u = Math.tan(b) / (2 * t * VIEW.aspect) + 0.5;
   u += (b - bearing(canvasDir(u, at(u)[0]))) / (2 * t * VIEW.aspect) * (1 + Math.tan(b) ** 2);
-  const [v, D] = at(u);
+  const [v, D0] = at(u);
   const e = Math.asin(canvasDir(u, v)[1]); // elevation above the eye
+  const D = e < 0 ? Math.min(D0, (LOOK_H + 1.65 - 5) / Math.tan(-e)) : D0; // (should a crest fall below eye level)
   return [LOOK_H + 1.65 + D * Math.tan(e), D];
 }
 
@@ -193,13 +200,18 @@ export function heightAt(x, z) {
   h = lerp(h, Math.min(h, 0.8), shore * 0.8);
   const basin = smoothstep(1.02, 0.7, lf);
   h = lerp(h, -4.5, basin);
-  // the Alpilles as Vincent painted them: smooth, rounded hills rolling round the valley, higher to the north
-  const r = Math.hypot(x, z) + 1e-3;
-  const m = smoothstep(330, 620, r + snoise2(x / 160, z / 160) * 40);
-  if (m > 0) {
-    const north = Math.max(0, -z / r);
-    h += m * (14 + 26 * north + 58 * (0.5 + 0.5 * snoise2(x / 210, z / 210)) + 22 * snoise2(x / 120, z / 120) + 6 * snoise2(x / 60, z / 60))
-       + smoothstep(620, 950, r) * 40;
+  // All round the valley, hills as Vincent painted them: smooth and rounded, rolling in two ranges, a
+  // nearer one of low humps and the higher one behind. The view of the painting looks east, as the
+  // window of his room at Saint-Paul did; so the Alpilles stand high to the south (on the painting's
+  // right), the Montagnette's low hills lie to the west, and the plain runs away north toward Maillane.
+  {
+    const dx = x - START.x, dz = z - START.z, r = Math.hypot(dx, dz) + 1e-3;
+    const south = Math.max(0, dx / r), west = Math.max(0, dz / r);
+    const roll = 0.5 + 0.5 * snoise2(x / 170, z / 170), roll2 = snoise2(x / 90, z / 90);
+    const near = smoothstep(250, 400, r + snoise2(x / 160, z / 160) * 40) * (1 - smoothstep(470, 560, r) * 0.35);
+    h += near * (6 + 16 * Math.pow(south, 1.4) + 9 * west + (12 + 18 * south) * roll + 4 * roll2);
+    const far = smoothstep(460, 660, r + snoise2(x / 200, z / 200) * 50);
+    h += far * (16 + 62 * Math.pow(south, 1.2) + 22 * west + 26 * (0.5 + 0.5 * snoise2(x / 230, z / 230)) + 6 * roll2);
   }
   // Across the valley, in the painting's view, the hills follow the painting's skyline (and nothing
   // stands up behind them): the land climbs gently from the village, then the hills rise, then fall away.
@@ -338,6 +350,32 @@ export function buildWorld() {
     const rot = -base + (R() < 0.5 ? 0 : Math.PI / 2) + (R() - 0.5) * 0.25;
     houses.push({ x, z, y: heightAt(x, z), w, d, h, rot, church: false, rad, seed: R() });
   }
+  // The other villages round Saint-Rémy, in the directions they lie from Saint-Paul-de-Mausole (bearing
+  // from north, degrees) and in the same order of distance, drawn in so they stand on the far land:
+  // [bearing, metres from the start, houses, church]. The view looks east, so north is to its left.
+  // (Eygalières, Mollégès and Cabannes lie inside the painting's own view, which keeps only its village.)
+  const VILLAGES = [
+    [355, 250, 34, true],    // Saint-Rémy itself, 1.6 km north
+    [282, 330, 8, false],    // Mas-Blanc, 6 km west
+    [222, 470, 14, true],    // Les Baux, 4.6 km south-west, up on the Alpilles
+    [328, 410, 16, true],    // Maillane, 7.6 km north-north-west
+    [330, 520, 12, true],    // Graveson, 10 km
+    [275, 470, 12, true],    // Saint-Étienne-du-Grès, 9 km west
+    [8, 520, 16, true],      // Châteaurenard, 12 km north
+    [26, 540, 12, true],     // Noves, 13 km north-north-east
+  ];
+  for (const [deg, dist, n, church] of VILLAGES) {
+    const th = (deg * Math.PI) / 180, cx = START.x - Math.cos(th) * dist, cz = START.z - Math.sin(th) * dist;
+    const first = houses.length, spread = 5 + Math.sqrt(n) * 4.5;
+    if (church) houses.push({ x: cx, z: cz, y: heightAt(cx, cz), w: 6, d: 12, h: 7, rot: th, church: true, rad: 8, seed: R() });
+    for (let k = 0; k < n * 40 && houses.length - first < n + (church ? 1 : 0); k++) {
+      const a = R() * Math.PI * 2, rr = (0.35 + 0.65 * Math.sqrt(R())) * spread;
+      const x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
+      const w = 4 + R() * 3.5, d = 3.6 + R() * 2.8, h = 3 + R() * 2.6, rad = Math.hypot(w, d) * 0.5;
+      if (lakeField(x, z) < 1.25 || nearHouse(x, z, rad + 0.8)) continue;
+      houses.push({ x, z, y: heightAt(x, z), w, d, h, rot: th + (R() < 0.5 ? 0 : Math.PI / 2) + (R() - 0.5) * 0.4, church: false, rad, seed: R() });
+    }
+  }
   for (const h of houses) {
     obstacles.push({ x: h.x, z: h.z, c: Math.cos(h.rot), s: Math.sin(h.rot), hw: h.w / 2 + 0.3, hd: h.d / 2 + 0.3 });
     splatAO(h.x, h.z, h.rad + 3, 0.5);
@@ -406,8 +444,8 @@ export function buildWorld() {
   // and the painting has no other cypress: none stands in its view (beyond the canvas they still do)
   for (let i = cypresses.length - 1; i >= 1; i--) {
     const c = cypresses[i], y = heightAt(c.x, c.z);
-    const [u, v, dep] = canvasOf(c.x, y + c.h * 0.5, c.z, eyeY);
-    if (dep > 0 && u > -0.08 && u < 1.08 && v < 1.1 && Math.hypot(c.x - START.x, c.z - START.z) < 700) cypresses.splice(i, 1);
+    const [u, v, dep] = canvasOf(c.x, y + c.h, c.z, eyeY);   // its tip, so none even peeps in from below
+    if (dep > 0 && u > -0.08 && u < 1.08 && v < 1.02 && Math.hypot(c.x - START.x, c.z - START.z) < 700) cypresses.splice(i, 1);
   }
   for (const c of cypresses) {
     c.y = heightAt(c.x, c.z) - 0.6;
@@ -461,17 +499,36 @@ export function buildWorld() {
     const place = (n, u0, u1, v0, v1, s0, s1, gap) => {
       for (let k = 0, made = 0; k < n * 12 && made < n; k++) {
         const g = groundAt(u0 + R3() * (u1 - u0), v0 + R3() * (v1 - v0));
-        if (!g) continue;
-        // sized by how big they look on the canvas: each crown a few percent of its width
-        const [x, z, t] = g, s = (s0 + R3() * (s1 - s0)) * Math.max(t * 0.01, 1);
+        if (!g || g[2] < 14 || g[2] > 210) continue;   // none on the knoll itself, nor up on the hills
+        // sized by how big they look on the canvas: each crown a few percent of its width, near or far
+        const [x, z, t] = g, s = Math.max(0.3, (s0 + R3() * (s1 - s0)) * t * 0.01);
         if (!okGround(x, z, 2.5) || nearHouse(x, z, 2.5 * s) || olives.some((o) => Math.hypot(o.x - x, o.z - z) < gap * Math.max(s, o.s))) continue;
         if (cypresses.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 2 * s)) continue;
         olives.push({ x, z, y: heightAt(x, z) - 0.2, s, rot: R3() * Math.PI * 2, v: Math.floor(R3() * 3), round: true }); made++;
       }
     };
-    place(170, 0.4, 1.25, 0.69, 0.8, 0.8, 1.2, 1.7);     // the band below the hills
-    place(40, 0.35, 1.15, 0.8, 1.0, 0.7, 1.1, 2.2);      // among the houses
+    place(170, 0.42, 1.25, 0.69, 0.8, 0.8, 1.2, 1.7);    // the band below the hills, between them and the village
+    place(40, 0.35, 1.15, 0.75, 1.0, 0.7, 1.1, 2.2);     // among the houses
     place(14, -0.2, 0.15, 0.86, 1.0, 0.7, 1.0, 2.0);     // bushes at the lower left
+    // Beyond the painting's frame the land goes on as Vincent painted it: rows of the same round,
+    // blue-green trees along the fields, all round the valley.
+    for (let k = 0, rows = 0; k < 1500 && rows < 80; k++) {
+      const a = R3() * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a);
+      if (dx * VIEW_F[0] + dz * VIEW_F[1] > 0.72) continue;       // the painting's own view is laid out above
+      const t = 40 + R3() * 230, ra = a + Math.PI / 2 + (R3() - 0.5) * 1.2, rx = Math.cos(ra), rz = Math.sin(ra);
+      const n = 4 + Math.floor(R3() * 10), sz = 0.9 + R3() * 0.5;
+      let made = 0;
+      for (let i = 0; i < n; i++) {
+        const s = sz * (0.85 + R3() * 0.3) * Math.min(2.0, Math.max(0.8, t * 0.009));
+        const x = START.x + dx * t + rx * (i - n / 2) * 2.9 * s + (R3() - 0.5) * s, z = START.z + dz * t + rz * (i - n / 2) * 2.9 * s + (R3() - 0.5) * s;
+        const gy = heightAt(x, z);
+        if (Math.hypot(x - START.x, z - START.z) < 30 || !okGround(x, z, 3) || gy < WATER_Y + 0.6 || gy > 12) continue;   // in the valley, not up on the hills
+        if (nearHouse(x, z, 2.5 * s) || olives.some((o) => Math.hypot(o.x - x, o.z - z) < 1.6 * Math.max(s, o.s))) continue;
+        if (cypresses.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 2 * s)) continue;
+        olives.push({ x, z, y: gy - 0.2, s, rot: R3() * Math.PI * 2, v: Math.floor(R3() * 3), round: true }); made++;
+      }
+      if (made) rows++;
+    }
   }
   for (const o of olives) { obstacles.push({ x: o.x, z: o.z, r: 0.5 * o.s }); splatAO(o.x, o.z, 4.5 * o.s, 0.45); }
 
