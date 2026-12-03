@@ -2,10 +2,12 @@
 
 ## Unreleased
 
-- The night sky's colours, measured stroke by stroke rather than on average: deeper ultramarine at
-  the top, teal low down above the hills, and the pale wave broken by blue between its strokes.
+- The night sky's colours, measured stroke by stroke rather than on average: deep ultramarine only
+  high up, teal through the middle and low down above the hills, and the pale wave broken by blue
+  between its strokes.
 - The painting's foot: two broad, low roofs (one orange, one blue) close below the knoll, and a row
-  of yellow-green bushes along the lower left, as Vincent has them.
+  of broad bushes along the lower left in olive, yellow-green and deep blue arcs, as Vincent has them;
+  left of the cypress the field is open, as in the painting, with no olive trees in that corner.
 - The cypress's flames sway in broad S-curves and curl over at their tips, inside the tree's
   measured left edge.
 

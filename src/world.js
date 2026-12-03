@@ -549,16 +549,22 @@ export function buildWorld() {
         const g = groundAt(u0 + R3() * (u1 - u0), v0 + R3() * (v1 - v0));
         if (!g || g[2] < near || g[2] > 330 || (near >= 14 && heightAt(g[0], g[1]) > 12)) continue;   // none on the knoll itself (but the foot row), nor up on the hills
         // sized by how big they look on the canvas: each crown a few percent of its width, near or far
-        const [x, z, t] = g, s = Math.max(0.3, (s0 + R3() * (s1 - s0)) * t * 0.01);
+        const [x, z, t] = g, s = Math.max(near < 14 ? 0.6 : 0.3, (s0 + R3() * (s1 - s0)) * t * 0.01);   // (the foot row's are broad)
         if (!okGround(x, z, 2.5) || nearHouse(x, z, 2.5 * s) || olives.some((o) => Math.hypot(o.x - x, o.z - z) < gap * Math.max(s, o.s))) continue;
         if (cypresses.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 2 * s)) continue;
         olives.push({ x, z, y: heightAt(x, z) - 0.2, s, rot: R3() * Math.PI * 2, v: Math.floor(R3() * 3), round: true, warm }); made++;
       }
     };
+    // The painting has open field left of the cypress, its only trees the yellow-green bushes at its
+    // foot: no olives stand in that corner of the view
+    for (let i = olives.length - 1; i >= 0; i--) {
+      const o = olives[i], [u, v, dep] = canvasOf(o.x, o.y + 3 * o.s, o.z, eyeY);
+      if (dep > 0 && dep < 200 && u > -0.1 && u < 0.17 && v > 0.72) olives.splice(i, 1);
+    }
     place(120, 0.42, 1.25, 0.69, 0.8, 1.3, 1.9, 1.5);    // the band below the hills, between them and the village
     place(40, 0.35, 1.15, 0.75, 1.0, 0.7, 1.1, 2.2);     // among the houses
     place(14, -0.2, 0.15, 0.86, 1.0, 0.7, 1.0, 2.0, true);   // bushes at the lower left, yellow-green as painted
-    place(8, -0.02, 0.15, 0.95, 1.02, 0.5, 0.7, 1.6, true, 7);   // and a row of them right along the canvas's foot
+    place(7, -0.02, 0.16, 0.95, 1.02, 0.5, 0.7, 1.3, true, 7);   // and a row of them right along the canvas's foot
     // Beyond the painting's frame the land goes on as Vincent painted it: rows of the same round,
     // blue-green trees along the fields, all round the valley.
     for (let k = 0, rows = 0; k < 1500 && rows < 80; k++) {

@@ -270,7 +270,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   float dream = 1.0;
   float hc = max(d.y, 0.0);
   vec3 col = mix(uSkyHor, uSkyMid, smoothstep(0.0, 0.3, hc));
-  col = mix(col, uSkyTop, smoothstep(0.3, 0.95, hc));
+  col = mix(col, uSkyTop, smoothstep(0.34, 0.85, hc));   // (as measured: deep ultramarine only high up, teal in the middle)
   vec2 dxz = normalize(d.xz + vec2(1e-5));
   float sunAz = max(0.0, dot(dxz, normalize(uSunDir.xz + vec2(1e-5))));
   col = mix(col, uSunCol, pow(sunAz, 5.0) * (1.0 - smoothstep(0.0, 0.45, hc)) * uSunAmt * 0.45);
@@ -325,7 +325,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
     // pale teal-white and cream, broken by the blue between its strokes (as measured: about half the
     // wave in the painting is pale, the rest light and middle blue)
     vec3 wc = mix(uSwirlA, uSwirlB, smoothstep(0.55, 0.9, n2 * 0.5 + 0.5 + (s - 0.5) * 0.6) * 0.7);
-    col = mix(col, wc * 1.1, min(1.0, wb * 0.95) * smoothstep(0.18, 0.52, s + 0.25 * n1));
+    col = mix(col, wc * 1.1, min(1.0, wb * 0.85) * smoothstep(0.22, 0.56, s + 0.25 * n1));
     tang += normalize(canvasTangent(d, wv.yz)) * wv.x * 5.0;
   }
 

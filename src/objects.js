@@ -548,8 +548,8 @@ function buildOlives(S, world) {
         float ar = length(pr) / (0.6 * max(vScl, 0.5)), band = floor(ar), bf = ar - band;
         float bh = hash13(vec3(floor(vCrown.xz), band));
         vec3 arc = bh < 0.3 ? vec3(0.08, 0.15, 0.42) : (bh < 0.58 ? vec3(0.1, 0.32, 0.36) : (bh < 0.82 ? vec3(0.14, 0.34, 0.22) : vec3(0.3, 0.48, 0.5)));
-        // the bushes at the painting's lower left are yellow-green and olive, with teal and a pale yellow
-        vec3 warmArc = bh < 0.3 ? vec3(0.44, 0.48, 0.16) : (bh < 0.58 ? vec3(0.6, 0.62, 0.24) : (bh < 0.8 ? vec3(0.14, 0.34, 0.3) : vec3(0.74, 0.72, 0.38)));
+        // the bushes at the painting's lower left: olive and yellow-green arcs between deep blue ones, and some teal
+        vec3 warmArc = bh < 0.24 ? vec3(0.08, 0.16, 0.44) : (bh < 0.55 ? vec3(0.56, 0.54, 0.1) : (bh < 0.88 ? vec3(0.72, 0.7, 0.18) : vec3(0.14, 0.34, 0.3)));   // (strong, as the strokes cool them)
         arc = mix(arc, warmArc, step(0.5, vWarm));
         arc *= 1.0 - 0.45 * smoothstep(0.8, 0.97, bf);
         nb = mix(nb, arc, 0.8);
