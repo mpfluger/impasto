@@ -22,7 +22,7 @@ A dedicated graphics card helps; resolution adapts automatically if the frame ra
 | **W A S D** / arrows | walk |
 | **mouse** | look (held while you're inside the painting) |
 | **Shift** | hurry |
-| **Space** | float |
+| **Space** | jump; press again in the air to jump higher, a third time to float, a fourth to sink back down |
 | **Esc** | leave fullscreen; in a window, back to the title |
 | **F** | fullscreen |
 | **1 2 3 4** | night, dawn, day, dusk |
@@ -87,8 +87,9 @@ level sits low, at the painting's lowest hills. The hills stand half a kilometre
 the canvas, so their faces make a band above the trees and their outlines cross, and the cypress's tongues of flame are each placed by their foot and tip
 on the canvas. The sky's strokes run in rings round each vortex
 and in level courses across the open sky, with dark ultramarine dashes between the light strokes.
-Strokes are narrow and long, as on the canvas: about half a percent of the screen's height wide in
-the sky, a little wider on the land, and five to eight times as long.
+Strokes are long, as on the canvas: about 0.6% of the screen's height wide in the sky, a little
+wider on the land, and six to ten times as long. Beyond the canvas the sky has more stars and spirals
+like the painting's, scattered at random but always the same.
 
 Beyond the canvas the land goes on in the same manner: rounded hills all round, the Alpilles high to
 the south (the view looks east, as the window of Vincent's room at Saint-Paul-de-Mausole did), rows

@@ -162,7 +162,7 @@ export class Post {
           vec2 d = dirAt(vUv), n = vec2(-d.y, d.x);
           // look far enough along the flow to find the ends of the longest strokes, including the larger
           // ones where stroke size steps up with distance, so no stroke ever loses its ends
-          float reach = Wn * 5.2;
+          float reach = Wn * (ii == 0 ? 6.4 : 5.2);
 
           float p1 = -1e9, p2 = -1e9;                           // order of the top two strokes (higher lies on top)
           float seenA = -1.0, seenB = -1.0, seenC = -1.0;       // centres already tested (neighbouring samples often agree)
@@ -201,6 +201,7 @@ export class Post {
               bool darkDash = ii == 0 && r5 < 0.14 && lum(lc.rgb) < 0.42;   // in the sky only, and never across the moon or a star
               if (darkDash){ W *= 0.33; Ls *= 0.55; }
               if (ii == 3){ W *= 0.95; Ls *= 1.6; }             // the cypress: long strokes sweeping up its flames
+              if (ii == 0) Ls *= 1.3;                           // the sky's run long, with the wind
               // one fixed orientation per stroke: the smoothed field gives its line, the signed flow at its own
               // centre which way it runs, so every pixel of the stroke agrees and nothing flips
               vec2 dc = dirAt(C / uRes);
@@ -269,7 +270,7 @@ export class Post {
                 if (house) val = mix(1.0, val, 0.35);
                 if (ii == 3) val = mix(1.0, val, 0.45);   // the cypress: dark greens close in value, its umber lines doing the drawing
                 vec3 coolT = ii == 3 ? vec3(0.75, 1.0, 1.15) : vec3(0.72, 0.9, 1.35);
-                vec3 warmT = ii == 3 ? vec3(1.15, 1.2, 0.72) : (ii == 1 ? vec3(0.95, 1.15, 0.85) : vec3(0.85, 1.25, 0.85));
+                vec3 warmT = ii == 3 ? vec3(1.0, 1.15, 0.85) : (ii == 1 ? vec3(0.95, 1.15, 0.85) : vec3(0.85, 1.25, 0.85));
                 vec3 tilt = mix(vec3(1.0), rh < 0.5 ? coolT : warmT, (house ? 0.25 : (ii == 3 ? 0.45 : 0.75)) * abs(rh - 0.5) * 2.0);
                 base *= val * tilt;
               }
@@ -417,12 +418,17 @@ export class Post {
           // contour lines where a nearer form meets a farther one
           float d0 = linD(uv); vec4 c0 = texture(tColor, uv);
           float flag = fract(c0.a) < 0.25 ? 1.0 : 0.0;
-          float wpx = (1.2 + 1.4 * P.a) * uRes.y / 1080.0;
+          // The village is drawn round in thick dark blue, as in the painting: every house's outline, and
+          // the line where its wall meets its roof
+          float idE = floor(c0.a);
+          bool houseE = idE > 5.5 && idE < 7.5;
+          float wpx = (1.2 + 1.4 * P.a) * uRes.y / 1080.0 * (houseE ? 1.8 : 1.0);
           float edge = 0.0, skyline = 0.0;
           for (int k = 0; k < 4; k++){
             vec2 o = (k == 0 ? vec2(1.0, 0.0) : k == 1 ? vec2(-1.0, 0.0) : k == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0)) * px * wpx;
             float d1 = linD(uv + o);
             edge = max(edge, smoothstep(0.05, 0.18, (d1 - d0) / d0));
+            if (houseE && abs(floor(texture(tColor, uv + o).a) - idE) > 0.5) edge = 1.0;
             // land meeting the sky: a broader line, a few pixels thick like a loaded brush
             float d2 = linD(uv + o * (2.6 + 1.5 * hash12(floor(vec2(az, el) * 50.0))));   // varies along the ridge, and stays with it
             if (d0 < 2500.0) skyline = max(skyline, max(step(2500.0, d1), step(2500.0, d2) * 0.85));
@@ -430,10 +436,9 @@ export class Post {
           // contours fade with distance, except the skyline: like Vincent's far hills, the ridge of the
           // mountains keeps a dark blue line against the sky (and you can watch it swell in a dream)
           // the village keeps its dark outlines even from afar; the cypress is drawn round in umber
-          float idE = floor(c0.a);
           float fadeE = (idE > 5.5 && idE < 7.5) || abs(idE - 1.0) < 0.5 ? 1.0 : (1.0 - smoothstep(180.0, 650.0, d0) * 0.75);   // (and the hills')
           edge = max(edge * flag * fadeE, skyline * smoothstep(150.0, 350.0, d0) * 0.85);
-          vec3 oc = abs(idE - 3.0) < 0.5 ? vec3(0.34, 0.17, 0.07) : uOutline;
+          vec3 oc = abs(idE - 3.0) < 0.5 ? vec3(0.34, 0.17, 0.07) : (houseE ? vec3(0.06, 0.09, 0.24) : uOutline);
           col = mix(col, oc * (0.55 + 0.7 * lum(col)), edge * 0.8 * uPaintOn);
 
           col += texture(tBloom, vUv).rgb * uBloom;

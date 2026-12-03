@@ -104,3 +104,31 @@ test('awake nothing moves by itself; Z dreams, and Z again wakes', async ({ page
   expect(await clocks()).toEqual(woke);
   expect(errors).toEqual([]);
 });
+
+test('Space presses stack: jump, double jump, float, then sink back to the ground', async ({ page }) => {
+  await page.goto('/?instant');
+  await ready(page);
+  // step the player's own physics directly, so the test doesn't depend on the frame rate
+  const out = await page.evaluate(() => {
+    const pl = window.__painting.player;
+    for (let i = 0; i < 600 && !pl.grounded; i++) pl.update(1 / 60, true);
+    const g0 = pl.pos.y, run = (s) => { let top = -1e9; for (let i = 0; i < s * 60; i++) { pl.update(1 / 60, true); top = Math.max(top, pl.pos.y - g0); } return top; };
+    const press = (s) => { pl.jumpPressed = true; return run(s); };
+    const r = {};
+    r.jump = press(0.45); r.jumps1 = pl.jumps;
+    r.double = press(0.6); r.jumps2 = pl.jumps;
+    press(1); const a = pl.pos.y; run(2); r.floatDrift = Math.abs(pl.pos.y - a); r.floating = pl.floating;
+    pl.jumpPressed = true; run(0.5); r.sinking = pl.sinking;
+    run(6); r.landed = pl.grounded; r.jumpsAfter = pl.jumps; r.endY = pl.pos.y - g0;
+    return r;
+  });
+  expect(out.jumps1).toBe(1);
+  expect(out.jumps2).toBe(2);
+  expect(out.double).toBeGreaterThan(out.jump + 1);   // the second jump goes higher
+  expect(out.floating).toBe(true);
+  expect(out.floatDrift).toBeLessThan(0.3);            // floating holds its height
+  expect(out.sinking).toBe(true);
+  expect(out.landed).toBe(true);
+  expect(out.jumpsAfter).toBe(0);
+  expect(Math.abs(out.endY)).toBeLessThan(0.05);
+});

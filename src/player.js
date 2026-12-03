@@ -11,6 +11,9 @@ export class Player {
     this.pos = new THREE.Vector3(START.x, heightAt(START.x, START.z), START.z);
     this.vel = new THREE.Vector3();
     this.vy = 0; this.air = 0; this.grounded = true;
+    // Space presses stack: a jump, a second jump from the air, then a float where you are, and the next
+    // press lets you sink gently back to the ground
+    this.jumps = 0; this.floating = false; this.sinking = false; this.jumpPressed = false; this.floatT = 0;
     // start on the view of The Starry Night (see main.js)
     this.yaw = VIEW.yaw; this.pitch = VIEW.pitch; this.tYaw = this.yaw; this.tPitch = this.pitch;
     this.keys = new Set();
@@ -19,7 +22,11 @@ export class Player {
     this.onStep = () => {};
     this.speed = 0;
 
-    addEventListener('keydown', (e) => { this.keys.add(e.code); if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); });
+    addEventListener('keydown', (e) => {
+      this.keys.add(e.code);
+      if (e.code === 'Space' && !e.repeat) this.jumpPressed = true;
+      if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+    });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => { this.keys.clear(); this.mouseIn = false; });
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === dom; });
@@ -71,6 +78,21 @@ export class Player {
     }
   }
 
+  // one press of Space: jump, jump again in the air, float, then sink back down
+  jump() {
+    if (this.grounded) { this.vy = 4.6; this.grounded = false; this.jumps = 1; }
+    else if (this.jumps === 1) { this.vy = Math.max(this.vy, 0) + 4.2; this.jumps = 2; }
+    else if (this.jumps === 2) { this.floating = true; this.floatT = 0; this.jumps = 3; }
+    else if (this.floating) { this.floating = false; this.sinking = true; this.vy = Math.min(this.vy, 0); }
+  }
+
+  land() {
+    const soft = this.sinking;
+    this.pos.y = heightAt(this.pos.x, this.pos.z); this.grounded = true; this.vy = 0;
+    this.jumps = 0; this.floating = false; this.sinking = false;
+    this.onStep(soft ? 0.5 : 1.4);
+  }
+
   update(dt, active) {
     const k = this.keys;
     let f = 0, s = 0;
@@ -100,11 +122,22 @@ export class Player {
     this.pos.x = p.x; this.pos.z = p.z;
 
     const ground = heightAt(this.pos.x, this.pos.z);
-    if (active && k.has('Space') && this.grounded) { this.vy = 4.6; this.grounded = false; }
+    if (this.jumpPressed && active) this.jump();
+    this.jumpPressed = false;
     if (!this.grounded) {
-      this.vy -= 6.5 * dt; // a dreamer's gravity
-      this.pos.y += this.vy * dt;
-      if (this.pos.y <= ground) { this.pos.y = ground; this.grounded = true; this.vy = 0; this.onStep(1.4); }
+      if (this.floating) {
+        // hang where you are, drifting a little, as in a dream
+        this.floatT += dt;
+        this.vy *= Math.exp(-dt * 4);
+        this.pos.y += (this.vy + Math.sin(this.floatT * 1.7) * 0.12) * dt;
+      } else if (this.sinking) {
+        this.vy += (-1.3 - this.vy) * Math.min(1, dt * 2.5);   // down slowly, like a leaf
+        this.pos.y += this.vy * dt;
+      } else {
+        this.vy -= 6.5 * dt; // a dreamer's gravity
+        this.pos.y += this.vy * dt;
+      }
+      if (this.pos.y <= ground) this.land();
     } else {
       this.pos.y += (ground - this.pos.y) * Math.min(1, dt * 14);
     }

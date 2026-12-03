@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Space presses stack: a jump, a second, higher jump from the air, then a float where you are; the
+  next press lets you sink gently back to the ground.
+- The sky beyond the canvas is no longer the painting mirrored round: the painting's own eleven stars
+  and three spirals stay exactly where it has them, and the rest of the sky has more of the same,
+  scattered at random (always the same sky) in every direction.
+- The moon as the painting has it: a thick golden C, drawn round in orange-brown, its dark side filled
+  with pale cream, inside a pale yellow-green halo. Its strokes now curve along the crescent, so the
+  smear no longer washes out its inner edge, and it is sized and shaped on the flat canvas, so it is
+  round and the painted size in the corner of the view (before, the lens stretched it half again).
+- The stars likewise: each a solid, crisp-edged yellow disc with an orange heart, inside broken rings
+  of white and pale blue, and the painting's eleven are their painted size even near the edges.
+- Bigger strokes, as measured on the painting: some 25% wider everywhere, and the sky's 30% longer
+  still. (They also flicker less as you turn.)
+- Fewer, smaller houses (52 in the village, 9 on the slope below), and none of them true: each leans
+  a little and its corners are a hand's breadth off, so walls bow and ridges sag. Every house is drawn
+  round in thick dark blue, where its wall meets its roof too. By night the walls are pale blue-grey,
+  lighter than the roofs, which are deep blue and teal with a few still orange-red.
+- The cypress is one dark mass: its flames lie on a body that follows the painting's outline, so no
+  sky shows between them, and they are drawn round in a deep red-brown rather than orange.
+
 - The trees' crowns are painted as in the painting: arcs one inside another over each rounded top,
   in turn ultramarine, teal, green and pale teal, with dark between them.
 - The village fills more of the canvas's foot, with a few low roofs close below you.
@@ -13,8 +33,6 @@
   placed by its crest on the canvas, and drawn round in dark blue where one stands in front of another.
 - A lower, gentler knoll to start on: some 15 m above the village rather than 20, with one long slope
   down toward the roofs instead of a flat top and a steep drop. More roofs fill the slope below.
-- The sky goes on all round as the painting's does: each quarter-turn of it has the painting's stars,
-  spirals and pale wave (every other quarter mirrored, so they join seamlessly).
 - Strokes on the land, the trees and the cypress now look like the sky's: each is its own colour (deep,
   middle, light or pale, leaning cooler or warmer), and they are long and lie side by side instead of
   piling up into dabs. The hills' strokes slant up to the right, and the hills are bluer.

@@ -47,9 +47,9 @@ async function boot() {
 
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 3000);
   const fovRad = (62 * Math.PI) / 180;
-  // world-anchored stroke cell size: strokes about 0.65% of the screen height wide, as measured on the
+  // world-anchored stroke cell size: strokes about 0.8% of the screen height wide, as measured on the
   // painting when it fills the screen's height (and some six or seven times as long)
-  const BRUSH = fovRad * 0.0095 * 0.7;
+  const BRUSH = fovRad * 0.0095 * 0.875;
   S.uStrokeWorld.value = BRUSH;
   S.uSkySeedF.value = 1 / BRUSH;
 

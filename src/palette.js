@@ -60,44 +60,54 @@ export function createUniforms(world) {
     uCanvasM: u(new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(VIEW.pitch, VIEW.yaw, 0, 'YXZ'))).transpose()),
     uCanvasK: u(new THREE.Vector3(2 * Math.tan((VIEW.vfov * Math.PI) / 360) * VIEW.aspect, 2 * Math.tan((VIEW.vfov * Math.PI) / 360), 0.5 + VIEW.shift / 2)),
   };
-  // The painting's sky goes on all round: each quarter-turn of the sky is painted as the canvas is (every
-  // other one mirrored, so they join at their edges; the sky shader does the same with the wave).
-  // -> the direction of [u, v] on the canvas, k quarters to the right of the painting's view
-  const Y = new V3(0, 1, 0);
-  const inPanel = (u, v, k) => new V3(...canvasDir(k % 2 ? 1 - u : u, v)).applyAxisAngle(Y, (-k * Math.PI) / 2);
-  // vortices: where they turn on the canvas [u, v] (or overhead, azimuth and elevation), radius, spin,
-  // arms, speed. In the painting's view: the great spiral at the middle and the smaller one curling into
-  // it lower right, the two together making the wave; and a loose turn high at the left.
+  // The painting's own stars and spirals stand exactly where it has them; the rest of the sky has more of
+  // the same, scattered at random (seeded, so always the same sky), but never inside the canvas's view.
+  const rng = mulberry32(1889);
+  const t = Math.tan((VIEW.vfov * Math.PI) / 360), cy = Math.cos(VIEW.yaw), sy = Math.sin(VIEW.yaw);
+  const onCanvas = (d, pad) => {
+    const x1 = d.x * cy - d.z * sy, z1 = d.x * sy + d.z * cy;
+    if (z1 > -0.05) return false;
+    const u = x1 / -z1 / (2 * t * VIEW.aspect) + 0.5, v = 0.5 + VIEW.shift / 2 - d.y / -z1 / (2 * t);
+    return u > -pad && u < 1 + pad && v > -pad && v < 0.8;
+  };
+  // a direction in the open sky, off the canvas and clear of those already placed (by at least sep radians)
+  const scatter = (placed, sep, pad) => {
+    for (let k = 0; k < 400; k++) {
+      const az = rng() * 360, el = (Math.asin(Math.sin(0.1) + rng() * (Math.sin(1.35) - Math.sin(0.1))) * 180) / Math.PI;
+      const d = dirFromAzEl(az, el);
+      if (onCanvas(d, pad) || placed.some((p) => p.angleTo(d) < sep)) continue;
+      return d;
+    }
+    return dirFromAzEl(rng() * 360, 60);
+  };
+  // vortices: where they turn, radius, spin, arms, speed. In the painting's view: the great spiral at the
+  // middle and the smaller one curling into it lower right, the two together making the wave; and a loose
+  // turn high at the left. Elsewhere, spirals of the same sizes turning either way.
   const CANVAS_VORT = [[0.48, 0.32, 0.24, 2.4, 2, 1.0], [0.7, 0.47, 0.15, -2.2, 1, -1.3], [0.17, 0.24, 0.17, 1.4, 1, 0.8]];
-  const VORT = [];
-  for (let k = 0; k < 4; k++) for (const [u, v, r, sp, arms, spd] of CANVAS_VORT) VORT.push([inPanel(u, v, k), r, k % 2 ? -sp : sp, arms, k % 2 ? -spd : spd]);
-  VORT.push([[40, 80], 0.42, 1.2, 3, 0.5]);
-  const fromAz = ([az, el]) => dirFromAzEl(az, el);
+  const VORT = CANVAS_VORT.map(([u, v, r, sp, arms, spd]) => [new V3(...canvasDir(u, v)), r, sp, arms, spd]);
+  while (VORT.length < NV) {
+    const [, , r, sp, arms, spd] = CANVAS_VORT[VORT.length % 3], f = rng() < 0.5 ? -1 : 1;
+    VORT.push([scatter(VORT.map((v) => v[0]), 0.55, 0.15), r * (0.9 + rng() * 0.5), sp * f, arms, spd * f]);
+  }
   for (let i = 0; i < NV; i++) {
-    const [at, r, sp, arms, spd] = VORT[i];
-    const c = at.isVector3 ? at : fromAz(at);
+    const [c, r, sp, arms, spd] = VORT[i];
     const U = new V3().crossVectors(new V3(0, 1, 0), c).normalize();
     const Vv = new V3().crossVectors(c, U).normalize();
     S.uVC.value.push(c); S.uVU.value.push(U); S.uVV.value.push(Vv); S.uVP.value.push(new THREE.Vector4(r, sp, arms, spd));
   }
   // The eleven stars, each where it is on the canvas [u, v, halo radius as a fraction of the canvas
-  // width], measured from MoMA's photograph, in each quarter of the sky; and where the other quarters
-  // would have the moon, a great star.
-  const rng = mulberry32(1889);
+  // width], measured from MoMA's photograph; and the rest of the sky as thickly starred, in the same sizes.
   const fixed = [[0.109, 0.048, 0.037], [0.231, 0.036, 0.021], [0.346, 0.042, 0.029], [0.415, 0.069, 0.021], [0.608, 0.09, 0.037],
     [0.236, 0.175, 0.037], [0.707, 0.231, 0.039], [0.327, 0.325, 0.029], [0.043, 0.452, 0.024], [0.13, 0.476, 0.031], [0.356, 0.53, 0.06]];
   const W = 2 * Math.tan((VIEW.vfov * Math.PI) / 360) * VIEW.aspect; // the canvas width, in radians near its middle
-  const stars = [];
-  for (let k = 0; k < 4; k++) {
-    // (a little moved in each quarter, so the repeats aren't plain)
-    for (const [u, v, r] of fixed) stars.push([k ? u + (rng() - 0.5) * 0.06 : u, k ? v + (rng() - 0.5) * 0.05 : v, r, k]);
-    if (k) stars.push([0.9, 0.19, 0.05, k]);
+  // (the painting's own are sized on the flat canvas, flagged by a negative radius, so they stay round and
+  // as large as painted even in the corners of the view, where a lens stretches what is round in the sky)
+  const stars = fixed.map(([u, v, r]) => [new V3(...canvasDir(u, v)), -r * W]);
+  while (stars.length < NS) {
+    const r = fixed[Math.floor(rng() * 10)][2] * W * (0.85 + rng() * 0.3);   // (the great star by the cypress stays the only one)
+    stars.push([scatter(stars.map((p) => p[0]), 0.2, 0.06), r * 1.2]);
   }
-  for (let i = 0; i < NS; i++) {
-    const [u, v, r, k] = stars[i];
-    const d = inPanel(u, v, k);
-    S.uStars.value.push(new THREE.Vector4(d.x, d.y, d.z, r * W));
-  }
+  for (const [d, r] of stars) S.uStars.value.push(new THREE.Vector4(d.x, d.y, d.z, r));
   for (let i = 0; i < NLAMPS; i++) {
     const l = world.lamps[i];
     S.uLamps.value.push(l ? new V3(l.x, l.y + 2.65, l.z) : new V3(0, -9999, 0));

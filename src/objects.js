@@ -31,14 +31,14 @@ function buildSky(S) {
       vec3 d = normalize(vDir);
       vec3 tang, wd;
       // which stroke this is, and so the moment it was last painted: the sky is shaded as it was then
-      strokeCellSky(d, uSkySeedF * 1.7);   // the sky's strokes are finer than the land's: about 0.5% of the canvas height, as measured
+      strokeCellSky(d, uSkySeedF * 1.7);   // the sky's strokes are finer than the land's: about 0.6% of the canvas height, as measured
       float tPaint = repaintStart(gS.z, repaintEpoch(gS.z, uSwirlT));
       vec3 col = skyShade(d, tang, wd, tPaint);
       vec3 wp = cameraPosition + d * 1000.0;
       vec3 T = tang - d * dot(tang, d);
       vec2 seeds = vec2(vnoise3(wd * uSkySeedF), vnoise3(wd * uSkySeedF + 31.7));
       seeds = clamp((seeds - 0.5) * 1.6 + 0.5, 0.0, 1.0);
-      writeOut(col, 0.0, 0.0, screenDir(wp, T), seeds);
+      writeOut(col, gSkyId, 0.0, screenDir(wp, T), seeds);
     }`, {}, { side: THREE.BackSide, depthWrite: false, depthTest: false }, true);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.renderOrder = -100;
@@ -286,6 +286,10 @@ const CYPRESS_TONGUES = [ // foot u, tip u, tip v, half width at the foot (of th
 // the spire and trunk: [v, centre u, half width], measured from the photograph
 const CYPRESS_SPIRE = [[1.06, 0.2, 0.05], [0.6, 0.199, 0.048], [0.5, 0.197, 0.045], [0.4, 0.199, 0.035], [0.33, 0.206, 0.022],
   [0.3, 0.209, 0.016], [0.25, 0.202, 0.011], [0.2, 0.193, 0.008], [0.14, 0.19, 0.006], [0.1, 0.194, 0.004], [0.07, 0.199, 0.0]];
+// and the outline of the whole tree, [v, left u, right u], measured from the photograph: the flames
+// lie on one dark mass, so no sky shows between them
+const CYPRESS_BODY = [[1.06, 0.116, 0.47], [1.0, 0.116, 0.46], [0.9, 0.119, 0.42], [0.8, 0.122, 0.385], [0.75, 0.13, 0.35],
+  [0.7, 0.155, 0.31], [0.65, 0.15, 0.27], [0.6, 0.146, 0.25], [0.5, 0.146, 0.242], [0.4, 0.158, 0.234], [0.35, 0.165, 0.226], [0.32, 0.19, 0.225]];
 function paintedCypressGeometry(c) {
   const tf = Math.tan((VIEW.vfov * Math.PI) / 360), K = 2 * tf * VIEW.aspect;
   const xs = (u) => (u - 0.5) * K, ys = (v) => ((0.5 - v) * 2 + VIEW.shift) * tf;
@@ -297,16 +301,24 @@ function paintedCypressGeometry(c) {
     const [v0, u0, w0] = CYPRESS_SPIRE[k], [v1, u1, w1] = CYPRESS_SPIRE[k + 1], f = Math.min(1, Math.max(0, (v - v0) / (v1 - v0)));
     return [u0 + (u1 - u0) * f, w0 + (w1 - w0) * f];
   };
-  const tongues = [[0.2, 0.199, 0.07, 0.05, c.D, 0, 0], ...CYPRESS_TONGUES];
+  const body = (v) => {
+    let k = 0; while (k < CYPRESS_BODY.length - 2 && CYPRESS_BODY[k + 1][0] > v) k++;
+    const [v0, l0, r0] = CYPRESS_BODY[k], [v1, l1, r1] = CYPRESS_BODY[k + 1], f = Math.min(1, Math.max(0, (v - v0) / (v1 - v0)));
+    return [l0 + (l1 - l0) * f, r0 + (r1 - r0) * f];
+  };
+  // the spire first, then the body (a little behind everything, and just inside the outline, so the
+  // flames' own edges draw the tree's contour), then the flames
+  const tongues = [[0.2, 0.199, 0.07, 0.05, c.D, 0, 0], [0.29, 0.207, 0.32, 0, c.D + 0.9, 0, 0], ...CYPRESS_TONGUES];
   const pos = [], nor = [], tan = [], info = [], idx = [];
   const SEG = 12, VF = 1.06;
   let base = 0;
   tongues.forEach(([uf, ut, vt, hw, d, ph, hook], k) => {
-    const main = k === 0, RINGS = main ? 64 : 36;
+    const main = k === 0, mass = k === 1, RINGS = main ? 64 : 36;
     // -> [u, v, half width] along the tongue, t from foot to tip
     const along = (t) => {
       const v = VF + (vt - VF) * t;
       if (main) { const [u, w] = spire(v); return [u, v, w]; }
+      if (mass) { const [l, r] = body(v); return [(l + r) / 2, v, ((r - l) / 2) * 0.94 * Math.min(1, (1 - t) * 6)]; }
       const sw = Math.sin(t * 6.0 + ph) * 0.014 * Math.sin(Math.PI * Math.min(1, t * 1.1));   // an S, as a flame wavers
       const hk = Math.pow(Math.max(0, t - 0.55) / 0.45, 2) * 0.03 * hook;
       const w = hw * Math.pow(1 - t, 0.45) * (0.85 + 0.15 * Math.sin(t * 9.0 + ph * 2.0));
@@ -392,8 +404,8 @@ function buildCypresses(S, world) {
       float wl = smoothstep(0.7, 0.86, sin(ph * 3.14159));
       base = mix(base, mix(umber * 0.8, vec3(0.3, 0.19, 0.11), uNight), wl * smoothstep(0.08, 0.2, vH) * 0.9);
       float rim = 1.0 - abs(dot(n, V));
-      float edgeLine = smoothstep(0.42, 0.78, rim) * (0.8 + 0.2 * vInfo.x);   // each tongue drawn round in umber
-      base = mix(base, umber, edgeLine * 0.85);
+      float edgeLine = smoothstep(0.55, 0.82, rim) * (0.8 + 0.2 * vInfo.x);   // each tongue drawn round in umber
+      base = mix(base, mix(umber, vec3(0.36, 0.17, 0.08), uNight), edgeLine * 0.85);   // (by night a deep red-brown, as measured)
       vec3 col = shadeLit(base * mix(1.35, 1.15, uNight), n, mix(0.6, 1.0, smoothstep(0.0, 0.3, vH)));
       col = mix(col, base, uNight * 0.6);   // by night the painting keeps its colours, not the moon's
       col += lampLight(vW, base) * 0.6;
@@ -608,7 +620,19 @@ function buildVillage(S, world) {
 
   for (const hs of world.houses) {
     const c = Math.cos(hs.rot), s = Math.sin(hs.rot);
-    const mk = (ox, oz) => (x, y, z) => new V3(hs.x + (x + ox) * c - (z + oz) * s, hs.y + y, hs.z + (x + ox) * s + (z + oz) * c);
+    // Vincent's houses are never true: each leans a little, and every corner above the ground is drawn
+    // a hand's breadth off, so walls bow and ridges sag (the same corner always moves the same way, so
+    // the faces that share it stay joined). The monuments stand straighter.
+    const fract = (v) => v - Math.floor(v);
+    const loose = hs.kind ? 0.3 : 1;
+    const leanX = (fract(hs.seed * 17.3) - 0.5) * 0.09 * loose, leanZ = (fract(hs.seed * 29.1) - 0.5) * 0.07 * loose;
+    const wob = (x, y, z, k) => (fract(Math.sin(x * 12.99 + y * 37.72 + z * 78.23 + hs.seed * 91.7 + k * 4.1) * 43758.55) - 0.5) * loose;
+    const mk = (ox, oz) => (x, y, z) => {
+      const up = Math.max(0, Math.min(1, y / 3));
+      const X = x + ox + y * leanX + wob(x + ox, y, z + oz, 0) * 0.5 * up, Z = z + oz + y * leanZ + wob(x + ox, y, z + oz, 1) * 0.5 * up;
+      const Y = y + wob(x + ox, y, z + oz, 2) * 0.45 * up;
+      return new V3(hs.x + X * c - Z * s, hs.y + Y, hs.z + X * s + Z * c);
+    };
     if (hs.kind === 'mausoleum') {
       // a square plinth, a storey of four arches, and a round temple of columns with a conical roof
       const xf = mk(0, 0);
@@ -690,9 +714,16 @@ function buildVillage(S, world) {
         glow = winGlow * lit * uWindowAmt;
       }
       T = normalize(T + vec3(1e-5));
-      // at night the village is slate and blue-grey, its walls a little lighter than its roofs
-      base = mix(base, vec3(lum(base)) * vec3(0.72, 0.86, 1.0) * (id > 6.5 ? 0.85 : 1.5), uNight * 0.7);
+      // At night, as measured on the painting: the walls pale blue-grey and teal, lighter than the roofs,
+      // which are deep blue and teal with a few still orange-red; nothing turns quite grey.
+      vec3 nWall = fract(seed * 11.7) < 0.5 ? vec3(0.7, 0.78, 0.86) : vec3(0.58, 0.74, 0.78);
+      vec3 nRoof = k2 < 1.0 ? vec3(0.5, 0.24, 0.2) : (k2 < 2.5 ? vec3(0.14, 0.2, 0.36) : vec3(0.14, 0.3, 0.34));
+      if (part > 2.5) nRoof = vec3(0.18, 0.24, 0.42);
+      vec3 nb = (id > 6.5 ? nRoof : nWall) * (base / max(lum(base), 0.05)) * 0.35 + (id > 6.5 ? nRoof : nWall) * 0.65;
+      base = mix(base, nb, uNight * 0.85);
+
       vec3 col = shadeLit(base, n, 1.0) + lampLight(vW, base);
+      if (id < 6.5) col = mix(col, base * 0.62, uNight * 0.7);   // (the painting's walls are pale whichever way they face)
       col = nightShift(col);
       col = mix(col, vec3(1.0, 0.8, 0.28) * 1.5, glow);
       col = applyFog(col, dist);

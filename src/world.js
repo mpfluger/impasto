@@ -333,12 +333,12 @@ export function buildWorld() {
   }
   let tries = 0;
   // small houses packed close, as the painting has them: a huddle of roofs round the church
-  while (houses.length < 80 && tries++ < 6000) {
+  while (houses.length < 52 && tries++ < 6000) {
     const a = R() * Math.PI * 2, rr = Math.sqrt(R()) * 60;
     const x = VILLAGE.x + Math.cos(a) * rr, z = VILLAGE.z + Math.sin(a) * rr * 0.8;
     const w = 3.6 + R() * 3.2, d = 3.2 + R() * 2.6, h = 2.8 + R() * 2.4;
     const rad = Math.hypot(w, d) * 0.5;
-    if (lakeField(x, z) < 1.25 || roadDistance(x, z) < rad + 2.0 || nearHouse(x, z, rad + 0.9)) continue;
+    if (lakeField(x, z) < 1.25 || roadDistance(x, z) < rad + 2.0 || nearHouse(x, z, rad + 2.2)) continue;
     // orient along the nearest road, roughly
     const fx = toTex(x), fz = toTex(z); const idx = Math.round(fz) * N + Math.round(fx);
     const base = Math.atan2(roadDZ[idx], roadDX[idx]);
@@ -349,13 +349,14 @@ export function buildWorld() {
   // where they stand on the canvas: whatever the ray from the eye first meets)
   {
     const eye = heightAt(START.x, START.z) + 1.65;
-    for (let k = 0, made = 0; k < 400 && made < 16; k++) {
+    // (in the painting these are some 0.04-0.07 of the canvas wide: small, and spaced among trees)
+    for (let k = 0, made = 0; k < 400 && made < 9; k++) {
       const d = canvasDir(0.44 + R() * 0.54, 0.82 + R() * 0.12);
       let t = 8; while (t < 160 && eye + d[1] * t > heightAt(START.x + d[0] * t, START.z + d[2] * t)) t += 1.5;
-      if (t < 50 || t >= 160) continue;
+      if (t < 65 || t >= 160) continue;
       const x = START.x + d[0] * t, z = START.z + d[2] * t;
-      const w = 4.2 + R() * 3, dd = 3.6 + R() * 2.6, h = 3 + R() * 2.2, rad = Math.hypot(w, dd) * 0.5;
-      if (lakeField(x, z) < 1.25 || roadDistance(x, z) < rad + 1.5 || nearHouse(x, z, rad + 0.7)) continue;
+      const w = 3.4 + R() * 2.2, dd = 3.2 + R() * 2, h = 2.6 + R() * 1.6, rad = Math.hypot(w, dd) * 0.5;
+      if (lakeField(x, z) < 1.25 || roadDistance(x, z) < rad + 1.5 || nearHouse(x, z, rad + 2.5)) continue;
       houses.push({ x, z, y: heightAt(x, z), w, d: dd, h, rot: VIEW.yaw + (R() < 0.5 ? 0 : Math.PI / 2) + (R() - 0.5) * 0.3, church: false, rad, seed: R() });
       made++;
     }
