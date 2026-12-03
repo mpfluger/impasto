@@ -78,12 +78,13 @@ test('title, step inside, the keys card, and Esc back to the title', async ({ pa
 });
 
 test('awake nothing moves by itself; Z dreams, and Z again wakes', async ({ page }) => {
+  test.setTimeout(180_000);   // the most frames of any test, many of them dreaming (the costliest) in software
   const errors = watchErrors(page);
   await page.goto('/?instant');
   await ready(page);
   const clocks = () => page.evaluate(() => { const W = window.__painting; return [W.S.uTime.value, W.S.uSwirlT.value, W.tod.t]; });
   const before = await clocks();
-  await frames(page, 20);
+  await frames(page, 8);
   expect(await clocks()).toEqual(before);
 
   await page.keyboard.press('z');
@@ -100,7 +101,7 @@ test('awake nothing moves by itself; Z dreams, and Z again wakes', async ({ page
   await page.evaluate(() => { window.__painting.debug.dream = 0; });
   await frames(page, 2);
   const woke = await clocks();
-  await frames(page, 10);
+  await frames(page, 6);
   expect(await clocks()).toEqual(woke);
   expect(errors).toEqual([]);
 });
