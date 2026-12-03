@@ -544,14 +544,25 @@ export function buildWorld() {
       }
       return null;
     };
-    const place = (n, u0, u1, v0, v1, s0, s1, gap, warm = false, near = 14) => {
-      for (let k = 0, made = 0; k < n * 12 && made < n; k++) {
+    // (as seen from the start: would a tree here stand in front of a house and hide it?)
+    const KW = 2 * Math.tan((VIEW.vfov * Math.PI) / 360) * VIEW.aspect;
+    const hides = (x, z, s) => {
+      const [ut, vt, dt] = canvasOf(x, heightAt(x, z) + 2.4 * s, z, eyeY);
+      return houses.some((h) => {
+        const [uh, vb, dh] = canvasOf(h.x, h.y, h.z, eyeY);
+        return dt < dh && vt < vb && Math.abs(ut - uh) < h.rad / (KW * dh) + 1.3 * s / (KW * dt);
+      });
+    };
+    const place = (n, u0, u1, v0, v1, s0, s1, gap, warm = false, near = 14, clear = false) => {
+      let made = 0;
+      for (let k = 0; k < n * 12 && made < n; k++) {
         const g = groundAt(u0 + R3() * (u1 - u0), v0 + R3() * (v1 - v0));
         if (!g || g[2] < near || g[2] > 330 || (near >= 14 && heightAt(g[0], g[1]) > 12)) continue;   // none on the knoll itself (but the foot row), nor up on the hills
         // sized by how big they look on the canvas: each crown a few percent of its width, near or far
         const [x, z, t] = g, s = Math.max(near < 14 ? 0.6 : 0.3, (s0 + R3() * (s1 - s0)) * t * 0.01);   // (the foot row's are broad)
         if (!okGround(x, z, 2.5) || nearHouse(x, z, 2.5 * s) || olives.some((o) => Math.hypot(o.x - x, o.z - z) < gap * Math.max(s, o.s))) continue;
         if (cypresses.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 2 * s)) continue;
+        if (clear && hides(x, z, s)) continue;
         olives.push({ x, z, y: heightAt(x, z) - 0.2, s, rot: R3() * Math.PI * 2, v: Math.floor(R3() * 3), round: true, warm }); made++;
       }
     };
@@ -563,6 +574,7 @@ export function buildWorld() {
     }
     place(120, 0.42, 1.25, 0.69, 0.8, 1.3, 1.9, 1.5);    // the band below the hills, between them and the village
     place(40, 0.35, 1.15, 0.75, 1.0, 0.7, 1.1, 2.2);     // among the houses
+    place(70, 0.45, 1.02, 0.8, 0.97, 1.0, 1.6, 1.2, false, 14, true);   // and packed in between them, never hiding one, as in the painting's village
     place(14, -0.2, 0.15, 0.86, 1.0, 0.7, 1.0, 2.0, true);   // bushes at the lower left, yellow-green as painted
     place(7, -0.02, 0.16, 0.95, 1.02, 0.5, 0.7, 1.3, true, 7);   // and a row of them right along the canvas's foot
     // Beyond the painting's frame the land goes on as Vincent painted it: rows of the same round,

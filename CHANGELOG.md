@@ -15,7 +15,10 @@
 - The village: walls blue-grey instead of pale lilac; 32 houses instead of 40; and more lit windows,
   each a big squarish dab of yellow with a warm haze round it.
 - The cypress: fewer flames at the right, none of them spikes against the sky, each with a full belly
-  low down and a fine, curling point.
+  low down and a fine, curling point; and every flame that stands in front of another is drawn round
+  in a bold, warm brown line, so the lines curve up the tree and meet at the tips, as Vincent drew it.
+- The village's ground is no longer open: dark round trees are packed in between the houses, as in
+  the painting, though none stands where it would hide a house from the start.
 - No outline round the trees' crowns, as in the painting.
 - Steadier paint as you move: strokes on the land and the trees vary less in value from one to the
   next, so one that shifts no longer flashes; outlines are shaded over a pixel or two, not cut; and the

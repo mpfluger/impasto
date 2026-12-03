@@ -425,7 +425,8 @@ export class Post {
           // the line where its wall meets its roof
           float idE = floor(c0.a);
           bool houseE = idE > 5.5 && idE < 7.5;
-          float wpx = (houseE ? 3.4 : 1.2 + 1.4 * P.a) * uRes.y / 1080.0;   // (the village's all one weight)
+          bool cypE = abs(idE - 3.0) < 0.5;
+          float wpx = (houseE ? 3.4 : (cypE ? 5.0 : 1.2 + 1.4 * P.a)) * uRes.y / 1080.0;   // (the village's all one weight, and the cypress's flames bold)
           // (each way looked three times, at the line's full width and nearer in, so the line's edge is
           // shaded over a pixel or two rather than cut: a hard edge would flicker as the view creeps)
           float edge = 0.0, skyline = 0.0;
@@ -433,7 +434,8 @@ export class Post {
             int kd = k - (k / 4) * 4;
             vec2 o = (kd == 0 ? vec2(1.0, 0.0) : kd == 1 ? vec2(-1.0, 0.0) : kd == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0)) * px * wpx * (1.0 - 0.3 * float(k / 4));
             float d1 = linD(uv + o);
-            float e1 = smoothstep(0.05, 0.18, (d1 - d0) / d0);
+            // (the cypress: every flame that stands in front of another drawn round, as Vincent drew them)
+            float e1 = cypE ? smoothstep(0.012, 0.04, (d1 - d0) / d0) : smoothstep(0.05, 0.18, (d1 - d0) / d0);
             float id1 = floor(texture(tColor, uv + o).a);
             if (houseE && abs(id1 - idE) > 0.5 && abs(id1 - 9.0) > 0.5) e1 = 1.0;
             edge += e1 / 3.0;
@@ -453,7 +455,8 @@ export class Post {
           float lnz = vnoise2(vec2(az, el) * 24.0);
           vec3 lineCol = lnz < 0.45 ? vec3(0.05, 0.07, 0.16) : (lnz < 0.7 ? vec3(0.18, 0.1, 0.06) : vec3(0.06, 0.11, 0.3));
           vec3 oc = abs(idE - 3.0) < 0.5 ? vec3(0.34, 0.17, 0.07) : (houseE ? lineCol : mix(uOutline, lineCol, 0.75));
-          col = mix(col, oc * (0.55 + 0.7 * lum(col)), edge * 0.8 * uPaintOn);
+          // (the cypress's lines a warm, fairly light brown laid on boldly, as measured on the painting)
+          col = mix(col, cypE ? vec3(0.46, 0.25, 0.12) * (0.85 + 0.3 * lnz) : oc * (0.55 + 0.7 * lum(col)), edge * (cypE ? 0.92 : 0.8) * uPaintOn);
 
           col += texture(tBloom, vUv).rgb * uBloom;
           col += texture(tGlow, vUv).rgb;                      // fireflies, glowing over the paint
