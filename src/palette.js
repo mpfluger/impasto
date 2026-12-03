@@ -81,13 +81,14 @@ export function createUniforms(world) {
     return dirFromAzEl(rng() * 360, 60);
   };
   // vortices: where they turn, radius, spin, arms, speed. In the painting's view: the great spiral at the
-  // middle and the smaller one curling into it lower right, the two together making the wave; and a loose
-  // turn high at the left. Elsewhere, spirals of the same sizes turning either way.
-  const CANVAS_VORT = [[0.48, 0.32, 0.24, 2.4, 2, 1.0], [0.7, 0.47, 0.15, -2.2, 1, -1.3], [0.17, 0.24, 0.17, 1.4, 1, 0.8]];
+  // middle and the smaller one curling into it lower right, the two together making the wave (and no
+  // other: the painting has one great swirl). Elsewhere, spirals of the same sizes turning either way,
+  // kept well clear of the canvas.
+  const CANVAS_VORT = [[0.48, 0.32, 0.24, 2.4, 2, 1.0], [0.7, 0.47, 0.15, -2.2, 1, -1.3]];
   const VORT = CANVAS_VORT.map(([u, v, r, sp, arms, spd]) => [new V3(...canvasDir(u, v)), r, sp, arms, spd]);
   while (VORT.length < NV) {
-    const [, , r, sp, arms, spd] = CANVAS_VORT[VORT.length % 3], f = rng() < 0.5 ? -1 : 1;
-    VORT.push([scatter(VORT.map((v) => v[0]), 0.55, 0.15), r * (0.9 + rng() * 0.5), sp * f, arms, spd * f]);
+    const [, , r, sp, arms, spd] = CANVAS_VORT[VORT.length % CANVAS_VORT.length], f = rng() < 0.5 ? -1 : 1;
+    VORT.push([scatter(VORT.map((v) => v[0]), 0.55, 0.4), r * (0.9 + rng() * 0.5), sp * f, arms, spd * f]);
   }
   for (let i = 0; i < NV; i++) {
     const [c, r, sp, arms, spd] = VORT[i];

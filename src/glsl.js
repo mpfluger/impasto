@@ -228,6 +228,23 @@ uniform vec3 uVU[NV];
 uniform vec3 uVV[NV];
 uniform vec4 uVP[NV];   // radius, base spin, spiral arms, speed
 uniform vec4 uStars[NS];
+// how each of the painting's eleven stars is painted, as read from MoMA's photograph (in the order of
+// palette.js's table): the yellow disc's radius (of the halo's), its colour, the halo's colours, and the
+// orange heart's radius; the stars beyond the canvas take one of these at random
+const vec4 STAR_LOOK[11] = vec4[11](
+  vec4(0.42, 0.0, 1.0, 0.1), vec4(0.3, 1.0, 3.0, 0.14), vec4(0.3, 0.0, 0.0, 0.08), vec4(0.34, 1.0, 4.0, 0.16),
+  vec4(0.24, 2.0, 1.0, 0.07), vec4(0.45, 1.0, 2.0, 0.1), vec4(0.2, 3.0, 1.0, 0.07), vec4(0.24, 3.0, 2.0, 0.0),
+  vec4(0.3, 2.0, 3.0, 0.08), vec4(0.34, 0.0, 2.0, 0.1), vec4(0.38, 0.0, 1.0, 0.12));
+vec3 starCore(float k){ return k < 0.5 ? vec3(0.96, 0.83, 0.3) : (k < 1.5 ? vec3(0.95, 0.64, 0.18) : (k < 2.5 ? vec3(0.95, 0.92, 0.5) : vec3(0.97, 0.95, 0.8))); }
+// the halo's two paints, the cool one between its rings and the pale one in them: blue and white, yellow-
+// green, cream, teal, and a warm yellow
+void starHalo(float k, out vec3 a, out vec3 b){
+  if (k < 0.5){ a = vec3(0.5, 0.66, 0.78); b = vec3(0.86, 0.9, 0.82); }
+  else if (k < 1.5){ a = vec3(0.54, 0.7, 0.52); b = vec3(0.84, 0.88, 0.54); }
+  else if (k < 2.5){ a = vec3(0.6, 0.7, 0.72); b = vec3(0.94, 0.9, 0.68); }
+  else if (k < 3.5){ a = vec3(0.36, 0.6, 0.66); b = vec3(0.72, 0.88, 0.84); }
+  else { a = vec3(0.62, 0.68, 0.5); b = vec3(0.94, 0.8, 0.46); }
+}
 uniform vec3 uSkyTop, uSkyMid, uSkyHor, uSwirlA, uSwirlB, uSunCol, uStarCore, uStarHalo, uCloudCol, uCloudShade;
 uniform vec3 uSunDir, uMoonDir;
 uniform float uSunSize, uStarAmt, uCloudAmt, uMoonAmt, uSunAmt;
@@ -240,10 +257,10 @@ float gSkyId = 0.0;   // set by skyShade where the moon or a star lies: their pa
 #define NWAVE 10
 const vec3 WAVE[NWAVE] = vec3[](vec3(-0.25, 0.5, 0.05), vec3(-0.02, 0.47, 0.05), vec3(0.12, 0.51, 0.045), vec3(0.27, 0.56, 0.04),
   vec3(0.42, 0.56, 0.045), vec3(0.56, 0.54, 0.05), vec3(0.7, 0.53, 0.055), vec3(0.84, 0.43, 0.07), vec3(1.0, 0.38, 0.075), vec3(1.25, 0.33, 0.07));
-// -> weight (0-1) of the band here, and its direction along the canvas (u, v)
-vec3 waveAt(vec3 d){
+// -> weight (0-1) of the band here, its direction along the canvas (u, v), and how far along it (u)
+vec4 waveAt(vec3 d){
   vec3 c = uCanvasM * d;
-  if (c.z > -0.05) return vec3(0.0);
+  if (c.z > -0.05) return vec4(0.0);
   vec2 uv = vec2(c.x / -c.z / uCanvasK.x + 0.5, uCanvasK.z - c.y / -c.z / uCanvasK.y);
   float asp = uCanvasK.x / uCanvasK.y;
   float best = 1e9, hw = 0.05; vec2 dir = vec2(1.0, 0.0);
@@ -254,7 +271,7 @@ vec3 waveAt(vec3 d){
     float dd = length(ap - ab * t);
     if (dd < best){ best = dd; hw = mix(WAVE[i].z, WAVE[i + 1].z, t); dir = b - a; }
   }
-  return vec3(smoothstep(hw * 1.5, hw * 0.4, best), normalize(dir));
+  return vec4(smoothstep(hw * 1.5, hw * 0.4, best), normalize(dir), uv.x);
 }
 // a direction along the canvas (u, v) at d, in the world
 vec3 canvasTangent(vec3 d, vec2 duv){
@@ -319,13 +336,19 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   col = mix(col, col * 0.75, sD * 0.4);
 
   // the wave, in pale creams and light blues, broken by the strands, its strokes running along it
-  vec3 wv = waveAt(d);
+  // a glow over the hills all round, as in the painting: the sky just above them lighter and greener,
+  // in pale strokes (measured: some 0.08 lighter than the blue above, with a fifth of it pale or cream)
+  float hglow = smoothstep(0.25, 0.05, d.y) * horizonFade * (1.0 - uCloudAmt);
+  col = mix(col, mix(vec3(0.4, 0.55, 0.54), vec3(0.72, 0.8, 0.66), smoothstep(0.45, 0.75, s)), hglow * 0.6);
+  vec4 wv = waveAt(d);
   if (wv.x > 0.0){
     float wb = wv.x * (0.75 + 0.25 * smoothstep(0.3, 0.7, s)) * horizonFade * (1.0 - uCloudAmt);
+    float wr = smoothstep(0.7, 0.88, wv.w);   // (its tail over the hills at the right: broad, warm cream and yellow-green)
     // pale teal-white and cream, broken by the blue between its strokes (as measured: about half the
     // wave in the painting is pale, the rest light and middle blue)
     vec3 wc = mix(uSwirlA, uSwirlB, smoothstep(0.55, 0.9, n2 * 0.5 + 0.5 + (s - 0.5) * 0.6) * 0.7);
-    col = mix(col, wc * 1.1, min(1.0, wb * 0.85) * smoothstep(0.22, 0.56, s + 0.25 * n1));
+    wc = mix(wc, mix(vec3(0.86, 0.85, 0.58), vec3(0.7, 0.78, 0.52), smoothstep(0.4, 0.7, s)), wr * 0.7);
+    col = mix(col, wc * 1.1, min(1.0, wb * (0.85 + 0.3 * wr)) * smoothstep(0.22 - 0.2 * wr, 0.56 - 0.2 * wr, s + 0.25 * n1));
     tang += normalize(canvasTangent(d, wv.yz)) * wv.x * 5.0;
   }
 
@@ -358,14 +381,18 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
         // light blue, round a yellow centre with an orange heart, and a crisp edge against the sky.
         // (as in the photograph: a solid yellow disc, crisp-edged, about 0.45 of the halo across, with an
         // orange dot at its heart; round it broken rings of white and pale blue, fading into the sky)
-        float halo = smoothstep(1.0, 0.86, x) * tw;
-        if (x < 0.9 && uStarAmt > 0.5) gSkyId = 13.0;      // its own patch of paint, so no sky stroke crosses it
-        float rings = smoothstep(0.25, 0.75, 0.5 + 0.5 * cos(x * 13.0 + float(j)));
-        vec3 hc = mix(vec3(0.5, 0.66, 0.78), vec3(0.88, 0.9, 0.76), rings);
-        hc = mix(hc, vec3(0.8, 0.84, 0.5), smoothstep(0.6, 0.45, x) * 0.5);
+        // each star painted its own way: the painting's eleven as they are, the rest at random among them
+        vec4 L = STAR_LOOK[j < 11 ? j : int(floor(fract(sin(float(j) * 12.9898) * 43758.5453) * 11.0))];
+        vec3 ha, hb; starHalo(L.z, ha, hb);
+        // the halo fades into the sky at its edge, not ringed there in white as a lens would draw it
+        float halo = smoothstep(1.0, 0.72, x) * tw;
+        if (x < 0.85 && uStarAmt > 0.5) gSkyId = 13.0;      // its own patch of paint, so no sky stroke crosses it
+        float rings = smoothstep(0.25, 0.75, 0.5 + 0.5 * cos(x * (11.0 + mod(float(j), 4.0)) + float(j)));
+        vec3 hc = mix(ha, hb, rings * (1.0 - 0.5 * smoothstep(0.6, 1.0, x)));
+        hc = mix(hc, hb, smoothstep(L.x + 0.2, L.x + 0.05, x) * 0.6);   // brightest close round the disc
         col = mix(col, hc, halo * uStarAmt);
-        col = mix(col, vec3(0.96, 0.82, 0.3), smoothstep(0.47, 0.43, x) * uStarAmt);
-        col = mix(col, vec3(0.92, 0.52, 0.12), smoothstep(0.11, 0.07, x) * uStarAmt);
+        col = mix(col, starCore(L.y), smoothstep(L.x + 0.02, L.x - 0.02, x) * uStarAmt);
+        col = mix(col, vec3(0.92, 0.5, 0.12), smoothstep(L.w, L.w - 0.04, x) * uStarAmt);
         vec3 ct = cross(S.xyz, d); float cl2 = length(ct);
         if (cl2 > 1e-5) tang += ct / cl2 * halo * 8.0 * uStarAmt;
       }
@@ -375,7 +402,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   // the crescent moon of the painting: a thick golden crescent opening to the upper right, its dark
   // side filled with pale paint, inside a wide yellow-green halo of concentric strokes
   if (uMoonAmt > 0.01){
-    float mr = 0.079, HR = 0.18;
+    float mr = 0.079, HR = 0.2;
     if (dot(d, uMoonDir) > cos(HR * 1.5)){
       // where d lies from the moon: on the flat canvas, as painted (so it is round and full-sized in the
       // corner of the view, where a lens would stretch it), or in the open sky once the moon has moved
@@ -386,29 +413,31 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
       vec2 qc = cvd.z < -0.05 && cm.z < -0.05 ? cvd.xy / -cvd.z - cm.xy / -cm.z : qs;
       vec2 q = mix(qs, qc, smoothstep(-0.2, -0.45, cm.z));
       float a = length(q);
-      // (measured from the photograph: the dark side is a disc of 0.77 the radius, set off by
-      // (0.39, 0.17) of it to the upper right; the horns end high and low on the right, and the C is
+      // (measured from the photograph: the dark side is a disc of 0.74 the radius, set off by
+      // (0.26, 0.22) of it to the upper right, so the horns wrap round to a narrow opening facing up and
+      // right (some 64 degrees across, centred 40 degrees up), and the C is
       // about 0.6 of the radius wide at its back)
-      float a2 = length(q - vec2(0.39, 0.17) * mr);
+      float a2 = length(q - vec2(0.26, 0.22) * mr);
       float disk = smoothstep(mr, mr * 0.97, a);
-      float cres = disk * smoothstep(mr * 0.75, mr * 0.79, a2);
+      float cres = disk * smoothstep(mr * 0.715, mr * 0.76, a2);
       float rim = cres * smoothstep(mr * 0.88, mr * 0.99, a);   // drawn round in orange-brown, as Vincent did
-      float rimIn = disk * smoothstep(mr * 0.73, mr * 0.78, a2) * smoothstep(mr * 0.88, mr * 0.8, a2);   // and along its inner edge
+      float rimIn = disk * smoothstep(mr * 0.7, mr * 0.75, a2) * smoothstep(mr * 0.85, mr * 0.77, a2);   // and along its inner edge
       if (a < mr * 1.01 && uMoonAmt > 0.5) gSkyId = 12.0;                        // the moon is its own patch of paint: no sky stroke crosses it
       float x = a / HR;
-      float halo = smoothstep(1.0, 0.45, x);
+      float halo = smoothstep(1.0, 0.62, x);
       float rings = 0.5 + 0.5 * cos(x * 14.0);
-      // (measured from MoMA's photograph: pale cream-green next to the moon, cooling to a teal green at
-      // twice its radius)
-      vec3 hc = mix(vec3(0.82, 0.84, 0.56), vec3(0.5, 0.72, 0.62), smoothstep(0.5, 0.9, x));
+      // (measured from MoMA's photograph: pale lemon next to the moon, a yellow-green beyond, cooling to a
+      // sea green only at its rim, some two and a half times its radius)
+      vec3 hc = mix(vec3(0.86, 0.9, 0.54), vec3(0.68, 0.78, 0.46), smoothstep(0.42, 0.66, x));
+      hc = mix(hc, vec3(0.44, 0.62, 0.56), smoothstep(0.64, 0.92, x));
       hc = mix(hc, hc * 0.86, rings * 0.6);
       col = mix(col, hc, halo * 0.9 * uMoonAmt);
-      col = mix(col, vec3(0.88, 0.88, 0.66), disk * uMoonAmt);           // the dark side, filled with pale cream
+      col = mix(col, vec3(0.89, 0.87, 0.58), disk * uMoonAmt);           // the dark side, filled with pale cream
       col = mix(col, mix(vec3(0.84, 0.56, 0.1), vec3(0.9, 0.68, 0.16), smoothstep(mr * 0.9, mr * 0.7, a)), cres * uMoonAmt);
       col = mix(col, vec3(0.7, 0.38, 0.08), max(rim * 0.8, rimIn * 0.55) * uMoonAmt);
       // the halo's strokes run round the moon; inside it they run round the dark side, along the crescent
       // as Vincent laid it, so the smear that follows them keeps the crescent's inner edge sharp
-      vec3 c2w = normalize(uMoonDir + (side * 0.39 + upm * 0.17) * mr * 0.8);
+      vec3 c2w = normalize(uMoonDir + (side * 0.26 + upm * 0.22) * mr * 0.8);
       vec3 ct = cross(uMoonDir, d), ci = cross(c2w, d); float cl3 = length(ct), cl5 = length(ci);
       if (cl3 > 1e-5 && cl5 > 1e-5) tang += mix(ct / cl3 * halo, ci / cl5 * 1.5, smoothstep(mr * 1.02, mr * 0.95, a)) * 10.0 * uMoonAmt;
     }

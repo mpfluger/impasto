@@ -333,7 +333,7 @@ export function buildWorld() {
   }
   let tries = 0;
   // small houses packed close, as the painting has them: a huddle of roofs round the church
-  while (houses.length < 52 && tries++ < 6000) {
+  while (houses.length < 32 && tries++ < 6000) {
     const a = R() * Math.PI * 2, rr = Math.sqrt(R()) * 60;
     const x = VILLAGE.x + Math.cos(a) * rr, z = VILLAGE.z + Math.sin(a) * rr * 0.8;
     const w = 3.6 + R() * 3.2, d = 3.2 + R() * 2.6, h = 2.8 + R() * 2.4;
@@ -350,7 +350,7 @@ export function buildWorld() {
   {
     const eye = heightAt(START.x, START.z) + 1.65;
     // (in the painting these are some 0.04-0.07 of the canvas wide: small, and spaced among trees)
-    for (let k = 0, made = 0; k < 400 && made < 9; k++) {
+    for (let k = 0, made = 0; k < 400 && made < 6; k++) {
       const d = canvasDir(0.44 + R() * 0.54, 0.82 + R() * 0.12);
       let t = 8; while (t < 160 && eye + d[1] * t > heightAt(START.x + d[0] * t, START.z + d[2] * t)) t += 1.5;
       if (t < 65 || t >= 160) continue;

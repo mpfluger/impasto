@@ -126,10 +126,10 @@ export class Player {
     this.jumpPressed = false;
     if (!this.grounded) {
       if (this.floating) {
-        // hang where you are, drifting a little, as in a dream
+        // hang where you are, quite still (a drifting view would set every stroke creeping)
         this.floatT += dt;
         this.vy *= Math.exp(-dt * 4);
-        this.pos.y += (this.vy + Math.sin(this.floatT * 1.7) * 0.12) * dt;
+        this.pos.y += this.vy * dt;
       } else if (this.sinking) {
         this.vy += (-1.3 - this.vy) * Math.min(1, dt * 2.5);   // down slowly, like a leaf
         this.pos.y += this.vy * dt;

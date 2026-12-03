@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Each star is painted its own way, as the painting's eleven are: a large or a small yellow, orange,
+  lemon or white disc, inside rings of blue and white, yellow-green, cream, teal or warm yellow that
+  fade into the sky instead of ending in a white rim.
+- One great swirl: the loose spiral high at the left is gone, and the spirals of the sky beyond the
+  canvas are kept well clear of it, so only the painting's great spiral and the smaller one curling
+  into it turn in the view.
+- A glow over the hills all round, and the wave's tail above the hills at the right broad and pale,
+  in cream and yellow-green, as measured on the painting.
+- The moon bent further, its horns wrapping round to a narrow opening up and to the right as painted,
+  inside a wider halo of pale lemon and yellow-green, cooling to green only at its rim.
+- The village: walls blue-grey instead of pale lilac; 32 houses instead of 40; and more lit windows,
+  each a big squarish dab of yellow with a warm haze round it.
+- The cypress: fewer flames at the right, none of them spikes against the sky, each with a full belly
+  low down and a fine, curling point.
+- No outline round the trees' crowns, as in the painting.
+- Steadier paint as you move: strokes on the land and the trees vary less in value from one to the
+  next, so one that shifts no longer flashes; outlines are shaded over a pixel or two, not cut; and the
+  float holds still instead of drifting up and down.
 - The night sky's colours, measured stroke by stroke rather than on average: deep ultramarine only
   high up, teal through the middle and low down above the hills, and the pale wave broken by blue
   between its strokes.
@@ -20,14 +38,14 @@
   with pale cream, inside a pale yellow-green halo. Its strokes now curve along the crescent, so the
   smear no longer washes out its inner edge, and it is sized and shaped on the flat canvas, so it is
   round and the painted size in the corner of the view (before, the lens stretched it half again).
-- The stars likewise: each a solid, crisp-edged yellow disc with an orange heart, inside broken rings
-  of white and pale blue, and the painting's eleven are their painted size even near the edges.
+- The stars likewise: each a solid yellow disc with an orange heart inside broken rings, and the
+  painting's eleven are their painted size even near the edges.
 - Bigger strokes, as measured on the painting: some 25% wider everywhere, and the sky's 30% longer
   still. (They also flicker less as you turn.)
-- Fewer, smaller houses (52 in the village, 9 on the slope below), and none of them true: each leans
-  a little and its corners are a hand's breadth off, so walls bow and ridges sag. Every house is drawn
-  round in thick dark blue, where its wall meets its roof too. By night the walls are pale blue-grey,
-  lighter than the roofs, which are deep blue and teal with a few still orange-red.
+- Fewer, smaller houses, painted in a few broad strokes, and none of them true: each leans a little
+  and its corners are a hand's breadth off, so walls bow and ridges sag. Every house is drawn round in
+  thick lines of blue-black, umber and deep blue by turns, where its wall meets its roof too. By night
+  the roofs are deep blue and teal with a few still orange-red.
 - The cypress is one dark mass: its flames lie on a body that follows the painting's outline, so no
   sky shows between them, and they are drawn round in a deep red-brown rather than orange.
 

@@ -266,22 +266,16 @@ function cypressGeometry(seed) {
 // tall spire swaying in an S to its point, and every tongue waving as it rises and hooking at its tip.
 const CYPRESS_TONGUES = [ // foot u, tip u, tip v, half width at the foot (of the canvas's width), depth (m), phase, hook (+ right)
   [0.17, 0.152, 0.316, 0.03, 16.7, 0.8, -0.6],   // the long tongue down the left side
-  [0.237, 0.262, 0.58, 0.034, 16.5, 1.9, 0.8],   // the two on the right of the spire
-  [0.272, 0.298, 0.585, 0.042, 16.8, 2.6, 1],
-  [0.335, 0.39, 0.735, 0.065, 16.2, 0.4, 1.6],   // the big flame on the right, and the curling ones beyond it
-  [0.4, 0.437, 0.776, 0.05, 16.0, 3.0, 2],
-  [0.445, 0.468, 0.88, 0.04, 15.8, 1.2, 1.6],
+  [0.262, 0.29, 0.585, 0.05, 16.8, 2.6, 1],      // the one on the right of the spire
+  [0.335, 0.385, 0.735, 0.065, 16.2, 0.4, 1.4],   // the big flame on the right, and the one curling beyond it
+  [0.4, 0.43, 0.8, 0.055, 16.0, 3.0, 1.6],
   [0.136, 0.124, 0.78, 0.036, 16.0, 2.2, -1],    // low on the left
-  [0.205, 0.226, 0.44, 0.03, 16.0, 1.4, 1],      // and in front, inside the outline, so their edges draw lines
-  [0.168, 0.186, 0.55, 0.03, 15.6, 2.9, -1],
-  [0.3, 0.322, 0.71, 0.04, 15.6, 0.2, 1.2],
-  [0.243, 0.258, 0.69, 0.036, 15.4, 1.7, -1],
-  [0.38, 0.4, 0.86, 0.04, 15.4, 2.4, 1.4],
-  [0.2, 0.19, 0.62, 0.034, 15.2, 0.9, -1],
-  [0.27, 0.28, 0.8, 0.05, 15.9, 2.0, 1],        // filling the foot, as the painting's flames do
-  [0.33, 0.35, 0.9, 0.05, 15.3, 0.6, 1.2],
-  [0.42, 0.44, 0.97, 0.045, 15.1, 1.5, 1.5],
-  [0.15, 0.16, 0.9, 0.04, 15.2, 2.7, -1],
+  [0.205, 0.226, 0.44, 0.03, 16.0, 1.4, 1, 1],      // and in front, inside the outline, so their edges draw
+  [0.168, 0.186, 0.55, 0.03, 15.6, 2.9, -1, 1],     // lines (kept inside it: no spikes of them against the sky)
+  [0.243, 0.258, 0.69, 0.036, 15.4, 1.7, -1, 1],
+  [0.2, 0.19, 0.62, 0.034, 15.2, 0.9, -1, 1],
+  [0.27, 0.28, 0.8, 0.05, 15.9, 2.0, 1, 1],        // filling the foot, as the painting's flames do
+  [0.15, 0.16, 0.9, 0.04, 15.2, 2.7, -1, 1],
 ];
 // the spire and trunk: [v, centre u, half width], measured from the photograph
 const CYPRESS_SPIRE = [[1.06, 0.2, 0.05], [0.6, 0.199, 0.048], [0.5, 0.197, 0.045], [0.4, 0.199, 0.035], [0.33, 0.206, 0.022],
@@ -312,7 +306,7 @@ function paintedCypressGeometry(c) {
   const pos = [], nor = [], tan = [], info = [], idx = [];
   const SEG = 12, VF = 1.06;
   let base = 0;
-  tongues.forEach(([uf, ut, vt, hw, d, ph, hook], k) => {
+  tongues.forEach(([uf, ut, vt, hw, d, ph, hook, inside = 0], k) => {
     const main = k === 0, mass = k === 1, RINGS = main ? 64 : 36;
     // -> [u, v, half width] along the tongue, t from foot to tip
     const along = (t) => {
@@ -320,11 +314,13 @@ function paintedCypressGeometry(c) {
       if (main) { const [u, w] = spire(v); return [u, v, w]; }
       if (mass) { const [l, r] = body(v); return [(l + r) / 2, v, ((r - l) / 2) * 0.94 * Math.min(1, (1 - t) * 6)]; }
       const sw = Math.sin(t * 4.6 + ph) * 0.026 * Math.sin(Math.PI * Math.min(1, t * 1.1));   // a broad S, as a flame sways
-      const hk = Math.pow(Math.max(0, t - 0.5) / 0.5, 2) * 0.05 * hook;   // and curls over at its tip
-      const w = hw * Math.pow(1 - t, 0.45) * (0.85 + 0.15 * Math.sin(t * 9.0 + ph * 2.0));
+      const hk = Math.pow(Math.max(0, t - 0.5) / 0.5, 2) * 0.025 * hook;   // and curls over at its tip
+      // a flame's shape: a full belly a third of the way up, then drawn out to a fine, curling point
+      const w = hw * Math.pow(1 - t, 0.9) * (1 + 0.6 * Math.sin(Math.PI * Math.min(1, t * 1.4))) * (0.94 + 0.06 * Math.sin(t * 7.0 + ph * 2.0));
       // (kept inside the tree's measured left edge; on the right the flames make the outline)
       let u = uf + (ut - uf) * Math.pow(t, 1.3) + sw + hk;
       if (v > 0.32) u = Math.max(u, body(v)[0] + w * 0.5);
+      if (inside) u = Math.min(u, body(v)[1] - w * 0.6);
       return [u, v, w];
     };
     // below the canvas each tongue goes straight on down into the ground (wherever the slope has it)
@@ -346,7 +342,7 @@ function paintedCypressGeometry(c) {
         const nl = Math.hypot(ca, ny, sa);
         nor.push(ca / nl, ny / nl, sa / nl);
         tan.push(tx, ty, tz);
-        info.push(tr, t, main ? 1 : 0);
+        info.push(tr, t, main ? 1 : (mass ? 2 : 0));   // (2: the body, which draws no lines of its own)
       }
     }
     for (let j = 0; j < RINGS + 2; j++) for (let s = 0; s < SEG; s++) {
@@ -407,7 +403,7 @@ function buildCypresses(S, world) {
       float wl = smoothstep(0.7, 0.86, sin(ph * 3.14159));
       base = mix(base, mix(umber * 0.8, vec3(0.3, 0.19, 0.11), uNight), wl * smoothstep(0.08, 0.2, vH) * 0.9);
       float rim = 1.0 - abs(dot(n, V));
-      float edgeLine = smoothstep(0.55, 0.82, rim) * (0.8 + 0.2 * vInfo.x);   // each tongue drawn round in umber
+      float edgeLine = smoothstep(0.55, 0.82, rim) * (0.8 + 0.2 * vInfo.x) * step(vInfo.z, 1.5);   // each tongue drawn round in umber
       base = mix(base, mix(umber, vec3(0.36, 0.17, 0.08), uNight), edgeLine * 0.85);   // (by night a deep red-brown, as measured)
       vec3 col = shadeLit(base * mix(1.35, 1.15, uNight), n, mix(0.6, 1.0, smoothstep(0.0, 0.3, vH)));
       col = mix(col, base, uNight * 0.6);   // by night the painting keeps its colours, not the moon's
@@ -562,7 +558,7 @@ function buildOlives(S, world) {
       vec3 col = shadeLit(base, n, 1.0) + lampLight(vW, base) * 0.5;
       if (vPart > 0.5) col = mix(col, base, uNight * 0.6);   // the painting keeps their colours by night
       col = nightShift(col); col = applyFog(col, dist);
-      writeOut(col, id, 1.0, screenDir(vW, T), seeds);
+      writeOut(col, id, vPart > 0.5 ? 0.0 : 1.0, screenDir(vW, T), seeds);   // (the painting draws no line round its trees)
     }`);
   const group = new THREE.Group();
   for (let v = 0; v < 3; v++) {
@@ -691,12 +687,13 @@ function buildVillage(S, world) {
     void main(){
       vec3 n = normalize(vN); float dist = length(cameraPosition - vW);
       vec2 seeds = strokeSeeds(vW, dist);
+      strokeCellMoved(vW, vW, dist * 1.7);   // the houses in a few broad strokes, as Vincent painted them
       float seed = vInfo.x; float part = vInfo.w;
       float k = floor(seed * 4.0);
       vec3 wall = k < 1.0 ? vec3(0.93, 0.84, 0.6) : k < 2.0 ? vec3(0.66, 0.77, 0.88) : k < 3.0 ? vec3(0.9, 0.7, 0.4) : vec3(0.95, 0.91, 0.82);
       float k2 = floor(fract(seed * 7.13) * 4.0);
       vec3 roof = k2 < 1.0 ? vec3(0.8, 0.36, 0.2) : k2 < 2.0 ? vec3(0.88, 0.52, 0.22) : k2 < 3.0 ? vec3(0.34, 0.42, 0.64) : vec3(0.28, 0.54, 0.46);
-      vec3 base; vec3 T = vTan; float id = 6.0; float glow = 0.0;
+      vec3 base; vec3 T = vTan; float id = 6.0; float glow = 0.0; float spill = 0.0;
       if (part > 0.5 && part < 1.5 || part > 2.5){
         base = part > 2.5 ? vec3(0.22, 0.26, 0.42) : roof;
         id = 7.0;
@@ -713,31 +710,43 @@ function buildVillage(S, world) {
         vec2 cell = floor(g); vec2 f = fract(g);
         float inside = step(0.0, g.x) * step(uv.x, L - 0.9) * step(0.0, g.y) * step(uv.y, H - 0.6);
         float win = inside * step(0.27, f.x) * step(f.x, 0.6) * step(0.1, f.y) * step(f.y, 0.56);
-        // Seen from afar a lit window is smaller than a brush stroke and the paint would lose it; the
-        // painting makes them big yellow squares. So their light grows with distance, to about a stroke
-        // across, and shrinks smoothly back to the window as you come near.
-        float grow = smoothstep(150.0, 320.0, dist);
-        float winGlow = inside * step(0.27 - 0.2 * grow, f.x) * step(f.x, 0.6 + 0.2 * grow) * step(0.1, f.y) * step(f.y, 0.56 + 0.3 * grow);
         float shutter = inside * (step(0.1, f.x) * step(f.x, 0.25) + step(0.62, f.x) * step(f.x, 0.77)) * step(0.1, f.y) * step(f.y, 0.56);
-        float lit = step(0.72, hash12(cell + seed * 91.0)) * (part > 1.5 ? 0.0 : 1.0);   // a few lit windows, as in the painting
         vec3 shutCol = fract(seed * 5.3) < 0.5 ? vec3(0.22, 0.5, 0.44) : vec3(0.28, 0.44, 0.78);
         base = mix(base, shutCol, shutter * 0.85);
         base = mix(base, vec3(0.1, 0.14, 0.3), win);
-        glow = winGlow * lit * uWindowAmt;
+        // Seen from afar a lit window is smaller than a brush stroke and the paint would lose it; the
+        // painting makes them big yellow blobs, a stroke or two across, with a warm haze round them. So
+        // their light grows with distance, past its own cell of the wall, and shrinks smoothly back to the
+        // window as you come near.
+        float grow = smoothstep(90.0, 260.0, dist);
+        vec2 rw = vec2(0.36 + 1.3 * grow, 0.5 + 1.1 * grow);
+        float near1 = 9.0;
+        if (part < 1.5) for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++){
+          vec2 c = cell + vec2(float(dx), float(dy));
+          vec2 wc = vec2(0.7 + (c.x + 0.435) * 2.3, 0.9 + (c.y + 0.33) * 2.4);
+          if (c.x < 0.0 || c.y < 0.0 || wc.x > L - 0.5 || wc.y > H - 0.35) continue;   // (windows on the wall only)
+          if (hash12(c + seed * 91.0) < 0.45) continue;   // (over half of them lit, as in the painting)
+          vec2 e = abs(uv - wc) / rw; near1 = min(near1, mix(length(e), max(e.x, e.y), 0.6));   // (squarish dabs)
+        }
+        glow = smoothstep(1.0, 0.75, near1) * uWindowAmt;
+        spill = smoothstep(2.0, 1.0, near1) * uWindowAmt;
       }
       T = normalize(T + vec3(1e-5));
-      // At night, as measured on the painting: the walls pale blue-grey and teal, lighter than the roofs,
-      // which are deep blue and teal with a few still orange-red; nothing turns quite grey.
-      vec3 nWall = fract(seed * 11.7) < 0.5 ? vec3(0.7, 0.78, 0.86) : vec3(0.58, 0.74, 0.78);
+      // At night, as measured on the painting: the walls blue-grey and teal, a little lighter than the
+      // roofs, which are deep blue and teal with a few still orange-red; nothing turns quite grey, and
+      // nothing pale (the village measures no pale paint at all)
+      vec3 nWall = fract(seed * 11.7) < 0.5 ? vec3(0.5, 0.58, 0.74) : vec3(0.42, 0.57, 0.64);
       vec3 nRoof = k2 < 1.0 ? vec3(0.5, 0.24, 0.2) : (k2 < 2.5 ? vec3(0.14, 0.2, 0.36) : vec3(0.14, 0.3, 0.34));
       if (part > 2.5) nRoof = vec3(0.18, 0.24, 0.42);
-      vec3 nb = (id > 6.5 ? nRoof : nWall) * (base / max(lum(base), 0.05)) * 0.35 + (id > 6.5 ? nRoof : nWall) * 0.65;
-      base = mix(base, nb, uNight * 0.85);
+      vec3 nb = (id > 6.5 ? nRoof : nWall) * (base / max(lum(base), 0.05)) * 0.2 + (id > 6.5 ? nRoof : nWall) * 0.8;
+      base = mix(base, nb, uNight * 0.9);   // (little of the day's colour left: no lilac walls)
 
       vec3 col = shadeLit(base, n, 1.0) + lampLight(vW, base);
       if (id < 6.5) col = mix(col, base * 0.62, uNight * 0.7);   // (the painting's walls are pale whichever way they face)
       col = nightShift(col);
-      col = mix(col, vec3(1.0, 0.8, 0.28) * 1.5, glow);
+      col = mix(col, vec3(0.86, 0.66, 0.26), spill * 0.5 * (1.0 - glow));
+      col = mix(col, vec3(1.0, 0.78, 0.24) * 2.1, glow);
+      if (glow > 0.5) id = 9.0;   // each lit window a dab of its own yellow paint, not smeared by the wall's strokes
       col = applyFog(col, dist);
       writeOut(col, id, 1.0, screenDir(vW, T), seeds);
     }`);

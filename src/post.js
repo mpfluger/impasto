@@ -269,9 +269,12 @@ export class Post {
                 float val = rv < 0.24 ? 0.6 : (rv < 0.6 ? 1.0 : (rv < 0.88 ? 1.32 : 1.7));
                 if (house) val = mix(1.0, val, 0.35);
                 if (ii == 3) val = mix(1.0, val, 0.45);   // the cypress: dark greens close in value, its umber lines doing the drawing
+                // the land and the trees closer in value too: with strokes a fifth lighter or darker than the
+                // next, one that shifts as you move flashes, and the ground reads as gravel
+                if (ii == 1 || ii == 2 || ii == 4) val = mix(1.0, val, 0.35);
                 vec3 coolT = ii == 3 ? vec3(0.75, 1.0, 1.15) : vec3(0.72, 0.9, 1.35);
                 vec3 warmT = ii == 3 ? vec3(1.0, 1.15, 0.85) : (ii == 1 ? vec3(0.95, 1.15, 0.85) : vec3(0.85, 1.25, 0.85));
-                vec3 tilt = mix(vec3(1.0), rh < 0.5 ? coolT : warmT, (house ? 0.25 : (ii == 3 ? 0.45 : 0.75)) * abs(rh - 0.5) * 2.0);
+                vec3 tilt = mix(vec3(1.0), rh < 0.5 ? coolT : warmT, (house ? 0.25 : (ii == 3 ? 0.45 : 0.55)) * abs(rh - 0.5) * 2.0);
                 base *= val * tilt;
               }
               vec4 A = vec4(mixPaint(base, r1, r2, streak, bristle, j), h);
@@ -422,23 +425,34 @@ export class Post {
           // the line where its wall meets its roof
           float idE = floor(c0.a);
           bool houseE = idE > 5.5 && idE < 7.5;
-          float wpx = (1.2 + 1.4 * P.a) * uRes.y / 1080.0 * (houseE ? 1.8 : 1.0);
+          float wpx = (houseE ? 3.4 : 1.2 + 1.4 * P.a) * uRes.y / 1080.0;   // (the village's all one weight)
+          // (each way looked three times, at the line's full width and nearer in, so the line's edge is
+          // shaded over a pixel or two rather than cut: a hard edge would flicker as the view creeps)
           float edge = 0.0, skyline = 0.0;
-          for (int k = 0; k < 4; k++){
-            vec2 o = (k == 0 ? vec2(1.0, 0.0) : k == 1 ? vec2(-1.0, 0.0) : k == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0)) * px * wpx;
+          for (int k = 0; k < 12; k++){
+            int kd = k - (k / 4) * 4;
+            vec2 o = (kd == 0 ? vec2(1.0, 0.0) : kd == 1 ? vec2(-1.0, 0.0) : kd == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0)) * px * wpx * (1.0 - 0.3 * float(k / 4));
             float d1 = linD(uv + o);
-            edge = max(edge, smoothstep(0.05, 0.18, (d1 - d0) / d0));
-            if (houseE && abs(floor(texture(tColor, uv + o).a) - idE) > 0.5) edge = 1.0;
+            float e1 = smoothstep(0.05, 0.18, (d1 - d0) / d0);
+            float id1 = floor(texture(tColor, uv + o).a);
+            if (houseE && abs(id1 - idE) > 0.5 && abs(id1 - 9.0) > 0.5) e1 = 1.0;
+            edge += e1 / 3.0;
             // land meeting the sky: a broader line, a few pixels thick like a loaded brush
-            float d2 = linD(uv + o * (2.6 + 1.5 * hash12(floor(vec2(az, el) * 50.0))));   // varies along the ridge, and stays with it
-            if (d0 < 2500.0) skyline = max(skyline, max(step(2500.0, d1), step(2500.0, d2) * 0.85));
+            if (k < 4){
+              float d2 = linD(uv + o * (2.6 + 1.5 * hash12(floor(vec2(az, el) * 50.0))));   // varies along the ridge, and stays with it
+              if (d0 < 2500.0) skyline = max(skyline, max(step(2500.0, d1), step(2500.0, d2) * 0.85));
+            }
           }
+          edge = min(1.0, edge);
           // contours fade with distance, except the skyline: like Vincent's far hills, the ridge of the
           // mountains keeps a dark blue line against the sky (and you can watch it swell in a dream)
           // the village keeps its dark outlines even from afar; the cypress is drawn round in umber
           float fadeE = (idE > 5.5 && idE < 7.5) || abs(idE - 1.0) < 0.5 ? 1.0 : (1.0 - smoothstep(180.0, 650.0, d0) * 0.75);   // (and the hills')
           edge = max(edge * flag * fadeE, skyline * smoothstep(150.0, 350.0, d0) * 0.85);
-          vec3 oc = abs(idE - 3.0) < 0.5 ? vec3(0.34, 0.17, 0.07) : (houseE ? vec3(0.06, 0.09, 0.24) : uOutline);
+          // the lines are never one black: blue-black, umber and deep blue by turns along them
+          float lnz = vnoise2(vec2(az, el) * 24.0);
+          vec3 lineCol = lnz < 0.45 ? vec3(0.05, 0.07, 0.16) : (lnz < 0.7 ? vec3(0.18, 0.1, 0.06) : vec3(0.06, 0.11, 0.3));
+          vec3 oc = abs(idE - 3.0) < 0.5 ? vec3(0.34, 0.17, 0.07) : (houseE ? lineCol : mix(uOutline, lineCol, 0.75));
           col = mix(col, oc * (0.55 + 0.7 * lum(col)), edge * 0.8 * uPaintOn);
 
           col += texture(tBloom, vUv).rgb * uBloom;
