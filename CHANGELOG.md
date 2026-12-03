@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The trees' crowns are painted as in the painting: arcs one inside another over each rounded top,
+  in turn ultramarine, teal, green and pale teal, with dark between them.
+- The village fills more of the canvas's foot, with a few low roofs close below you.
+- Les Antiques, the Roman mausoleum Saint-Paul-de-Mausole is named after and the arch beside it,
+  stand just west of the asylum, behind you at the start, where the maps of the time show them.
+
 - The hills are separate hills again, as in the painting: the low ones at the left, the rounded hill
   right of the spire, the long ridge in front at the right and the big dark hill rising behind it, each
   placed by its crest on the canvas, and drawn round in dark blue where one stands in front of another.

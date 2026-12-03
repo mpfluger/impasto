@@ -360,6 +360,29 @@ export function buildWorld() {
       made++;
     }
   }
+  // and lower down, at the canvas's foot, a few low roofs close below you, seen from above as the painting
+  // has them (each a tenth or so of the canvas's width)
+  {
+    const eye = heightAt(START.x, START.z) + 1.65;
+    for (let k = 0, made = 0; k < 300 && made < 4; k++) {
+      const d = canvasDir(0.5 + R() * 0.45, 0.93 + R() * 0.1);
+      let t = 8; while (t < 90 && eye + d[1] * t > heightAt(START.x + d[0] * t, START.z + d[2] * t)) t += 1;
+      if (t < 34 || t >= 90) continue;
+      const x = START.x + d[0] * t, z = START.z + d[2] * t;
+      const w = 3.2 + R() * 1.2, dd = 3.4 + R() * 1.4, h = 1.9 + R() * 0.6, rad = Math.hypot(w, dd) * 0.5;
+      if (lakeField(x, z) < 1.25 || roadDistance(x, z) < rad + 1.5 || nearHouse(x, z, rad + 0.6)) continue;
+      houses.push({ x, z, y: heightAt(x, z), w, d: dd, h, rot: VIEW.yaw + (R() - 0.5) * 0.25, church: false, rad, seed: R() });
+      made++;
+    }
+  }
+  // Les Antiques: the Roman mausoleum Saint-Paul-de-Mausole is named after, and the arch beside it, just
+  // west of the asylum across the road to Les Baux (so behind you at the start), as the maps show them
+  {
+    const th = (300 * Math.PI) / 180, mx = START.x - Math.cos(th) * 70, mz = START.z - Math.sin(th) * 70;
+    houses.push({ x: mx, z: mz, y: heightAt(mx, mz), w: 6, d: 6, h: 18, rot: 0.3, kind: 'mausoleum', church: false, rad: 4.6, seed: 0.62 });
+    const ax = mx + 5, az = mz + 13;
+    houses.push({ x: ax, z: az, y: heightAt(ax, az), w: 12.5, d: 5.5, h: 8.5, rot: 0.3, kind: 'arch', church: false, rad: 6.8, seed: 0.62 });
+  }
   // The other villages round Saint-Rémy, in the directions they lie from Saint-Paul-de-Mausole (bearing
   // from north, degrees) and in the same order of distance, drawn in so they stand on the far land:
   // [bearing, metres from the start, houses, church]. The view looks east, so north is to its left.

@@ -520,10 +520,22 @@ function buildOlives(S, world) {
         nb = mix(nb, vec3(0.3, 0.38, 0.36), smoothstep(0.6, 0.9, seeds.y) * 0.8);
         nb = mix(nb * 0.85, nb * 1.25 + vec3(0.02, 0.06, 0.09), smoothstep(0.18, 0.5, rr));
         nb = mix(nb, vec3(0.2, 0.4, 0.5), smoothstep(0.35, 0.95, n.y) * 0.35);   // their rounded tops catch the light
+        // As in the painting, each crown is laid in arcs, one inside another over its rounded top like
+        // stacked rainbows, in turn ultramarine, teal, green and pale teal, with dark between them; the
+        // arcs are drawn round the crown as you see it, from a little below its middle.
+        vec3 Vc = normalize(cameraPosition - vCrown);
+        vec3 pr = vRest - (vCrown - vec3(0.0, 1.4 * vScl, 0.0)); pr -= Vc * dot(pr, Vc);
+        float ar = length(pr) / (0.6 * max(vScl, 0.5)), band = floor(ar), bf = ar - band;
+        float bh = hash13(vec3(floor(vCrown.xz), band));
+        vec3 arc = bh < 0.3 ? vec3(0.08, 0.15, 0.42) : (bh < 0.58 ? vec3(0.1, 0.32, 0.36) : (bh < 0.82 ? vec3(0.14, 0.34, 0.22) : vec3(0.3, 0.48, 0.5)));
+        arc *= 1.0 - 0.45 * smoothstep(0.8, 0.97, bf);
+        nb = mix(nb, arc, 0.8);
+        vec3 ringV = cross(Vc, pr);
+        T = normalize(mix(T, normalize(ringV + vec3(1e-4)), uNight));
         base = mix(base, nb, uNight);
         id = 4.0;
       }
-      if (vPart > 0.5) strokeCellAlong(vRest, vW, dist * 2.0, T, 3.5);   // strokes arcing round the crown
+      if (vPart > 0.5) strokeCellAlong(vRest, vW, dist, T, 3.5);   // strokes arcing round the crown, one course to an arc
       vec3 col = shadeLit(base, n, 1.0) + lampLight(vW, base) * 0.5;
       if (vPart > 0.5) col = mix(col, base, uNight * 0.6);   // the painting keeps their colours by night
       col = nightShift(col); col = applyFog(col, dist);
@@ -597,7 +609,21 @@ function buildVillage(S, world) {
   for (const hs of world.houses) {
     const c = Math.cos(hs.rot), s = Math.sin(hs.rot);
     const mk = (ox, oz) => (x, y, z) => new V3(hs.x + (x + ox) * c - (z + oz) * s, hs.y + y, hs.z + (x + ox) * s + (z + oz) * c);
-    if (hs.church) {
+    if (hs.kind === 'mausoleum') {
+      // a square plinth, a storey of four arches, and a round temple of columns with a conical roof
+      const xf = mk(0, 0);
+      box(xf, 6, 6, 4.5, 0.62, 2);
+      box(xf, 5, 5, 9.5, 0.62, 2, 4.5);
+      box(xf, 4.6, 4.6, 10.3, 0.62, 2, 9.5);
+      for (let k = 0; k < 8; k++) box(mk(Math.cos(k * Math.PI / 4) * 1.6, Math.sin(k * Math.PI / 4) * 1.6), 0.5, 0.5, 14.6, 0.62, 2, 10.3);
+      box(xf, 3.9, 3.9, 15.2, 0.62, 2, 14.6);
+      pyramid(xf, 3.9, 15.2, 2.8, 0.62);
+    } else if (hs.kind === 'arch') {
+      // the arch: two piers and the vault over them, its top long gone
+      box(mk(-4.4, 0), 3.7, hs.d, hs.h, 0.62, 2);
+      box(mk(4.4, 0), 3.7, hs.d, hs.h, 0.62, 2);
+      box(mk(0, 0), 5.1, hs.d, hs.h, 0.62, 2, 5.6);
+    } else if (hs.church) {
       const xf = mk(0, 0);
       box(xf, hs.w, hs.d, hs.h, 0.62, 2);
       gableRoof((x, y, z) => xf(-z, y, x), hs.d, hs.w, hs.h, 3.6, 0.62, 2);
