@@ -319,10 +319,13 @@ function paintedCypressGeometry(c) {
       const v = VF + (vt - VF) * t;
       if (main) { const [u, w] = spire(v); return [u, v, w]; }
       if (mass) { const [l, r] = body(v); return [(l + r) / 2, v, ((r - l) / 2) * 0.94 * Math.min(1, (1 - t) * 6)]; }
-      const sw = Math.sin(t * 6.0 + ph) * 0.014 * Math.sin(Math.PI * Math.min(1, t * 1.1));   // an S, as a flame wavers
-      const hk = Math.pow(Math.max(0, t - 0.55) / 0.45, 2) * 0.03 * hook;
+      const sw = Math.sin(t * 4.6 + ph) * 0.026 * Math.sin(Math.PI * Math.min(1, t * 1.1));   // a broad S, as a flame sways
+      const hk = Math.pow(Math.max(0, t - 0.5) / 0.5, 2) * 0.05 * hook;   // and curls over at its tip
       const w = hw * Math.pow(1 - t, 0.45) * (0.85 + 0.15 * Math.sin(t * 9.0 + ph * 2.0));
-      return [uf + (ut - uf) * Math.pow(t, 1.3) + sw + hk, v, w];
+      // (kept inside the tree's measured left edge; on the right the flames make the outline)
+      let u = uf + (ut - uf) * Math.pow(t, 1.3) + sw + hk;
+      if (v > 0.32) u = Math.max(u, body(v)[0] + w * 0.5);
+      return [u, v, w];
     };
     // below the canvas each tongue goes straight on down into the ground (wherever the slope has it)
     const cy = Math.cos(c.rot), sy = Math.sin(c.rot);
@@ -490,8 +493,13 @@ function oliveGeometry(seed) {
 function buildOlives(S, world) {
   const mat = makeMat(S, /* glsl */ `
     attribute float aPart;
-    varying vec3 vW; varying vec3 vN; varying float vPart; varying vec3 vRest; varying float vScl; varying vec3 vCrown;
+    varying vec3 vW; varying vec3 vN; varying float vPart; varying vec3 vRest; varying float vScl; varying vec3 vCrown; varying float vWarm;
     void main(){
+      #ifdef USE_INSTANCING_COLOR
+        vWarm = instanceColor.r;   // (1 for the yellow-green bushes the painting has at its lower left)
+      #else
+        vWarm = 0.0;
+      #endif
       vec4 w = instanceMatrix * vec4(position, 1.0);
       vRest = w.xyz; vScl = length(instanceMatrix[0].xyz); vCrown = (instanceMatrix * vec4(0.0, 3.3, 0.0, 1.0)).xyz;
       vec3 ip = instanceMatrix[3].xyz;
@@ -500,7 +508,7 @@ function buildOlives(S, world) {
       vW = w.xyz; vN = normalize(mat3(instanceMatrix) * normal); vPart = aPart;
       gl_Position = projectionMatrix * viewMatrix * w;
     }`, /* glsl */ `
-    varying vec3 vW; varying vec3 vN; varying float vPart; varying vec3 vRest; varying float vScl; varying vec3 vCrown;
+    varying vec3 vW; varying vec3 vN; varying float vPart; varying vec3 vRest; varying float vScl; varying vec3 vCrown; varying float vWarm;
     void main(){
       vec3 n = normalize(vN); float dist = length(cameraPosition - vW);
       vec2 seeds = strokeSeeds(vRest, dist);
@@ -540,6 +548,9 @@ function buildOlives(S, world) {
         float ar = length(pr) / (0.6 * max(vScl, 0.5)), band = floor(ar), bf = ar - band;
         float bh = hash13(vec3(floor(vCrown.xz), band));
         vec3 arc = bh < 0.3 ? vec3(0.08, 0.15, 0.42) : (bh < 0.58 ? vec3(0.1, 0.32, 0.36) : (bh < 0.82 ? vec3(0.14, 0.34, 0.22) : vec3(0.3, 0.48, 0.5)));
+        // the bushes at the painting's lower left are yellow-green and olive, with teal and a pale yellow
+        vec3 warmArc = bh < 0.3 ? vec3(0.44, 0.48, 0.16) : (bh < 0.58 ? vec3(0.6, 0.62, 0.24) : (bh < 0.8 ? vec3(0.14, 0.34, 0.3) : vec3(0.74, 0.72, 0.38)));
+        arc = mix(arc, warmArc, step(0.5, vWarm));
         arc *= 1.0 - 0.45 * smoothstep(0.8, 0.97, bf);
         nb = mix(nb, arc, 0.8);
         vec3 ringV = cross(Vc, pr);
@@ -563,6 +574,7 @@ function buildOlives(S, world) {
       q.setFromAxisAngle(new V3(0, 1, 0), o.rot);
       const sc = o.round ? new V3(o.s * 1.2, o.s * 0.9, o.s * 1.2) : new V3(o.s, o.s, o.s);   // the painting's trees are broad, rounded clumps
       m.compose(new V3(o.x, o.y - (o.round ? o.s * 0.6 : 0), o.z), q, sc); mesh.setMatrixAt(i, m);
+      mesh.setColorAt(i, new THREE.Color(o.warm ? 1 : 0, 0, 0));
     });
     mesh.instanceMatrix.needsUpdate = true;
     mesh.frustumCulled = false;
@@ -658,7 +670,7 @@ function buildVillage(S, world) {
     } else {
       const xf = mk(0, 0);
       box(xf, hs.w, hs.d, hs.h, hs.seed, 0);
-      gableRoof(xf, hs.w, hs.d, hs.h, hs.d * (0.3 + hs.seed * 0.12), hs.seed, 0);
+      gableRoof(xf, hs.w, hs.d, hs.h, hs.d * (hs.low ? 0.2 : 0.3 + hs.seed * 0.12), hs.seed, 0);
     }
   }
   const geo = new THREE.BufferGeometry();

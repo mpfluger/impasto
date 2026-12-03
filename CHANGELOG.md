@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The night sky's colours, measured stroke by stroke rather than on average: deeper ultramarine at
+  the top, teal low down above the hills, and the pale wave broken by blue between its strokes.
+- The painting's foot: two broad, low roofs (one orange, one blue) close below the knoll, and a row
+  of yellow-green bushes along the lower left, as Vincent has them.
+- The cypress's flames sway in broad S-curves and curl over at their tips, inside the tree's
+  measured left edge.
+
 - Space presses stack: a jump, a second, higher jump from the air, then a float where you are; the
   next press lets you sink gently back to the ground.
 - The sky beyond the canvas is no longer the painting mirrored round: the painting's own eleven stars

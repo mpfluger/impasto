@@ -376,6 +376,18 @@ export function buildWorld() {
       made++;
     }
   }
+  // and the two broad roofs that fill the painting's foot, seen from above: placed by their foot on
+  // the canvas [u, v] and their width there (some 0.12 of the canvas), low, close below
+  // the knoll, their ridges running across the view at a slant as Vincent drew them
+  {
+    const eye = heightAt(START.x, START.z) + 1.65, K = 2 * Math.tan((VIEW.vfov * Math.PI) / 360) * VIEW.aspect;
+    for (const [u, v, wu, turn] of [[0.615, 0.996, 0.085, 0.45], [0.74, 0.993, 0.075, -0.35]]) {
+      const d = canvasDir(u, v);
+      let t = 12; while (t < 90 && eye + d[1] * t > heightAt(START.x + d[0] * t, START.z + d[2] * t)) t += 0.25;
+      const x = START.x + d[0] * t, z = START.z + d[2] * t, w = wu * K * t, dd = w * 0.75, rad = Math.hypot(w, dd) * 0.5;
+      houses.push({ x, z, y: heightAt(x, z) - 0.6, w, d: dd, h: 1.1, rot: VIEW.yaw + turn, church: false, rad, seed: 0.13 + u * 0.5, low: true });
+    }
+  }
   // Les Antiques: the Roman mausoleum Saint-Paul-de-Mausole is named after, and the arch beside it, just
   // west of the asylum across the road to Les Baux (so behind you at the start), as the maps show them
   {
@@ -532,20 +544,21 @@ export function buildWorld() {
       }
       return null;
     };
-    const place = (n, u0, u1, v0, v1, s0, s1, gap) => {
+    const place = (n, u0, u1, v0, v1, s0, s1, gap, warm = false, near = 14) => {
       for (let k = 0, made = 0; k < n * 12 && made < n; k++) {
         const g = groundAt(u0 + R3() * (u1 - u0), v0 + R3() * (v1 - v0));
-        if (!g || g[2] < 14 || g[2] > 330 || heightAt(g[0], g[1]) > 12) continue;   // none on the knoll itself, nor up on the hills
+        if (!g || g[2] < near || g[2] > 330 || (near >= 14 && heightAt(g[0], g[1]) > 12)) continue;   // none on the knoll itself (but the foot row), nor up on the hills
         // sized by how big they look on the canvas: each crown a few percent of its width, near or far
         const [x, z, t] = g, s = Math.max(0.3, (s0 + R3() * (s1 - s0)) * t * 0.01);
         if (!okGround(x, z, 2.5) || nearHouse(x, z, 2.5 * s) || olives.some((o) => Math.hypot(o.x - x, o.z - z) < gap * Math.max(s, o.s))) continue;
         if (cypresses.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 2 * s)) continue;
-        olives.push({ x, z, y: heightAt(x, z) - 0.2, s, rot: R3() * Math.PI * 2, v: Math.floor(R3() * 3), round: true }); made++;
+        olives.push({ x, z, y: heightAt(x, z) - 0.2, s, rot: R3() * Math.PI * 2, v: Math.floor(R3() * 3), round: true, warm }); made++;
       }
     };
     place(120, 0.42, 1.25, 0.69, 0.8, 1.3, 1.9, 1.5);    // the band below the hills, between them and the village
     place(40, 0.35, 1.15, 0.75, 1.0, 0.7, 1.1, 2.2);     // among the houses
-    place(14, -0.2, 0.15, 0.86, 1.0, 0.7, 1.0, 2.0);     // bushes at the lower left
+    place(14, -0.2, 0.15, 0.86, 1.0, 0.7, 1.0, 2.0, true);   // bushes at the lower left, yellow-green as painted
+    place(8, -0.02, 0.15, 0.95, 1.02, 0.5, 0.7, 1.6, true, 7);   // and a row of them right along the canvas's foot
     // Beyond the painting's frame the land goes on as Vincent painted it: rows of the same round,
     // blue-green trees along the fields, all round the valley.
     for (let k = 0, rows = 0; k < 1500 && rows < 80; k++) {

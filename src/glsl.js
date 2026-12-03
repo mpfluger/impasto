@@ -322,9 +322,10 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   vec3 wv = waveAt(d);
   if (wv.x > 0.0){
     float wb = wv.x * (0.75 + 0.25 * smoothstep(0.3, 0.7, s)) * horizonFade * (1.0 - uCloudAmt);
-    // mostly pale teal-white, with only streaks of cream
+    // pale teal-white and cream, broken by the blue between its strokes (as measured: about half the
+    // wave in the painting is pale, the rest light and middle blue)
     vec3 wc = mix(uSwirlA, uSwirlB, smoothstep(0.55, 0.9, n2 * 0.5 + 0.5 + (s - 0.5) * 0.6) * 0.7);
-    col = mix(col, wc * 1.1, min(1.0, wb * 1.1));
+    col = mix(col, wc * 1.1, min(1.0, wb * 0.95) * smoothstep(0.18, 0.52, s + 0.25 * n1));
     tang += normalize(canvasTangent(d, wv.yz)) * wv.x * 5.0;
   }
 

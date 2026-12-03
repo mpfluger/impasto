@@ -9,7 +9,7 @@ const MOODS = {
   // measured from the painting itself (MoMA's photograph): a mid-toned, grey-teal blue night with
   // cream and yellow-green lights, far from a deep ultramarine
   night: {
-    skyTop: '#6494b6', skyMid: '#6e9cb8', skyHor: '#7aa4ba', swirlA: '#9cbec4', swirlB: '#e0deb0',
+    skyTop: '#5e8cc0', skyMid: '#6e9cb8', skyHor: '#7aa9b0', swirlA: '#9cbec4', swirlB: '#e0deb0',
     sunCol: '#ffe070', starCore: '#fff6c0', starHalo: '#e6dc8c', cloudCol: '#c8d8f0', cloudShade: '#5a78b0',
     lightCol: '#b4c2bc', ambSky: '#7890a0', ambGround: '#4a5a64', shadowTint: '#2a3c52', fog: '#6a8cb0',
     outline: '#18242c', waterDeep: '#1c3a50', lampCol: '#ffc04a', canvas: '#e9e1cc',
