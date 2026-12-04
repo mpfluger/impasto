@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- The paint is moulded as a loaded brush moulds it: each stroke has low ridges along its edges where the
+  bristles pushed the paint aside, a flattened, furrowed middle, more paint where the brush landed, and a
+  small lip where it lifted off. Before, each stroke was a rounded tube, highest in its middle. The relief
+  is also lower overall, so the strokes no longer stand out like piped icing.
+- The stars' halos reach further out, their outer rings pale sky blue and white, as painted; the moon's
+  halo is a clearer lemon and yellow-green rather than olive.
+- The night sky's deep strokes are ultramarine, as measured, rather than grey-teal; the olive trees'
+  pale arcs and the moonlit land are grey-green rather than cyan.
+- The church's nave is shorter, about as long on the canvas as it is in the painting.
 - Each star is painted its own way, as the painting's eleven are: a large or a small yellow, orange,
   lemon or white disc, inside rings of blue and white, yellow-green, cream, teal or warm yellow. The
   halo's outer rings are laid by the sky's own strokes, bent round the star and mixed with the sky's

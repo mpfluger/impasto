@@ -231,11 +231,14 @@ uniform vec4 uStars[NS];
 // how each of the painting's eleven stars is painted, as read from MoMA's photograph (in the order of
 // palette.js's table): the yellow disc's radius (of the halo's), its colour, the halo's colours, and the
 // orange heart's radius; the stars beyond the canvas take one of these at random
+// (radii of the halo, which reaches 1.3 times the bright part palette.js measured: the discs measured at
+// about 0.36 of it)
 const vec4 STAR_LOOK[11] = vec4[11](
-  vec4(0.42, 0.0, 1.0, 0.1), vec4(0.3, 1.0, 3.0, 0.14), vec4(0.3, 0.0, 0.0, 0.08), vec4(0.34, 1.0, 4.0, 0.16),
-  vec4(0.24, 2.0, 1.0, 0.07), vec4(0.45, 1.0, 2.0, 0.1), vec4(0.2, 3.0, 1.0, 0.07), vec4(0.24, 3.0, 2.0, 0.0),
-  vec4(0.3, 2.0, 3.0, 0.08), vec4(0.34, 0.0, 2.0, 0.1), vec4(0.38, 0.0, 1.0, 0.12));
-vec3 starCore(float k){ return k < 0.5 ? vec3(0.96, 0.83, 0.3) : (k < 1.5 ? vec3(0.95, 0.64, 0.18) : (k < 2.5 ? vec3(0.95, 0.92, 0.5) : vec3(0.97, 0.95, 0.8))); }
+  vec4(0.365, 0.0, 1.0, 0.087), vec4(0.261, 1.0, 3.0, 0.122), vec4(0.261, 0.0, 0.0, 0.070), vec4(0.296, 1.0, 4.0, 0.139),
+  vec4(0.209, 2.0, 1.0, 0.061), vec4(0.391, 1.0, 2.0, 0.087), vec4(0.174, 3.0, 1.0, 0.061), vec4(0.209, 3.0, 2.0, 0.000),
+  vec4(0.261, 2.0, 3.0, 0.070), vec4(0.296, 0.0, 2.0, 0.087), vec4(0.330, 0.0, 1.0, 0.104));
+// (measured again: the discs a deep ochre-yellow by night, not near white)
+vec3 starCore(float k){ return (k < 0.5 ? vec3(0.96, 0.83, 0.3) : (k < 1.5 ? vec3(0.95, 0.64, 0.18) : (k < 2.5 ? vec3(0.95, 0.92, 0.5) : vec3(0.97, 0.95, 0.8)))) * (1.0 - 0.18 * uNight); }
 // the halo's two paints, the cool one between its rings and the pale one in them: blue and white, yellow-
 // green, cream, teal, and a warm yellow
 void starHalo(float k, out vec3 a, out vec3 b){
@@ -418,6 +421,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   col = mix(col, uSwirlA, sA * 0.78 * strandAmt);
   col = mix(col, uSwirlB, sB * 0.75 * strandAmt);
   col = mix(col, col * 0.75, sD * (0.4 - 0.15 * uNight) * (1.0 - 0.7 * big));
+  col = mix(col, vec3(0.16, 0.23, 0.43), sD * 0.45 * uNight * (1.0 - 0.7 * big));   // (by night its darks are ultramarine, as measured, not grey-teal)
   // The two spirals of the painting are painted in their own bands: pale arms of light greyed blue
   // winding in round the eye, with deep cobalt between them (measured on MoMA's photograph: a sixth of
   // the great spiral deep blue, half middle blues, a third pale), not the sky's scattered strands.
@@ -481,12 +485,15 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
         // (in the painting the halo's outer courses are the sky's own strokes, bent round the star and taking
         // its light: so only the disc and the bright rings next to it are a patch of paint of their own, and the
         // rest is laid by the sky's strokes, in the sky's colours mixed with the halo's)
-        float halo = smoothstep(1.2, 0.55, x) * tw;
+        // (measured again: the halo's pale rings carry on out to near its edge, a third of it pale)
+        float halo = smoothstep(1.2, 0.75, x) * tw;
         if (x < L.x + 0.22 && uStarAmt > 0.5) gSkyId = 13.0;      // its own patch of paint, so no sky stroke crosses it
         float rings = smoothstep(0.25, 0.75, 0.5 + 0.5 * cos(x * (11.0 + mod(float(j), 4.0)) + float(j)));
         vec3 hc = mix(ha, hb, rings * (1.0 - 0.5 * smoothstep(0.6, 1.0, x)));
         hc = mix(hc, hb, smoothstep(L.x + 0.2, L.x + 0.05, x) * 0.6);   // brightest close round the disc
-        hc = mix(hc, col, smoothstep(L.x + 0.15, 1.1, x) * 0.5);          // cooling into the sky's own colours
+        hc = mix(hc, vec3(0.68, 0.8, 0.9), smoothstep(0.5, 0.8, x) * rings * 0.75);   // its outer rings pale sky blue and white, as measured
+        hc = mix(hc, col, smoothstep(L.x + 0.3, 1.15, x) * 0.4);          // cooling into the sky's own colours
+        hc *= 1.0 - 0.12 * uNight;                                        // (greyed a little by night, as painted)
         col = mix(col, hc, halo * uStarAmt);
         col = mix(col, starCore(L.y), smoothstep(L.x + 0.02, L.x - 0.02, x) * uStarAmt);
         col = mix(col, vec3(0.92, 0.5, 0.12), smoothstep(L.w, L.w - 0.04, x) * uStarAmt);
@@ -519,13 +526,15 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
       float rings = 0.5 + 0.5 * cos(x * 14.0);
       // (measured from MoMA's photograph: pale lemon next to the moon, a yellow-green beyond, cooling to a
       // sea green only at its rim, some two and a half times its radius)
-      vec3 hc = mix(vec3(0.86, 0.9, 0.54), vec3(0.68, 0.78, 0.46), smoothstep(0.42, 0.66, x));
-      hc = mix(hc, vec3(0.44, 0.62, 0.56), smoothstep(0.64, 0.92, x));
+      // (and measured again by night: lemon, not green, and less bright: #b8bc79 and #9ba464, cooling to #668b7c)
+      vec3 hc = mix(mix(vec3(0.86, 0.9, 0.54), vec3(0.83, 0.85, 0.53), uNight), mix(vec3(0.68, 0.78, 0.46), vec3(0.62, 0.73, 0.5), uNight), smoothstep(0.42, 0.66, x));
+      hc = mix(hc, vec3(0.42, 0.58, 0.52), smoothstep(0.64, 0.92, x));
       hc = mix(hc, hc * 0.86, rings * 0.6);
       col = mix(col, hc, halo * 0.9 * uMoonAmt);
-      col = mix(col, vec3(0.89, 0.87, 0.58), disk * uMoonAmt);           // the dark side, filled with pale cream
-      col = mix(col, mix(vec3(0.84, 0.56, 0.1), vec3(0.9, 0.68, 0.16), smoothstep(mr * 0.9, mr * 0.7, a)), cres * uMoonAmt);
-      col = mix(col, vec3(0.7, 0.38, 0.08), max(rim * 0.8, rimIn * 0.55) * uMoonAmt);
+      col = mix(col, vec3(0.84, 0.82, 0.56), disk * uMoonAmt);           // the dark side, filled with pale cream
+      // (its crescent an ochre-yellow, as measured, #af932a: not orange)
+      col = mix(col, mix(vec3(0.78, 0.58, 0.12), vec3(0.86, 0.7, 0.2), smoothstep(mr * 0.9, mr * 0.7, a)), cres * uMoonAmt);
+      col = mix(col, vec3(0.64, 0.42, 0.1), max(rim * 0.8, rimIn * 0.55) * uMoonAmt);
       // the halo's strokes run round the moon; inside it they run round the dark side, along the crescent
       // as Vincent laid it, so the smear that follows them keeps the crescent's inner edge sharp
       vec3 c2w = normalize(uMoonDir + (side * 0.26 + upm * 0.22) * mr * 0.8);

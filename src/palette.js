@@ -103,10 +103,13 @@ export function createUniforms(world) {
   const W = 2 * Math.tan((VIEW.vfov * Math.PI) / 360) * VIEW.aspect; // the canvas width, in radians near its middle
   // (the painting's own are sized on the flat canvas, flagged by a negative radius, so they stay round and
   // as large as painted even in the corners of the view, where a lens stretches what is round in the sky)
-  const stars = fixed.map(([u, v, r]) => [new V3(...canvasDir(u, v)), -r * W]);
+  // (the halos' pale rings reach some 1.3 times as far as these radii, which measured the bright part: the
+  // discs keep their size, see STAR_LOOK)
+  const HALO = 1.3;
+  const stars = fixed.map(([u, v, r]) => [new V3(...canvasDir(u, v)), -r * W * HALO]);
   while (stars.length < NS) {
     const r = fixed[Math.floor(rng() * 10)][2] * W * (0.85 + rng() * 0.3);   // (the great star by the cypress stays the only one)
-    stars.push([scatter(stars.map((p) => p[0]), 0.2, 0.06), r * 1.2]);
+    stars.push([scatter(stars.map((p) => p[0]), 0.2, 0.06), r * 1.2 * HALO]);
   }
   for (const [d, r] of stars) S.uStars.value.push(new THREE.Vector4(d.x, d.y, d.z, r));
   for (let i = 0; i < NLAMPS; i++) {

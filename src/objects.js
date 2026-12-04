@@ -153,7 +153,7 @@ function buildTerrain(S, world) {
       // (measured from the painting: slate blues and grey-greens)
       vec3 nightLand = mix(vec3(0.16, 0.3, 0.38), vec3(0.28, 0.36, 0.32), smoothstep(0.35, 0.9, sx));   // slate teal to grey-green
       nightLand = mix(nightLand, vec3(0.12, 0.16, 0.3), smoothstep(0.5, 0.12, sy) * 0.85);              // deep blue
-      nightLand = mix(nightLand, vec3(0.44, 0.56, 0.6), smoothstep(0.82, 0.97, sy) * 0.8);              // moonlit
+      nightLand = mix(nightLand, vec3(0.44, 0.54, 0.5), smoothstep(0.82, 0.97, sy) * 0.8);              // moonlit
       base = mix(base, mix(nightLand, base * 0.6, 0.15), uNight);
       // the Alpilles
       float rC = length(vW.xz), rS = length(vW.xz - START_XZ);
@@ -610,7 +610,7 @@ function buildOlives(S, world) {
         vec3 pr = vRest - (vCrown - vec3(0.0, 1.4 * vScl, 0.0)); pr -= Vc * dot(pr, Vc);
         float ar = length(pr) / bw, band = floor(ar), bf = ar - band;
         float bh = hash13(vec3(floor(vCrown.xz), band));
-        vec3 arc = bh < 0.3 ? vec3(0.08, 0.15, 0.42) : (bh < 0.58 ? vec3(0.1, 0.32, 0.36) : (bh < 0.82 ? vec3(0.14, 0.34, 0.22) : vec3(0.3, 0.48, 0.5)));
+        vec3 arc = bh < 0.3 ? vec3(0.08, 0.15, 0.42) : (bh < 0.58 ? vec3(0.11, 0.31, 0.32) : (bh < 0.82 ? vec3(0.15, 0.34, 0.22) : vec3(0.33, 0.47, 0.41)));   // (its pale arcs grey-green, as measured, not cyan)
         // the bushes at the painting's lower left: olive and yellow-green arcs between deep blue ones, and some teal
         vec3 warmArc = bh < 0.24 ? vec3(0.08, 0.16, 0.44) : (bh < 0.55 ? vec3(0.56, 0.54, 0.1) : (bh < 0.88 ? vec3(0.72, 0.7, 0.18) : vec3(0.14, 0.34, 0.3)));   // (strong, as the strokes cool them)
         arc = mix(arc, warmArc, step(0.5, vWarm));

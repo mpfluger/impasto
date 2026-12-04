@@ -239,12 +239,17 @@ export class Post {
               float cov = 1.0 - smoothstep(-0.8, 0.8, sd);
               cov *= 1.0 - smoothstep(-0.06, 0.0, lift - clamp(age / 1.0, 0.0, 1.0));  // the brush still travelling, unhurried
               if (cov <= 0.002) continue;
-              // relief: rounded crown, a lip where the brush pushed paint aside, broken bristle furrows,
-              // and a ridge of paint where the brush lifted
+              // relief, as a loaded brush moulds the paint: dragged across the canvas, the bristles plough the
+              // middle of the stroke flat and furrowed and squeeze the paint out to its sides, so each stroke is
+              // two low ridges along its edges with a trough between them (not a rounded tube, highest in the
+              // middle); thickest where the loaded brush landed, thinning as it ran, with a small lip where it
+              // lifted off. (The ridges fade on narrow strokes, where they would be finer than a pixel or two.)
               float inner = clamp(-sd / rad, 0.0, 1.0);
-              float crown = sqrt(inner);
-              float lip = smoothstep(0.0, 0.18, inner) * (1.0 - smoothstep(0.18, 0.55, inner));
-              float pile = 1.0 + 0.6 * smoothstep(0.62, 0.92, lift);
+              float rimA = smoothstep(2.5, 5.0, rad);
+              float rim = smoothstep(0.0, 0.2, inner) * (1.0 - smoothstep(0.2, 0.62, inner)) * rimA;
+              float bed = smoothstep(0.0, 0.1, inner);
+              float pile = (1.0 + 0.35 * smoothstep(0.3, 0.0, lift)) * (1.0 - 0.2 * smoothstep(0.4, 0.85, lift))
+                         + 0.12 * smoothstep(0.8, 0.93, lift) * (1.0 - smoothstep(0.93, 1.0, lift));
               float nb = 5.0 + 4.0 * r3;
               float bx = x / W * nb + r1 * 7.0;
               // Bristle detail is kept within what the pixels can show. Each hair's step to the next is
@@ -267,7 +272,8 @@ export class Post {
               cov *= 1.0 - dry;
               if (cov <= 0.002) continue;
               float load = 0.6 + 0.4 * r3;
-              float h = (0.42 + 0.5 * crown + 0.1 * lip) * pile * load * (0.66 + 0.34 * bristle); // a clear step at every edge
+              float furrow = mix(0.12, 0.34, smoothstep(0.25, 0.7, inner));   // (the bristles' furrows deepest in the middle)
+              float h = (0.42 + 0.14 * bed + 0.24 * rim) * pile * load * (1.0 - furrow + furrow * bristle); // a clear step at every edge
               if (ii == 1) h = 0.3 + (h - 0.3) * 0.8;          // the land's paint lies a little flatter
               // the stroke carries the colour found at its centre, with a little of what lies beneath
               vec3 base = mix(lc.rgb, c0.rgb, ii == 0 ? 0.0 : 0.08);  // a stroke is its own colour, with only a trace of what lies beneath
@@ -304,7 +310,7 @@ export class Post {
               if (darkDash) A.rgb = mix(vec3(0.12, 0.2, 0.46), vec3(0.1, 0.19, 0.33), uNight) * (0.85 + 0.3 * bristle);
               // the night sky's deep strokes are Prussian and cobalt blues, not grey (as measured: its darks a
               // fifth richer in green and blue than ours were)
-              if (ii == 0) A.rgb = mix(A.rgb, A.rgb * vec3(1.05, 1.17, 1.13), uNight * (1.0 - smoothstep(0.2, 0.42, lum(A.rgb))));
+              if (ii == 0) A.rgb = mix(A.rgb, A.rgb * vec3(0.92, 1.04, 1.32), uNight * (1.0 - smoothstep(0.2, 0.42, lum(A.rgb))));
               if (ord > p1){ p2 = p1; A2 = A1; k2 = k1; p1 = ord; A1 = A; k1 = cov; }
               else if (ord > p2){ p2 = ord; A2 = A; k2 = cov; }
             }
@@ -353,7 +359,7 @@ export class Post {
         tBloom: { value: this.rtB1.texture }, tGlow: { value: this.rtGlow.texture },
         uRes: { value: new THREE.Vector2() }, uScreen: { value: new THREE.Vector2() },
         uNear: { value: 0.1 }, uFar: { value: 3000 }, uTime: S.uTime, uDream: S.uDream,
-        uReveal: { value: 0 }, uPaintOn: { value: 1 }, uBloom: { value: 0.8 }, uRelief: { value: 3.0 },
+        uReveal: { value: 0 }, uPaintOn: { value: 1 }, uBloom: { value: 0.8 }, uRelief: { value: 2.0 },
         uSat: { value: 1.1 }, uContrast: { value: 1.05 }, uVignette: { value: 0.3 },
         uOutline: { value: new THREE.Color() }, uCanvas: { value: new THREE.Color() }, uLightView: { value: new THREE.Vector3(-0.6, 0.7, 0.3) },
         uCamRot: { value: new THREE.Matrix3() }, uTanFov: { value: new THREE.Vector3(1, 1, 0) },

@@ -331,8 +331,8 @@ export function buildWorld() {
   // church
   {
     // (side on, as painted: its nave running across the view, the tower and needle at its right end)
-    const x = -49, z = -170.4;
-    houses.push({ x, z, y: heightAt(x, z), w: 6, d: 13, h: 7, rot: -1.76, church: true, rad: 8, seed: 0.5 });
+    const x = -46.5, z = -170.9;   // (its nave some 0.06 of the canvas long, as painted: the tower kept where it was)
+    houses.push({ x, z, y: heightAt(x, z), w: 6, d: 8, h: 7, rot: -1.76, church: true, rad: 8, seed: 0.5 });
   }
   let tries = 0;
   // small houses packed close, as the painting has them: a huddle of roofs round the church
