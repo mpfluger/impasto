@@ -551,7 +551,8 @@ export function buildWorld() {
         if (!okGround(x, z, 2.5) || nearHouse(x, z, 2.5 * s) || olives.some((o) => Math.hypot(o.x - x, o.z - z) < gap * Math.max(s, o.s))) continue;
         if (cypresses.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 2 * s)) continue;
         if (clear && hides(x, z, s)) continue;
-        olives.push({ x, z, y: heightAt(x, z) - 0.2, s, rot: R3() * Math.PI * 2, v: Math.floor(R3() * 3), round: true, warm }); made++;
+        // (each tree's strokes a set width on the canvas, as seen from the start: some 0.65% of its height, as measured)
+        olives.push({ x, z, y: heightAt(x, z) - 0.2, s, rot: R3() * Math.PI * 2, v: Math.floor(R3() * 3), round: true, warm, bw: (warm ? 0.009 : 0.0068) * t }); made++;
       }
     };
     // The painting has open field left of the cypress, its only trees the yellow-green bushes at its
@@ -559,8 +560,10 @@ export function buildWorld() {
     for (let i = olives.length - 1; i >= 0; i--) {
       const o = olives[i], [u, v, dep] = canvasOf(o.x, o.y + 3 * o.s, o.z, eyeY);
       if (dep > 0 && dep < 200 && u > -0.1 && u < 0.17 && v > 0.72) olives.splice(i, 1);
+      // and none of the grove's gnarled olives stands in the painting's view at all: its trees are the round ones
+      else if (dep > 0 && dep < 200 && u > -0.1 && u < 1.1 && v > 0.55 && !o.round) olives.splice(i, 1);
     }
-    place(120, 0.42, 1.25, 0.69, 0.8, 1.3, 1.9, 1.5);    // the band below the hills, between them and the village
+    place(120, 0.42, 1.25, 0.69, 0.8, 1.5, 2.1, 1.5);    // the band below the hills, between them and the village
     place(40, 0.35, 1.15, 0.75, 1.0, 0.7, 1.1, 2.2);     // among the houses
     place(70, 0.45, 1.02, 0.8, 0.97, 1.0, 1.6, 1.2, false, 14, true);   // and packed in between them, never hiding one, as in the painting's village
     place(14, -0.2, 0.15, 0.86, 1.0, 0.7, 1.0, 2.0, true);   // bushes at the lower left, yellow-green as painted

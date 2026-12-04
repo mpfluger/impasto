@@ -6,27 +6,41 @@
   lemon or white disc, inside rings of blue and white, yellow-green, cream, teal or warm yellow. The
   halo's outer rings are laid by the sky's own strokes, bent round the star and mixed with the sky's
   colours, so each halo dissolves into the sky instead of ending at an edge.
-- The great swirl painted lighter and greyer than the sky round it, in light and greyed blues with
-  pale grey courses, as measured on the painting.
+- The sky's swirl redrawn after the painting: the great spiral and the smaller one curling below it
+  to the right each wind in pale arms of light greyed blue with deep cobalt between them, set where
+  the painting has them. The wave runs under the small spiral instead of through it, and a second,
+  fainter pale band arcs down the upper left into the great spiral. The night sky's ground is the
+  painting's measured blues, its deep strokes Prussian and cobalt rather than grey.
+- The sky's strokes always run along their rows: each part of the sky follows the one feature that
+  turns it there (a spiral, the wave, the moon, a star or the open sky). Between the swirl and the
+  moon, where the strokes had run one way and their rows another, the paint broke up into dabs like
+  gravel.
 - One great swirl: the loose spiral high at the left is gone, and the spirals of the sky beyond the
   canvas are kept well clear of it, so only the painting's great spiral and the smaller one curling
   into it turn in the view.
-- A glow over the hills all round, in a warm grey-green with sage and cream strokes (not cyan), and
+- A glow over the hills all round: the sky's blue lightened, with pale grey-cream and sage strokes (not cyan), and
   the wave and its tail above the hills at the right pale, in sage, cream and yellow-green, as
   measured on the painting.
 - The moon bent further, its horns wrapping round to a narrow opening up and to the right as painted,
   inside a wider halo of pale lemon and yellow-green, cooling to green only at its rim.
-- The village: walls blue-grey instead of pale lilac; 32 houses instead of 40; more lit windows,
-  each a big squarish dab of yellow with a warm haze round it; outlines that waver a little, as if
-  drawn by hand; and roofs laid in a few long, clearly different strokes down their slope.
+- The village: walls a greyed blue-teal instead of pale lilac, laid in a few broad strokes, with only
+  the lit windows showing by night (no shutters or dark windows); 32 houses instead of 40; more lit
+  windows, each a big squarish dab of yellow with a warm haze round it; outlines painted in deep
+  blues some five pixels wide, swelling and thinning and wavering a little, as if drawn by hand,
+  instead of a thin near-black line; and roofs laid in a few long, clearly different strokes down
+  their slope.
 - The round trees and bushes are each painted in a handful of long strokes curving round the crown,
-  one ring inside another in their own colours, instead of a heap of small dabs.
+  one ring inside another in their own colours, instead of a heap of small dabs. Their strokes are
+  as wide on the canvas as the land's, some 0.65% of its height, however big the tree. The trees
+  below the hills are taller, reaching up to the hills' foot as painted, and no gnarled olive of the
+  grove stands in the painting's view.
 - The cypress: fewer flames at the right, none of them spikes against the sky. Each is round like a
   candle's flame, full to half way up, with its tip leaning in toward the spire, and the sky shows
-  between them where they part. It has no outline. It is painted in long strokes, some 1% of the
+  between them where they part. It has no outline. It is painted in long strokes, some 0.8% of the
   canvas high across and six to ten times as long, sweeping up the flames. Each stroke is its own
   paint, taken from those measured on the painting: deep green, dull and near-black greens, now and
-  then olive or teal, and umber, which gathers along the flames' edges.
+  then olive or teal, and umber. The umber is drawn along the flames' edges in thinner, longer
+  strokes, so it runs in lines rather than gathering in patches.
 - The village's ground is no longer open: dark round trees are packed in between the houses, as in
   the painting, though none stands where it would hide a house from the start.
 - No outline round the trees' crowns, as in the painting.

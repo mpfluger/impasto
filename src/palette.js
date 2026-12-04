@@ -9,7 +9,7 @@ const MOODS = {
   // measured from the painting itself (MoMA's photograph): a mid-toned, grey-teal blue night with
   // cream and yellow-green lights, far from a deep ultramarine
   night: {
-    skyTop: '#5e8cc0', skyMid: '#6d9eb4', skyHor: '#7aa7b5', swirlA: '#98b0ac', swirlB: '#e0deb0',
+    skyTop: '#6b90b8', skyMid: '#6290aa', skyHor: '#6593a8', swirlA: '#98b0ac', swirlB: '#e0deb0',
     sunCol: '#ffe070', starCore: '#fff6c0', starHalo: '#e6dc8c', cloudCol: '#c8d8f0', cloudShade: '#5a78b0',
     lightCol: '#b4c2bc', ambSky: '#7890a0', ambGround: '#4a5a64', shadowTint: '#2a3c52', fog: '#6a8cb0',
     outline: '#18242c', waterDeep: '#1c3a50', lampCol: '#ffc04a', canvas: '#e9e1cc',
@@ -84,7 +84,7 @@ export function createUniforms(world) {
   // middle and the smaller one curling into it lower right, the two together making the wave (and no
   // other: the painting has one great swirl). Elsewhere, spirals of the same sizes turning either way,
   // kept well clear of the canvas.
-  const CANVAS_VORT = [[0.48, 0.32, 0.24, 2.4, 2, 1.0], [0.7, 0.47, 0.15, -2.2, 1, -1.3]];
+  const CANVAS_VORT = [[0.495, 0.355, 0.24, 2.4, 2, 1.0], [0.68, 0.475, 0.15, -2.2, 1, -1.3]];
   const VORT = CANVAS_VORT.map(([u, v, r, sp, arms, spd]) => [new V3(...canvasDir(u, v)), r, sp, arms, spd]);
   while (VORT.length < NV) {
     const [, , r, sp, arms, spd] = CANVAS_VORT[VORT.length % CANVAS_VORT.length], f = rng() < 0.5 ? -1 : 1;

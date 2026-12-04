@@ -400,13 +400,13 @@ function buildCypresses(S, world) {
       float dist = length(cameraPosition - vW);
       vec2 seeds = strokeSeeds(vRest, dist);
       if (vFlame.z > 0.0){
-        // the painting's own cypress: strokes some 1.1% of the canvas's height across and eight times as
+        // the painting's own cypress: strokes some 0.8% of the canvas's height across and eight times as
         // long, in columns up the canvas, staggered (larger, by octaves, as you come close, like every
         // other stroke; each is drawn along its flame by the stroke pass)
         float lod = log2(max(dist / vFlame.z, 1e-3)), l0 = floor(lod);
         // (between sizes whole strokes of the larger take over one by one: decided per larger stroke, so
         // none is left in fragments)
-        float sc = 0.011 * exp2(l0 + 1.0), su, Lk, i, hi, jj, hj;
+        float sc = 0.008 * exp2(l0 + 1.0), su, Lk, i, hi, jj, hj;
         for (int o = 0; o < 2; o++){
           su = sc / ${(VIEW.aspect).toFixed(4)}; Lk = 6.5 * sc;
           i = floor(vFlame.x / su); hi = hash12(vec2(i, sc * 917.0));
@@ -432,9 +432,9 @@ function buildCypresses(S, world) {
       // (by night its strokes take their paints one by one in the stroke pass, so beneath them it is one deep green)
       base = mix(base, hi, smoothstep(0.62, 0.95, seeds.x) * smoothstep(-0.2, 0.6, dot(n, uLightDir)) * 0.8 * (1.0 - uNight));
       base = mix(base, blueGreen, smoothstep(0.3 + 0.16 * uNight, 0.05, seeds.y) * (0.45 + 0.35 * uNight) * (1.0 - uNight));
-      base = mix(base, mix(umber * 0.8, vec3(0.3, 0.21, 0.13), uNight), smoothstep(0.7, 0.76, seeds.y) * (0.5 + 0.5 * uNight));
+      base = mix(base, umber * 0.8, smoothstep(0.7, 0.76, seeds.y) * 0.5 * (1.0 - uNight));   // (by night none in patches: the umber is drawn along the flames' edges)
       float rim = 1.0 - abs(dot(n, V));
-      float edgeLine = smoothstep(0.55, 0.82, rim) * (0.8 + 0.2 * vInfo.x) * step(vInfo.z, 1.5);   // each tongue drawn round in umber
+      float edgeLine = smoothstep(0.52, 0.8, rim) * (0.8 + 0.2 * vInfo.x) * step(vInfo.z, 1.5);   // each tongue drawn round in umber
       base = mix(base, mix(umber, vec3(0.36, 0.17, 0.08), uNight), edgeLine * 0.85);   // (by night a deep red-brown, as measured)
       vec3 col = shadeLit(base * mix(1.35, 1.15, uNight), n, mix(0.6, 1.0, smoothstep(0.0, 0.3, vH)));
       col = mix(col, base, uNight * 0.6);   // by night the painting keeps its colours, not the moon's
@@ -520,12 +520,13 @@ function oliveGeometry(seed) {
 function buildOlives(S, world) {
   const mat = makeMat(S, /* glsl */ `
     attribute float aPart;
-    varying vec3 vW; varying vec3 vN; varying float vPart; varying vec3 vRest; varying float vScl; varying vec3 vCrown; varying float vWarm;
+    varying vec3 vW; varying vec3 vN; varying float vPart; varying vec3 vRest; varying float vScl; varying vec3 vCrown; varying float vWarm; varying float vBw;
     void main(){
       #ifdef USE_INSTANCING_COLOR
         vWarm = instanceColor.r;   // (1 for the yellow-green bushes the painting has at its lower left)
+        vBw = instanceColor.g;     // (the width of its strokes, if it has its own)
       #else
-        vWarm = 0.0;
+        vWarm = 0.0; vBw = 0.0;
       #endif
       vec4 w = instanceMatrix * vec4(position, 1.0);
       vRest = w.xyz; vScl = length(instanceMatrix[0].xyz); vCrown = (instanceMatrix * vec4(0.0, 3.3, 0.0, 1.0)).xyz;
@@ -535,9 +536,12 @@ function buildOlives(S, world) {
       vW = w.xyz; vN = normalize(mat3(instanceMatrix) * normal); vPart = aPart;
       gl_Position = projectionMatrix * viewMatrix * w;
     }`, /* glsl */ `
-    varying vec3 vW; varying vec3 vN; varying float vPart; varying vec3 vRest; varying float vScl; varying vec3 vCrown; varying float vWarm;
+    varying vec3 vW; varying vec3 vN; varying float vPart; varying vec3 vRest; varying float vScl; varying vec3 vCrown; varying float vWarm; varying float vBw;
     void main(){
-      vec3 n = normalize(vN); float dist = length(cameraPosition - vW);
+      vec3 n = normalize(vN);
+      // the width of the crown's arcs and strokes: the tree's own (set by how far it stands from the start, so
+      // each stroke is about as wide on the canvas as the land's), or by its size
+      float bw = vBw > 0.0 ? vBw : 0.6 * max(vScl, 0.5); float dist = length(cameraPosition - vW);
       vec2 seeds = strokeSeeds(vRest, dist);
       strokeCellMoved(vRest, vW, dist * (vPart > 0.5 ? 2.0 : 1.0));   // the crowns in a few broad strokes, as Vincent painted them
       vec3 base; vec3 T; float id;
@@ -572,7 +576,7 @@ function buildOlives(S, world) {
         // arcs are drawn round the crown as you see it, from a little below its middle.
         vec3 Vc = normalize(cameraPosition - vCrown);
         vec3 pr = vRest - (vCrown - vec3(0.0, 1.4 * vScl, 0.0)); pr -= Vc * dot(pr, Vc);
-        float ar = length(pr) / (0.6 * max(vScl, 0.5)), band = floor(ar), bf = ar - band;
+        float ar = length(pr) / bw, band = floor(ar), bf = ar - band;
         float bh = hash13(vec3(floor(vCrown.xz), band));
         vec3 arc = bh < 0.3 ? vec3(0.08, 0.15, 0.42) : (bh < 0.58 ? vec3(0.1, 0.32, 0.36) : (bh < 0.82 ? vec3(0.14, 0.34, 0.22) : vec3(0.3, 0.48, 0.5)));
         // the bushes at the painting's lower left: olive and yellow-green arcs between deep blue ones, and some teal
@@ -588,11 +592,10 @@ function buildOlives(S, world) {
         // crown reads as a handful of distinct curved strokes rather than a heap of dabs
         vec3 rgt = normalize(cross(vec3(0.0, 1.0, 0.0), Vc) + vec3(1e-4, 0.0, 0.0)), upv = cross(Vc, rgt);
         float th = atan(dot(pr, upv), dot(pr, rgt));
-        float N = max(3.0, floor(6.2832 * (band + 0.5) / 4.0));
+        float N = max(3.0, floor(6.2832 * (band + 0.5) / 4.5));
         float hb = hash13(vec3(floor(vCrown.xz * 3.1), band + 17.0));
         float jc = floor(th / 6.2832 * N + hb);
         float thc = (jc + 0.5 - hb) / N * 6.2832;
-        float bw = 0.6 * max(vScl, 0.5);
         vec3 arcC = vCrown - vec3(0.0, 1.4 * vScl, 0.0);
         vec3 cw = arcC + (rgt * cos(thc) + upv * sin(thc)) * (band + 0.5) * bw;
         strokeFromCentre(cw + (vW - vRest), fract(hash13(vec3(floor(vCrown.xz * 3.1), band * 7.0 + jc)) + 0.001), bw * 0.85, vW);
@@ -610,9 +613,9 @@ function buildOlives(S, world) {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion();
     list.forEach((o, i) => {
       q.setFromAxisAngle(new V3(0, 1, 0), o.rot);
-      const sc = o.round ? new V3(o.s * 1.2, o.s * 0.9, o.s * 1.2) : new V3(o.s, o.s, o.s);   // the painting's trees are broad, rounded clumps
+      const sc = o.round ? new V3(o.s * 1.2, o.s * 1.1, o.s * 1.2) : new V3(o.s, o.s, o.s);   // the painting's trees are broad, rounded clumps
       m.compose(new V3(o.x, o.y - (o.round ? o.s * 0.6 : 0), o.z), q, sc); mesh.setMatrixAt(i, m);
-      mesh.setColorAt(i, new THREE.Color(o.warm ? 1 : 0, 0, 0));
+      mesh.setColorAt(i, new THREE.Color(o.warm ? 1 : 0, o.bw || 0, 0));
     });
     mesh.instanceMatrix.needsUpdate = true;
     mesh.frustumCulled = false;
@@ -754,8 +757,9 @@ function buildVillage(S, world) {
         float win = inside * step(0.27, f.x) * step(f.x, 0.6) * step(0.1, f.y) * step(f.y, 0.56);
         float shutter = inside * (step(0.1, f.x) * step(f.x, 0.25) + step(0.62, f.x) * step(f.x, 0.77)) * step(0.1, f.y) * step(f.y, 0.56);
         vec3 shutCol = fract(seed * 5.3) < 0.5 ? vec3(0.22, 0.5, 0.44) : vec3(0.28, 0.44, 0.78);
-        base = mix(base, shutCol, shutter * 0.85);
-        base = mix(base, vec3(0.1, 0.14, 0.3), win);
+        // (by night the painting shows only the lit windows: no shutters, and the dark ones barely there)
+        base = mix(base, shutCol, shutter * 0.85 * (1.0 - uNight));
+        base = mix(base, vec3(0.1, 0.14, 0.3), win * (1.0 - 0.8 * uNight));
         // Seen from afar a lit window is smaller than a brush stroke and the paint would lose it; the
         // painting makes them big yellow blobs, a stroke or two across, with a warm haze round them. So
         // their light grows with distance, past its own cell of the wall, and shrinks smoothly back to the
@@ -777,7 +781,9 @@ function buildVillage(S, world) {
       // At night, as measured on the painting: the walls blue-grey and teal, a little lighter than the
       // roofs, which are deep blue and teal with a few still orange-red; nothing turns quite grey, and
       // nothing pale (the village measures no pale paint at all)
-      vec3 nWall = fract(seed * 11.7) < 0.5 ? vec3(0.5, 0.58, 0.74) : vec3(0.42, 0.57, 0.64);
+      // (measured again: the walls a greyed blue-teal, #627f8a and #546e75, now and then a pale one; not lilac)
+      float kw = fract(seed * 11.7);
+      vec3 nWall = kw < 0.45 ? vec3(0.42, 0.55, 0.6) : (kw < 0.85 ? vec3(0.36, 0.48, 0.52) : vec3(0.58, 0.66, 0.68));
       vec3 nRoof = k2 < 1.0 ? vec3(0.5, 0.24, 0.2) : (k2 < 2.5 ? vec3(0.14, 0.2, 0.36) : vec3(0.14, 0.3, 0.34));
       if (part > 2.5) nRoof = vec3(0.18, 0.24, 0.42);
       vec3 nb = (id > 6.5 ? nRoof : nWall) * (base / max(lum(base), 0.05)) * 0.2 + (id > 6.5 ? nRoof : nWall) * 0.8;
@@ -789,7 +795,8 @@ function buildVillage(S, world) {
       col = mix(col, vec3(0.86, 0.66, 0.26), spill * 0.5 * (1.0 - glow));
       col = mix(col, vec3(1.0, 0.78, 0.24) * 2.1, glow);
       // the roofs in a few long strokes laid side by side down their slope, as Vincent painted them
-      if (id > 6.5) strokeCellAlong(vW, vW, dist * 2.4, T, 4.0);
+      // and the walls in a few broad ones too, up or along them
+      strokeCellAlong(vW, vW, dist * (id > 6.5 ? 2.4 : 2.2), T, id > 6.5 ? 4.0 : 3.0);
       if (glow > 0.5) id = 9.0;   // each lit window a dab of its own yellow paint, not smeared by the wall's strokes
       col = applyFog(col, dist);
       writeOut(col, id, 1.0, screenDir(vW, T), seeds);
