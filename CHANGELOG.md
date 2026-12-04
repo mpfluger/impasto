@@ -3,20 +3,30 @@
 ## Unreleased
 
 - Each star is painted its own way, as the painting's eleven are: a large or a small yellow, orange,
-  lemon or white disc, inside rings of blue and white, yellow-green, cream, teal or warm yellow that
-  fade into the sky instead of ending in a white rim.
+  lemon or white disc, inside rings of blue and white, yellow-green, cream, teal or warm yellow. The
+  halo's outer rings are laid by the sky's own strokes, bent round the star and mixed with the sky's
+  colours, so each halo dissolves into the sky instead of ending at an edge.
+- The great swirl painted lighter and greyer than the sky round it, in light and greyed blues with
+  pale grey courses, as measured on the painting.
 - One great swirl: the loose spiral high at the left is gone, and the spirals of the sky beyond the
   canvas are kept well clear of it, so only the painting's great spiral and the smaller one curling
   into it turn in the view.
-- A glow over the hills all round, and the wave's tail above the hills at the right broad and pale,
-  in cream and yellow-green, as measured on the painting.
+- A glow over the hills all round, in a warm grey-green with sage and cream strokes (not cyan), and
+  the wave and its tail above the hills at the right pale, in sage, cream and yellow-green, as
+  measured on the painting.
 - The moon bent further, its horns wrapping round to a narrow opening up and to the right as painted,
   inside a wider halo of pale lemon and yellow-green, cooling to green only at its rim.
-- The village: walls blue-grey instead of pale lilac; 32 houses instead of 40; and more lit windows,
-  each a big squarish dab of yellow with a warm haze round it.
-- The cypress: fewer flames at the right, none of them spikes against the sky, each with a full belly
-  low down and a fine, curling point; and every flame that stands in front of another is drawn round
-  in a bold, warm brown line, so the lines curve up the tree and meet at the tips, as Vincent drew it.
+- The village: walls blue-grey instead of pale lilac; 32 houses instead of 40; more lit windows,
+  each a big squarish dab of yellow with a warm haze round it; outlines that waver a little, as if
+  drawn by hand; and roofs laid in a few long, clearly different strokes down their slope.
+- The round trees and bushes are each painted in a handful of long strokes curving round the crown,
+  one ring inside another in their own colours, instead of a heap of small dabs.
+- The cypress: fewer flames at the right, none of them spikes against the sky. Each is round like a
+  candle's flame, full to half way up, with its tip leaning in toward the spire, and the sky shows
+  between them where they part. It has no outline. It is painted in long strokes, some 1% of the
+  canvas high across and six to ten times as long, sweeping up the flames. Each stroke is its own
+  paint, taken from those measured on the painting: deep green, dull and near-black greens, now and
+  then olive or teal, and umber, which gathers along the flames' edges.
 - The village's ground is no longer open: dark round trees are packed in between the houses, as in
   the painting, though none stands where it would hide a house from the start.
 - No outline round the trees' crowns, as in the painting.
@@ -26,8 +36,7 @@
 - The night sky's colours, measured stroke by stroke rather than on average: deep ultramarine only
   high up, teal through the middle and low down above the hills, and the pale wave broken by blue
   between its strokes.
-- The painting's foot: two broad, low roofs (one orange, one blue) close below the knoll, and a row
-  of broad bushes along the lower left in olive, yellow-green and deep blue arcs, as Vincent has them;
+- The painting's foot: a row of broad bushes along the lower left in olive, yellow-green and deep blue arcs, as Vincent has them;
   left of the cypress the field is open, as in the painting, with no olive trees in that corner.
 - The cypress's flames sway in broad S-curves and curl over at their tips, inside the tree's
   measured left edge.

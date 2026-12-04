@@ -376,18 +376,6 @@ export function buildWorld() {
       made++;
     }
   }
-  // and the two broad roofs that fill the painting's foot, seen from above: placed by their foot on
-  // the canvas [u, v] and their width there (some 0.12 of the canvas), low, close below
-  // the knoll, their ridges running across the view at a slant as Vincent drew them
-  {
-    const eye = heightAt(START.x, START.z) + 1.65, K = 2 * Math.tan((VIEW.vfov * Math.PI) / 360) * VIEW.aspect;
-    for (const [u, v, wu, turn] of [[0.615, 0.996, 0.085, 0.45], [0.74, 0.993, 0.075, -0.35]]) {
-      const d = canvasDir(u, v);
-      let t = 12; while (t < 90 && eye + d[1] * t > heightAt(START.x + d[0] * t, START.z + d[2] * t)) t += 0.25;
-      const x = START.x + d[0] * t, z = START.z + d[2] * t, w = wu * K * t, dd = w * 0.75, rad = Math.hypot(w, dd) * 0.5;
-      houses.push({ x, z, y: heightAt(x, z) - 0.6, w, d: dd, h: 1.1, rot: VIEW.yaw + turn, church: false, rad, seed: 0.13 + u * 0.5, low: true });
-    }
-  }
   // Les Antiques: the Roman mausoleum Saint-Paul-de-Mausole is named after, and the arch beside it, just
   // west of the asylum across the road to Les Baux (so behind you at the start), as the maps show them
   {

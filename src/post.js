@@ -127,7 +127,7 @@ export class Post {
           vec3 c = base * mix(1.0, tone, j);
           float L = lum(base);
           vec3 white = mix(vec3(0.86, 0.95, 1.0), vec3(1.0, 0.96, 0.82), smoothstep(0.0, 0.5, base.r - base.b + 0.25));
-          white = mix(white, vec3(0.88, 1.0, 0.9), 1.0 - warmK);   // the night sky's pale strokes are grey-green, not sky blue
+          white = mix(white, vec3(0.94, 0.98, 0.84), 1.0 - warmK);   // the night sky's pale strokes are sage and cream, not sky blue
           float pale = r1 > 0.58 ? (0.22 + 0.3 * fract(r2 * 5.3)) : 0.0;
           c = mix(c, white * clamp(L * 1.9 + 0.2, 0.32, 1.0), pale * j * paleK);
           c += (r2 - 0.5) * j * mix(vec3(-0.03, 0.14, -0.05), vec3(0.16, 0.05, -0.16), warmK) * (0.3 + mix(0.3, 1.2, warmK) * L);
@@ -162,7 +162,7 @@ export class Post {
           vec2 d = dirAt(vUv), n = vec2(-d.y, d.x);
           // look far enough along the flow to find the ends of the longest strokes, including the larger
           // ones where stroke size steps up with distance, so no stroke ever loses its ends
-          float reach = Wn * (ii == 0 ? 6.4 : 5.2);
+          float reach = Wn * (ii == 0 ? 6.4 : (ii == 3 ? 7.0 : 5.2));
 
           float p1 = -1e9, p2 = -1e9;                           // order of the top two strokes (higher lies on top)
           float seenA = -1.0, seenB = -1.0, seenC = -1.0;       // centres already tested (neighbouring samples often agree)
@@ -178,7 +178,7 @@ export class Post {
               if (prio == seenA || prio == seenB || prio == seenC) continue;
               seenC = seenB; seenB = seenA; seenA = prio;
               vec2 C = vec2(qi) + 0.5 + st.xy;                   // the stroke's centre, in pixels
-              if (length(P - C) > st.w * wmul * 3.0) continue;   // too far away to reach this pixel
+              if (length(P - C) > st.w * wmul * (ii == 3 ? 6.5 : 3.0)) continue;   // too far away to reach this pixel (the cypress's run long)
               vec4 lc = texture(tLic, C / uRes);
               lc.rgb = (lc.rgb + texture(tLic, (C + vec2(1.5, 0.5)) / uRes).rgb + texture(tLic, (C + vec2(-0.5, 1.5)) / uRes).rgb
                 + texture(tLic, (C + vec2(-1.5, -0.5)) / uRes).rgb + texture(tLic, (C + vec2(0.5, -1.5)) / uRes).rgb) * 0.2;
@@ -200,7 +200,7 @@ export class Post {
               float r5 = fract(sh * 53.7 + 0.29);
               bool darkDash = ii == 0 && r5 < 0.14 && lum(lc.rgb) < 0.42;   // in the sky only, and never across the moon or a star
               if (darkDash){ W *= 0.33; Ls *= 0.55; }
-              if (ii == 3){ W *= 0.95; Ls *= 1.6; }             // the cypress: long strokes sweeping up its flames
+              if (ii == 3){ W *= 0.95; Ls *= 1.5; }             // the cypress: long strokes sweeping up its flames
               if (ii == 0) Ls *= 1.3;                           // the sky's run long, with the wind
               // one fixed orientation per stroke: the smoothed field gives its line, the signed flow at its own
               // centre which way it runs, so every pixel of the stroke agrees and nothing flips
@@ -215,6 +215,8 @@ export class Post {
               // and each stroke has its own curve: some straight, some bowed like a comma
               float curv = (r4 - 0.5) * 1.1 / Ls;
               x -= y * y * curv;
+              // the cypress's sway in an S, like the flames they draw
+              if (ii == 3) x -= y * y * y * (r1 - 0.5) * 1.2 / (Ls * Ls);
               // the stroke: set down bluntly, dragged, narrowing and running dry where the brush lifted
               float g = clamp(y / Ls + 0.5, 0.0, 1.0);
               float pulled = r2 > 0.5 ? 1.0 : -1.0;              // which way the brush travelled
@@ -267,7 +269,7 @@ export class Post {
                 float rv = fract(sh * 3.77 + 0.13), rh = fract(sh * 11.3 + 0.57);
                 bool house = ii == 6 || ii == 7;
                 float val = rv < 0.24 ? 0.6 : (rv < 0.6 ? 1.0 : (rv < 0.88 ? 1.32 : 1.7));
-                if (house) val = mix(1.0, val, 0.35);
+                if (house) val = mix(1.0, val, ii == 7 ? 0.7 : 0.35);   // (the roofs in a few clearly different strokes)
                 if (ii == 3) val = mix(1.0, val, 0.45);   // the cypress: dark greens close in value, its umber lines doing the drawing
                 // the land and the trees closer in value too: with strokes a fifth lighter or darker than the
                 // next, one that shifts as you move flashes, and the ground reads as gravel
@@ -276,6 +278,19 @@ export class Post {
                 vec3 warmT = ii == 3 ? vec3(1.0, 1.15, 0.85) : (ii == 1 ? vec3(0.95, 1.15, 0.85) : vec3(0.85, 1.25, 0.85));
                 vec3 tilt = mix(vec3(1.0), rh < 0.5 ? coolT : warmT, (house ? 0.25 : (ii == 3 ? 0.45 : 0.55)) * abs(rh - 0.5) * 2.0);
                 base *= val * tilt;
+              }
+              // By night the cypress is painted stroke by stroke from the paints measured on MoMA's photograph:
+              // deep green, a dull grey-green, a near-black green, now and then an olive or a light olive or
+              // teal, and umber, which gathers along the flames' edges (where the tree's own colour turns
+              // brown): long strokes, each its own paint, all one width.
+              if (ii == 3){
+                float rc = fract(sh * 5.37 + 0.21), rb = fract(sh * 8.91 + 0.47), ru = fract(sh * 17.9 + 0.33);
+                float brownK = smoothstep(-0.03, 0.04, lc.r - lc.g);
+                vec3 pc = rc < 0.36 ? vec3(0.06, 0.22, 0.15) : (rc < 0.61 ? vec3(0.15, 0.21, 0.17) : (rc < 0.85 ? vec3(0.11, 0.18, 0.15)
+                        : (rc < 0.95 ? vec3(0.21, 0.25, 0.21) : (rc < 0.98 ? vec3(0.33, 0.32, 0.255) : vec3(0.21, 0.41, 0.45)))));
+                if (rb < 0.12 + 0.6 * brownK) pc = ru < 0.4 ? vec3(0.27, 0.2, 0.16) : (ru < 0.75 ? vec3(0.31, 0.19, 0.13) : vec3(0.2, 0.15, 0.125));
+                float lf = clamp(lum(lc.rgb) / 0.19, 0.8, 1.25);
+                base = mix(base, pc * lf, uNight);
               }
               vec4 A = vec4(mixPaint(base, r1, r2, streak, bristle, j), h);
               if (darkDash) A.rgb = mix(vec3(0.12, 0.2, 0.46), vec3(0.1, 0.19, 0.33), uNight) * (0.85 + 0.3 * bristle);
@@ -419,7 +434,12 @@ export class Post {
           col += spec * 0.1 * uPaintOn * (0.3 + lum(col)) * cavity * vec3(1.0, 0.98, 0.93);
 
           // contour lines where a nearer form meets a farther one
-          float d0 = linD(uv); vec4 c0 = texture(tColor, uv);
+          // (the village's lines are drawn by hand: they waver a little, a bend every few dozen pixels, laid on
+          // the directions you look in so they hold still as you turn)
+          vec2 wob = (vec2(vnoise2(vec2(az, el) * 28.0), vnoise2(vec2(az, el) * 28.0 + 31.7)) - 0.5) * 3.2 * px * uRes.y / 1080.0;
+          float idW = floor(texture(tColor, uv + wob).a);
+          vec2 uvE = idW > 5.5 && idW < 7.5 ? uv + wob : uv;
+          float d0 = linD(uvE); vec4 c0 = texture(tColor, uvE);
           float flag = fract(c0.a) < 0.25 ? 1.0 : 0.0;
           // The village is drawn round in thick dark blue, as in the painting: every house's outline, and
           // the line where its wall meets its roof
@@ -433,16 +453,17 @@ export class Post {
           for (int k = 0; k < 12; k++){
             int kd = k - (k / 4) * 4;
             vec2 o = (kd == 0 ? vec2(1.0, 0.0) : kd == 1 ? vec2(-1.0, 0.0) : kd == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0)) * px * wpx * (1.0 - 0.3 * float(k / 4));
-            float d1 = linD(uv + o);
+            float d1 = linD(uvE + o);
             // (the cypress: every flame that stands in front of another drawn round, as Vincent drew them)
-            float e1 = cypE ? smoothstep(0.012, 0.04, (d1 - d0) / d0) : smoothstep(0.05, 0.18, (d1 - d0) / d0);
-            float id1 = floor(texture(tColor, uv + o).a);
+            // (the cypress has none: its umber is in its own strokes, laid along the flames' edges)
+            float e1 = cypE ? 0.0 : smoothstep(0.05, 0.18, (d1 - d0) / d0);
+            float id1 = floor(texture(tColor, uvE + o).a);
             if (houseE && abs(id1 - idE) > 0.5 && abs(id1 - 9.0) > 0.5) e1 = 1.0;
             edge += e1 / 3.0;
             // land meeting the sky: a broader line, a few pixels thick like a loaded brush
             if (k < 4){
               float d2 = linD(uv + o * (2.6 + 1.5 * hash12(floor(vec2(az, el) * 50.0))));   // varies along the ridge, and stays with it
-              if (d0 < 2500.0) skyline = max(skyline, max(step(2500.0, d1), step(2500.0, d2) * 0.85));
+              if (d0 < 2500.0 && !cypE) skyline = max(skyline, max(step(2500.0, d1), step(2500.0, d2) * 0.85));
             }
           }
           edge = min(1.0, edge);

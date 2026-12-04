@@ -298,7 +298,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   float wave = sin(phiAz * 3.0 + d.y * 8.0 - t * 0.005 * dream);
   vec3 windT = normalize(az + up * wave * 0.45);
 
-  wd = d; tang = vec3(0.0); float vsum = 0.0; float bands = 0.0;
+  wd = d; tang = vec3(0.0); float vsum = 0.0; float bands = 0.0, big = 0.0, bigBand = 0.0;
   for (int i = 0; i < NV; i++){
     vec3 c = uVC[i]; vec4 P = uVP[i];
     float ca = clamp(dot(d, c), -1.0, 1.0);
@@ -314,6 +314,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
     float ph = rr * 3.4 + phi / 6.2831 * P.z - t * P.w * 0.007 * P.z / 6.2831;   // slow, so strokes laid minutes apart still agree
     float band = 0.5 + 0.5 * cos(6.2831 * ph + snoise(d * 5.0 + float(i) * 3.7) * 1.4);
     bands += fall * smoothstep(0.05, 0.4, rr) * band;
+    if (i == 0){ big = fall; bigBand = band; }   // the great spiral in the middle of the canvas
     vec3 rot = cross(c, d); float rl = length(rot);
     vec3 rad = ql > 1e-4 ? -q / ql : vec3(0.0);
     if (rl > 1e-5) tang += (rot / rl + rad * 0.3) * fall * 3.0;
@@ -333,13 +334,18 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   float strandAmt = 1.0 - uCloudAmt * 0.6;
   col = mix(col, uSwirlA, sA * 0.78 * strandAmt);
   col = mix(col, uSwirlB, sB * 0.75 * strandAmt);
-  col = mix(col, col * 0.75, sD * 0.4);
+  col = mix(col, col * 0.75, sD * 0.4 * (1.0 - 0.7 * big));
+  // the great spiral is painted lighter than the sky round it, in light and greyed blues with pale grey
+  // courses among them (measured on MoMA's photograph: some 20 levels lighter than ours was, and greyer)
+  col = mix(col, mix(vec3(0.3, 0.46, 0.55), vec3(0.55, 0.63, 0.64), smoothstep(0.3, 0.8, bigBand)), big * 0.5 * (1.0 - uCloudAmt));
 
   // the wave, in pale creams and light blues, broken by the strands, its strokes running along it
   // a glow over the hills all round, as in the painting: the sky just above them lighter and greener,
   // in pale strokes (measured: some 0.08 lighter than the blue above, with a fifth of it pale or cream)
-  float hglow = smoothstep(0.25, 0.05, d.y) * horizonFade * (1.0 - uCloudAmt);
-  col = mix(col, mix(vec3(0.4, 0.55, 0.54), vec3(0.72, 0.8, 0.66), smoothstep(0.45, 0.75, s)), hglow * 0.6);
+  // (measured on the photograph: a warm grey-green, #6d8e87, with cream and pale sage strokes in it, not cyan)
+  float hglow = smoothstep(0.27, 0.05, d.y) * horizonFade * (1.0 - uCloudAmt);
+  vec3 hlight = mix(vec3(0.8, 0.76, 0.56), vec3(0.86, 0.74, 0.5), smoothstep(0.6, 0.85, n2 * 0.5 + 0.5));
+  col = mix(col, mix(vec3(0.48, 0.58, 0.52), hlight, smoothstep(0.42, 0.72, s)), hglow * 0.8);
   vec4 wv = waveAt(d);
   if (wv.x > 0.0){
     float wb = wv.x * (0.75 + 0.25 * smoothstep(0.3, 0.7, s)) * horizonFade * (1.0 - uCloudAmt);
@@ -347,6 +353,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
     // pale teal-white and cream, broken by the blue between its strokes (as measured: about half the
     // wave in the painting is pale, the rest light and middle blue)
     vec3 wc = mix(uSwirlA, uSwirlB, smoothstep(0.55, 0.9, n2 * 0.5 + 0.5 + (s - 0.5) * 0.6) * 0.7);
+    wc = mix(wc, vec3(0.74, 0.76, 0.58), 0.4 * uNight);   // (by night sage and cream, as measured, not cyan)
     wc = mix(wc, mix(vec3(0.86, 0.85, 0.58), vec3(0.7, 0.78, 0.52), smoothstep(0.4, 0.7, s)), wr * 0.7);
     col = mix(col, wc * 1.1, min(1.0, wb * (0.85 + 0.3 * wr)) * smoothstep(0.22 - 0.2 * wr, 0.56 - 0.2 * wr, s + 0.25 * n1));
     tang += normalize(canvasTangent(d, wv.yz)) * wv.x * 5.0;
@@ -372,7 +379,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
         if (cvd.z > -0.05 || cs.z > -0.05) continue;
         a = length(cvd.xy / -cvd.z - cs.xy / -cs.z);
       } else a = acos(clamp(cd, -1.0, 1.0));
-      if (a < R * 1.15){
+      if (a < R * 1.25){
         float x = a / R;
         float tw = 0.93 + 0.07 * sin(t * 1.3 + float(j) * 2.1);
         // they glow: the halo is laid on fully, in warm creams and yellow-greens, so each star reads as
@@ -385,11 +392,15 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
         vec4 L = STAR_LOOK[j < 11 ? j : int(floor(fract(sin(float(j) * 12.9898) * 43758.5453) * 11.0))];
         vec3 ha, hb; starHalo(L.z, ha, hb);
         // the halo fades into the sky at its edge, not ringed there in white as a lens would draw it
-        float halo = smoothstep(1.0, 0.72, x) * tw;
-        if (x < 0.85 && uStarAmt > 0.5) gSkyId = 13.0;      // its own patch of paint, so no sky stroke crosses it
+        // (in the painting the halo's outer courses are the sky's own strokes, bent round the star and taking
+        // its light: so only the disc and the bright rings next to it are a patch of paint of their own, and the
+        // rest is laid by the sky's strokes, in the sky's colours mixed with the halo's)
+        float halo = smoothstep(1.2, 0.55, x) * tw;
+        if (x < L.x + 0.22 && uStarAmt > 0.5) gSkyId = 13.0;      // its own patch of paint, so no sky stroke crosses it
         float rings = smoothstep(0.25, 0.75, 0.5 + 0.5 * cos(x * (11.0 + mod(float(j), 4.0)) + float(j)));
         vec3 hc = mix(ha, hb, rings * (1.0 - 0.5 * smoothstep(0.6, 1.0, x)));
         hc = mix(hc, hb, smoothstep(L.x + 0.2, L.x + 0.05, x) * 0.6);   // brightest close round the disc
+        hc = mix(hc, col, smoothstep(L.x + 0.15, 1.1, x) * 0.5);          // cooling into the sky's own colours
         col = mix(col, hc, halo * uStarAmt);
         col = mix(col, starCore(L.y), smoothstep(L.x + 0.02, L.x - 0.02, x) * uStarAmt);
         col = mix(col, vec3(0.92, 0.5, 0.12), smoothstep(L.w, L.w - 0.04, x) * uStarAmt);

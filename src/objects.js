@@ -266,9 +266,9 @@ function cypressGeometry(seed) {
 // tall spire swaying in an S to its point, and every tongue waving as it rises and hooking at its tip.
 const CYPRESS_TONGUES = [ // foot u, tip u, tip v, half width at the foot (of the canvas's width), depth (m), phase, hook (+ right)
   [0.17, 0.152, 0.316, 0.03, 16.7, 0.8, -0.6],   // the long tongue down the left side
-  [0.262, 0.29, 0.585, 0.05, 16.8, 2.6, 1],      // the one on the right of the spire
-  [0.335, 0.385, 0.735, 0.065, 16.2, 0.4, 1.4],   // the big flame on the right, and the one curling beyond it
-  [0.4, 0.43, 0.8, 0.055, 16.0, 3.0, 1.6],
+  [0.32, 0.32, 0.585, 0.06, 16.8, -1.42, -1.7],  // the big round flame on the right of the spire, its tip leaning in
+  [0.415, 0.4, 0.81, 0.05, 16.2, 0.4, -0.6],      // the one below it at the right, leaning in too
+  [0.405, 0.43, 0.785, 0.012, 16.0, 3.0, 1.4],    // and the thin curl off its tip
   [0.136, 0.124, 0.78, 0.036, 16.0, 2.2, -1],    // low on the left
   [0.205, 0.226, 0.44, 0.03, 16.0, 1.4, 1, 1],      // and in front, inside the outline, so their edges draw
   [0.168, 0.186, 0.55, 0.03, 15.6, 2.9, -1, 1],     // lines (kept inside it: no spikes of them against the sky)
@@ -282,8 +282,10 @@ const CYPRESS_SPIRE = [[1.06, 0.2, 0.05], [0.6, 0.199, 0.048], [0.5, 0.197, 0.04
   [0.3, 0.209, 0.016], [0.25, 0.202, 0.011], [0.2, 0.193, 0.008], [0.14, 0.19, 0.006], [0.1, 0.194, 0.004], [0.07, 0.199, 0.0]];
 // and the outline of the whole tree, [v, left u, right u], measured from the photograph: the flames
 // lie on one dark mass, so no sky shows between them
-const CYPRESS_BODY = [[1.06, 0.116, 0.47], [1.0, 0.116, 0.46], [0.9, 0.119, 0.42], [0.8, 0.122, 0.385], [0.75, 0.13, 0.35],
-  [0.7, 0.155, 0.31], [0.65, 0.15, 0.27], [0.6, 0.146, 0.25], [0.5, 0.146, 0.242], [0.4, 0.158, 0.234], [0.35, 0.165, 0.226], [0.32, 0.19, 0.225]];
+// (on the right it stays inside the flames there, so their round bellies make the outline, with sky
+// between them up where they part)
+const CYPRESS_BODY = [[1.06, 0.116, 0.42], [1.0, 0.116, 0.4], [0.9, 0.119, 0.36], [0.8, 0.122, 0.32], [0.75, 0.13, 0.29],
+  [0.7, 0.155, 0.262], [0.65, 0.15, 0.248], [0.6, 0.146, 0.245], [0.5, 0.146, 0.242], [0.4, 0.158, 0.234], [0.35, 0.165, 0.226], [0.32, 0.19, 0.225]];
 function paintedCypressGeometry(c) {
   const tf = Math.tan((VIEW.vfov * Math.PI) / 360), K = 2 * tf * VIEW.aspect;
   const xs = (u) => (u - 0.5) * K, ys = (v) => ((0.5 - v) * 2 + VIEW.shift) * tf;
@@ -303,7 +305,7 @@ function paintedCypressGeometry(c) {
   // the spire first, then the body (a little behind everything, and just inside the outline, so the
   // flames' own edges draw the tree's contour), then the flames
   const tongues = [[0.2, 0.199, 0.07, 0.05, c.D, 0, 0], [0.29, 0.207, 0.32, 0, c.D + 0.9, 0, 0], ...CYPRESS_TONGUES];
-  const pos = [], nor = [], tan = [], info = [], idx = [];
+  const pos = [], nor = [], tan = [], info = [], idx = [], flame = [], round = [];
   const SEG = 12, VF = 1.06;
   let base = 0;
   tongues.forEach(([uf, ut, vt, hw, d, ph, hook, inside = 0], k) => {
@@ -315,8 +317,10 @@ function paintedCypressGeometry(c) {
       if (mass) { const [l, r] = body(v); return [(l + r) / 2, v, ((r - l) / 2) * 0.94 * Math.min(1, (1 - t) * 6)]; }
       const sw = Math.sin(t * 4.6 + ph) * 0.026 * Math.sin(Math.PI * Math.min(1, t * 1.1));   // a broad S, as a flame sways
       const hk = Math.pow(Math.max(0, t - 0.5) / 0.5, 2) * 0.025 * hook;   // and curls over at its tip
-      // a flame's shape: a full belly a third of the way up, then drawn out to a fine, curling point
-      const w = hw * Math.pow(1 - t, 0.9) * (1 + 0.6 * Math.sin(Math.PI * Math.min(1, t * 1.4))) * (0.94 + 0.06 * Math.sin(t * 7.0 + ph * 2.0));
+      // a flame's shape: full to half way up, then rounding in to its point (convex like a candle's flame,
+      // as the painting's are: never drawn in to a thorn)
+      const e = Math.max(0, (t - 0.55) / 0.45);
+      const w = hw * (1 - e * e) * (0.94 + 0.06 * Math.sin(t * 7.0 + ph * 2.0));
       // (kept inside the tree's measured left edge; on the right the flames make the outline)
       let u = uf + (ut - uf) * Math.pow(t, 1.3) + sw + hk;
       if (v > 0.32) u = Math.max(u, body(v)[0] + w * 0.5);
@@ -329,6 +333,10 @@ function paintedCypressGeometry(c) {
     const vg = Math.max(VF, 0.5 - ((gy - c.eyeY) / d / tf - VIEW.shift) / 2);
     const tr = (k * 0.37) % 1;
     const ny = Math.min(0.6, ((hw * K * d) / ((vt < VF ? VF - vt : 1) * 2 * tf * d)) * 0.8);   // the tongue's taper, tilting its normals up
+    // The strokes are laid out on the canvas, as Vincent laid them: each point of every tongue carries where
+    // it lies on the canvas (as seen from the start) and how far a step across or up the canvas takes it there,
+    // so one lattice of strokes runs on unbroken over the flames where they overlap (one per tongue would
+    // flicker where the front tongue changes from pixel to pixel). [u, v, depth] and [metres per u, per v]
     for (let j = -2; j <= RINGS; j++) {
       const t = Math.max(0, j / RINGS);
       const [u, v0, w] = along(t), v = j < 0 ? VF + (vg - VF) * (-j / 2) : v0;
@@ -341,7 +349,9 @@ function paintedCypressGeometry(c) {
         pos.push(cc[0] + ca * rx, cc[1] / H, cc[2] + sa * rz);
         const nl = Math.hypot(ca, ny, sa);
         nor.push(ca / nl, ny / nl, sa / nl);
-        tan.push(tx, ty, tz);
+        tan.push(tx, ty / H, tz);   // (in the tree's frame, whose height the instance scales by H)
+        flame.push(u + ca * w, v, d);
+        round.push(K * d, -2 * tf * d, 0);
         info.push(tr, t, main ? 1 : (mass ? 2 : 0));   // (2: the body, which draws no lines of its own)
       }
     }
@@ -356,15 +366,19 @@ function paintedCypressGeometry(c) {
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   geo.setAttribute('aTan', new THREE.Float32BufferAttribute(tan, 3));
   geo.setAttribute('aInfo', new THREE.Float32BufferAttribute(info, 3));
+  geo.setAttribute('aFlame', new THREE.Float32BufferAttribute(flame, 3));
+  geo.setAttribute('aRound', new THREE.Float32BufferAttribute(round, 3));
   geo.setIndex(idx);
   return geo;
 }
 
 function buildCypresses(S, world) {
   const mat = makeMat(S, /* glsl */ `
-    attribute vec3 aTan; attribute vec3 aInfo;
+    attribute vec3 aTan; attribute vec3 aInfo; attribute vec3 aFlame; attribute vec3 aRound;
     varying vec3 vW; varying vec3 vN; varying vec3 vT; varying float vH; varying float vRnd; varying vec3 vInfo; varying vec3 vRest;
+    varying vec3 vFlame; varying vec3 vRound; varying vec3 vRoundV;
     void main(){
+      vFlame = aFlame;
       vec3 ip = instanceMatrix[3].xyz;
       mat3 M = mat3(instanceMatrix);   // each tree turned its own way (set on the instance), so no two show the same flames
       float sx = length(instanceMatrix[0].xyz), sy = length(instanceMatrix[1].xyz);
@@ -376,14 +390,34 @@ function buildCypresses(S, world) {
       w.xz += (uWind * (sway * 0.5 + 0.4)) * h * h * sy * 0.025 * (1.0 + uDream * 1.3);
       vW = w; vN = normalize(M * (normal / vec3(sx * sx, sy * sy, sx * sx))); vT = normalize(M * aTan);
       vH = h; vRnd = rnd; vInfo = aInfo;
+      vRound = M * vec3(aRound.x, 0.0, 0.0); vRoundV = M * vec3(0.0, aRound.y / sy, 0.0);   // metres per step across, and up, the canvas
       gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
     }`, /* glsl */ `
     varying vec3 vW; varying vec3 vN; varying vec3 vT; varying float vH; varying float vRnd; varying vec3 vInfo; varying vec3 vRest;
+    varying vec3 vFlame; varying vec3 vRound; varying vec3 vRoundV;
     void main(){
       vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
       float dist = length(cameraPosition - vW);
       vec2 seeds = strokeSeeds(vRest, dist);
-      strokeCellAlong(vRest, vW, dist, vT, 5.0);   // long strokes up the flames
+      if (vFlame.z > 0.0){
+        // the painting's own cypress: strokes some 1.1% of the canvas's height across and eight times as
+        // long, in columns up the canvas, staggered (larger, by octaves, as you come close, like every
+        // other stroke; each is drawn along its flame by the stroke pass)
+        float lod = log2(max(dist / vFlame.z, 1e-3)), l0 = floor(lod);
+        // (between sizes whole strokes of the larger take over one by one: decided per larger stroke, so
+        // none is left in fragments)
+        float sc = 0.011 * exp2(l0 + 1.0), su, Lk, i, hi, jj, hj;
+        for (int o = 0; o < 2; o++){
+          su = sc / ${(VIEW.aspect).toFixed(4)}; Lk = 6.5 * sc;
+          i = floor(vFlame.x / su); hi = hash12(vec2(i, sc * 917.0));
+          jj = floor(vFlame.y / Lk + hi); hj = hash12(vec2(i * 7.13 + jj, sc * 531.0 + 3.0));
+          if (o == 0 && fract(hj * 7.77 + 0.31) >= lod - l0) sc *= 0.5; else break;
+        }
+        float uC = (i + 0.5 + (hj - 0.5) * 0.3) * su;
+        float vC = (jj + 0.5 - hi + (fract(hj * 13.7) - 0.5) * 0.3) * Lk;
+        vec3 cw = vRest + vRound * (uC - vFlame.x) + vRoundV * (vC - vFlame.y);
+        strokeFromCentre(cw + (vW - vRest), fract(hj * 3.71 + hi * 1.37), length(vRound) * su, vW);
+      } else strokeCellAlong(vRest, vW, dist, vT, 5.0);   // long strokes up the flames
       vec3 V = normalize(cameraPosition - vW);
       // deep green flames, lighter and blue-green where they turn to the light, umber at their edges
       // the painting's cypress: mid greens with lighter strokes, and warm, fairly light browns
@@ -395,13 +429,10 @@ function buildCypresses(S, world) {
       vec3 hi = mix(vec3(0.36, 0.62, 0.27), vec3(0.2, 0.36, 0.26), uNight);
       vec3 blueGreen = mix(vec3(0.12, 0.38, 0.33), vec3(0.14, 0.34, 0.4), uNight), umber = vec3(0.6, 0.34, 0.13);
       vec3 base = mix(dark, mid, 0.35 + 0.65 * seeds.x * (0.6 + 0.4 * vInfo.x));
-      base = mix(base, hi, smoothstep(0.62, 0.95, seeds.x) * smoothstep(-0.2, 0.6, dot(n, uLightDir)) * 0.8);
-      base = mix(base, blueGreen, smoothstep(0.3 + 0.16 * uNight, 0.05, seeds.y) * (0.45 + 0.35 * uNight));
+      // (by night its strokes take their paints one by one in the stroke pass, so beneath them it is one deep green)
+      base = mix(base, hi, smoothstep(0.62, 0.95, seeds.x) * smoothstep(-0.2, 0.6, dot(n, uLightDir)) * 0.8 * (1.0 - uNight));
+      base = mix(base, blueGreen, smoothstep(0.3 + 0.16 * uNight, 0.05, seeds.y) * (0.45 + 0.35 * uNight) * (1.0 - uNight));
       base = mix(base, mix(umber * 0.8, vec3(0.3, 0.21, 0.13), uNight), smoothstep(0.7, 0.76, seeds.y) * (0.5 + 0.5 * uNight));
-      // Vincent drew the flames with long umber lines winding up them
-      float ph = dot(vRest.xz, vec2(0.83, 0.55)) * 1.5 + sin(vRest.y * 0.33 + vRnd * 6.0) * 1.3 + vRnd * 9.0;
-      float wl = smoothstep(0.7, 0.86, sin(ph * 3.14159));
-      base = mix(base, mix(umber * 0.8, vec3(0.3, 0.19, 0.11), uNight), wl * smoothstep(0.08, 0.2, vH) * 0.9);
       float rim = 1.0 - abs(dot(n, V));
       float edgeLine = smoothstep(0.55, 0.82, rim) * (0.8 + 0.2 * vInfo.x) * step(vInfo.z, 1.5);   // each tongue drawn round in umber
       base = mix(base, mix(umber, vec3(0.36, 0.17, 0.08), uNight), edgeLine * 0.85);   // (by night a deep red-brown, as measured)
@@ -553,8 +584,19 @@ function buildOlives(S, world) {
         T = normalize(mix(T, normalize(ringV + vec3(1e-4)), uNight));
         base = mix(base, nb, uNight);
         id = 4.0;
+        // and each arc is a few long strokes laid end to end round it (some four arcs' widths long), so a
+        // crown reads as a handful of distinct curved strokes rather than a heap of dabs
+        vec3 rgt = normalize(cross(vec3(0.0, 1.0, 0.0), Vc) + vec3(1e-4, 0.0, 0.0)), upv = cross(Vc, rgt);
+        float th = atan(dot(pr, upv), dot(pr, rgt));
+        float N = max(3.0, floor(6.2832 * (band + 0.5) / 4.0));
+        float hb = hash13(vec3(floor(vCrown.xz * 3.1), band + 17.0));
+        float jc = floor(th / 6.2832 * N + hb);
+        float thc = (jc + 0.5 - hb) / N * 6.2832;
+        float bw = 0.6 * max(vScl, 0.5);
+        vec3 arcC = vCrown - vec3(0.0, 1.4 * vScl, 0.0);
+        vec3 cw = arcC + (rgt * cos(thc) + upv * sin(thc)) * (band + 0.5) * bw;
+        strokeFromCentre(cw + (vW - vRest), fract(hash13(vec3(floor(vCrown.xz * 3.1), band * 7.0 + jc)) + 0.001), bw * 0.85, vW);
       }
-      if (vPart > 0.5) strokeCellAlong(vRest, vW, dist, T, 3.5);   // strokes arcing round the crown, one course to an arc
       vec3 col = shadeLit(base, n, 1.0) + lampLight(vW, base) * 0.5;
       if (vPart > 0.5) col = mix(col, base, uNight * 0.6);   // the painting keeps their colours by night
       col = nightShift(col); col = applyFog(col, dist);
@@ -666,7 +708,7 @@ function buildVillage(S, world) {
     } else {
       const xf = mk(0, 0);
       box(xf, hs.w, hs.d, hs.h, hs.seed, 0);
-      gableRoof(xf, hs.w, hs.d, hs.h, hs.d * (hs.low ? 0.2 : 0.3 + hs.seed * 0.12), hs.seed, 0);
+      gableRoof(xf, hs.w, hs.d, hs.h, hs.d * (0.3 + hs.seed * 0.12), hs.seed, 0);
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -746,6 +788,8 @@ function buildVillage(S, world) {
       col = nightShift(col);
       col = mix(col, vec3(0.86, 0.66, 0.26), spill * 0.5 * (1.0 - glow));
       col = mix(col, vec3(1.0, 0.78, 0.24) * 2.1, glow);
+      // the roofs in a few long strokes laid side by side down their slope, as Vincent painted them
+      if (id > 6.5) strokeCellAlong(vW, vW, dist * 2.4, T, 4.0);
       if (glow > 0.5) id = 9.0;   // each lit window a dab of its own yellow paint, not smeared by the wall's strokes
       col = applyFog(col, dist);
       writeOut(col, id, 1.0, screenDir(vW, T), seeds);
