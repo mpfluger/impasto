@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The village's roofs are painted as in the painting: long stripes down each slope side by side, in grey-green,
+  red-brown, slate blue and ochre-grey with now and then a dark line, laid by strokes narrower than the stripes
+  so each stripe stays whole. Before, they were near-black navy patches. No roof is all red any more, and the
+  walls are a greyer blue.
+- The church turned as painted, its pale gable end toward you and the nave running back to the tower, and its
+  spire a thin needle on a narrower tower, standing where the painting has it.
 - The paint is moulded as a loaded brush moulds it: each stroke has low ridges along its edges where the
   bristles pushed the paint aside, a flattened, furrowed middle, more paint where the brush landed, and a
   small lip where it lifted off. Before, each stroke was a rounded tube, highest in its middle. The relief

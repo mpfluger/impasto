@@ -330,9 +330,11 @@ export function buildWorld() {
   const nearHouse = (x, z, pad) => houses.some((h) => Math.hypot(h.x - x, h.z - z) < pad + h.rad);
   // church
   {
-    // (side on, as painted: its nave running across the view, the tower and needle at its right end)
-    const x = -46.5, z = -170.9;   // (its nave some 0.06 of the canvas long, as painted: the tower kept where it was)
-    houses.push({ x, z, y: heightAt(x, z), w: 6, d: 8, h: 7, rot: -1.76, church: true, rad: 8, seed: 0.5 });
+    // (as painted: its pale gable end toward you at the front left, the nave running back to the tower and
+    // needle at its far right end; placed so the needle stands where the painting has it)
+    const rot = -2.5, tx = -38.4, tz = -172.25;   // (the tower's foot)
+    const x = tx + Math.sin(rot) * 5.6, z = tz - Math.cos(rot) * 5.6;
+    houses.push({ x, z, y: heightAt(x, z), w: 6, d: 8, h: 7, rot, church: true, rad: 8, seed: 0.5 });
   }
   let tries = 0;
   // small houses packed close, as the painting has them: a huddle of roofs round the church

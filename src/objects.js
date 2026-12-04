@@ -737,9 +737,10 @@ function buildVillage(S, world) {
       box(xf, hs.w, hs.d, hs.h, 0.62, 2);
       gableRoof((x, y, z) => xf(-z, y, x), hs.d, hs.w, hs.h, 3.6, 0.62, 2, 3);   // (its roof pale like its needle)
       // a short tower and a tall, slender spire: the painting's needle, rising above the hills' foot
-      const tf = mk(0, hs.d / 2 + 1.6);
-      box(tf, 3.2, 3.2, hs.h + 3, 0.62, 2);
-      pyramid(tf, 3.2, hs.h + 3, 14, 0.62);
+      // (a needle, as painted: some sixty times as tall as it is wide at its foot, on a narrow tower)
+      const tf = mk(0, hs.d / 2 + 1.3);
+      box(tf, 2.6, 2.6, hs.h + 3, 0.62, 2);
+      pyramid(tf, 1.9, hs.h + 3, 16, 0.62);
     } else {
       const xf = mk(0, 0);
       box(xf, hs.w, hs.d, hs.h, hs.seed, 0);
@@ -815,21 +816,29 @@ function buildVillage(S, world) {
       // nothing pale (the village measures no pale paint at all)
       // (measured again: the walls a greyed blue-teal, #627f8a and #546e75, now and then a pale one; not lilac)
       float kw = fract(seed * 11.7);
-      vec3 nWall = kw < 0.45 ? vec3(0.42, 0.55, 0.6) : (kw < 0.85 ? vec3(0.36, 0.48, 0.52) : vec3(0.58, 0.66, 0.68));
+      vec3 nWall = kw < 0.45 ? vec3(0.4, 0.5, 0.52) : (kw < 0.85 ? vec3(0.33, 0.42, 0.45) : vec3(0.56, 0.62, 0.62));   // (greyer: measured #4c616b, #434f51)
       vec3 nRoof = k2 < 1.0 ? vec3(0.5, 0.24, 0.2) : (k2 < 2.5 ? vec3(0.14, 0.2, 0.36) : vec3(0.14, 0.3, 0.34));
       if (part > 2.5) nRoof = vec3(0.44, 0.52, 0.6);   // (the church's roof and its needle a pale blue-grey, as painted)
+      // the roofs as painted: long stripes down the slope side by side, in grey-green, red-brown, slate blue,
+      // ochre-grey and now and then a dark line (measured: #5a5e5b, #53453c, #343e4f, #6b726b); each stripe a stroke's width across, held to the roof so it stays put as you move
+      if (id > 6.5 && part < 2.5){
+        float sr = hash12(vec2(floor(vUV.x / 0.8), seed * 53.0 + step(0.0, dot(n, T)) * 7.0));   // (across the roof, along its ridge)
+        vec3 stripe = sr < 0.28 ? vec3(0.3, 0.47, 0.36) : (sr < 0.48 ? vec3(0.5, 0.3, 0.22) : (sr < 0.7 ? vec3(0.3, 0.37, 0.5) : (sr < 0.88 ? vec3(0.52, 0.5, 0.38) : vec3(0.12, 0.14, 0.26))));
+        nRoof = stripe;   // (red-brown only as stripes among the others: no roof all red)
+      }
       vec3 nb = (id > 6.5 ? nRoof : nWall) * (base / max(lum(base), 0.05)) * 0.2 + (id > 6.5 ? nRoof : nWall) * 0.8;
       base = mix(base, nb, uNight * 0.9);   // (little of the day's colour left: no lilac walls)
 
       vec3 col = shadeLit(base, n, 1.0) + lampLight(vW, base);
       if (id < 6.5) col = mix(col, base * 0.62, uNight * 0.7);   // (the painting's walls are pale whichever way they face)
       if (part > 2.5) col = mix(col, base * 0.85, uNight * 0.8);   // (and the church's pale needle too)
+      else if (id > 6.5) col = mix(col, base * 0.9, uNight * 0.7);   // (and the roofs keep their stripes' colours, lit or not)
       col = nightShift(col);
       col = mix(col, vec3(0.86, 0.66, 0.26), spill * 0.5 * (1.0 - glow));
       col = mix(col, vec3(1.0, 0.78, 0.24) * 2.1, glow);
       // the roofs in a few long strokes laid side by side down their slope, as Vincent painted them
       // and the walls in a few broad ones too, up or along them
-      strokeCellAlong(vW, vW, dist * (id > 6.5 ? 2.4 : 2.2), T, id > 6.5 ? 4.0 : 3.0);
+      strokeCellAlong(vW, vW, dist * (id > 6.5 ? 1.3 : 2.2), T, id > 6.5 ? 6.0 : 3.0);   // (the roofs' strokes narrower than their stripes, so each lies within one)
       if (glow > 0.5) id = 9.0;   // each lit window a dab of its own yellow paint, not smeared by the wall's strokes
       col = applyFog(col, dist);
       writeOut(col, id, 1.0, screenDir(vW, T), seeds);

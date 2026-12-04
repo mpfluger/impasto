@@ -162,7 +162,7 @@ export class Post {
           vec2 d = dirAt(vUv), n = vec2(-d.y, d.x);
           // look far enough along the flow to find the ends of the longest strokes, including the larger
           // ones where stroke size steps up with distance, so no stroke ever loses its ends
-          float reach = Wn * (ii == 0 ? 6.4 : (ii == 3 ? 7.0 : 5.2));
+          float reach = Wn * (ii == 0 ? 6.4 : (ii == 3 || ii == 7 ? 7.0 : 5.2));
 
           float p1 = -1e9, p2 = -1e9;                           // order of the top two strokes (higher lies on top)
           float seenA = -1.0, seenB = -1.0, seenC = -1.0;       // centres already tested (neighbouring samples often agree)
@@ -178,7 +178,7 @@ export class Post {
               if (prio == seenA || prio == seenB || prio == seenC) continue;
               seenC = seenB; seenB = seenA; seenA = prio;
               vec2 C = vec2(qi) + 0.5 + st.xy;                   // the stroke's centre, in pixels
-              if (length(P - C) > st.w * wmul * (ii == 3 ? 6.5 : 3.0)) continue;   // too far away to reach this pixel (the cypress's run long)
+              if (length(P - C) > st.w * wmul * (ii == 3 ? 6.5 : (ii == 7 ? 4.5 : 3.0))) continue;   // too far away to reach this pixel (the cypress's run long)
               vec4 lc = texture(tLic, C / uRes);
               lc.rgb = (lc.rgb + texture(tLic, (C + vec2(1.5, 0.5)) / uRes).rgb + texture(tLic, (C + vec2(-0.5, 1.5)) / uRes).rgb
                 + texture(tLic, (C + vec2(-1.5, -0.5)) / uRes).rgb + texture(tLic, (C + vec2(0.5, -1.5)) / uRes).rgb) * 0.2;
@@ -202,6 +202,7 @@ export class Post {
               if (darkDash){ W *= 0.33; Ls *= 0.55; }
               if (ii == 3){ W *= 0.95; Ls *= 1.5; }             // the cypress: long strokes sweeping up its flames
               if (ii == 0) Ls *= 1.3;                           // the sky's run long, with the wind
+              if (ii == 7) Ls *= 1.45;                          // the roofs in long stripes down their slopes, as painted
               // one fixed orientation per stroke: the smoothed field gives its line, the signed flow at its own
               // centre which way it runs, so every pixel of the stroke agrees and nothing flips
               vec2 dc = dirAt(C / uRes);
@@ -284,7 +285,7 @@ export class Post {
                 float rv = fract(sh * 3.77 + 0.13), rh = fract(sh * 11.3 + 0.57);
                 bool house = ii == 6 || ii == 7;
                 float val = rv < 0.24 ? 0.6 : (rv < 0.6 ? 1.0 : (rv < 0.88 ? 1.32 : 1.7));
-                if (house) val = mix(1.0, val, ii == 7 ? 0.7 : 0.35);   // (the roofs in a few clearly different strokes)
+                if (house) val = mix(1.0, val, ii == 7 ? 0.7 - 0.45 * uNight : 0.35);   // (the roofs in a few clearly different strokes; by night their stripes are painted already)
                 if (ii == 3) val = mix(1.0, val, 0.45);   // the cypress: dark greens close in value, its umber lines doing the drawing
                 // the land and the trees closer in value too: with strokes a fifth lighter or darker than the
                 // next, one that shifts as you move flashes, and the ground reads as gravel
