@@ -209,15 +209,14 @@ export class Post {
               vec2 dp = dot(d, dc) < 0.0 ? -d : d;
               float th = (r4 - 0.5) * 0.36;                      // no two strokes quite parallel
               dc = vec2(dc.x * cos(th) - dc.y * sin(th), dc.x * sin(th) + dc.y * cos(th));
-              // The cypress's umber is drawn along its flames' edges, as lines: a stroke turns umber if any of
-              // its length runs beside an edge (where the tree's own colour turns brown), and is laid thinner
-              // and longer than the rest, so the umber runs on in lines rather than gathering in patches.
+              // The cypress's umber is drawn along its flames' edges, as lines: the strokes that lie on an edge
+              // (the tree's own colour under them turns umber) are laid thinner and longer than the rest, so the
+              // umber runs on in lines rather than gathering in patches.
               bool umberS = false;
               if (ii == 3){
-                float bk = 0.0;
-                for (int q = -2; q <= 2; q++){ vec3 lq = texture(tLic, (C + dc * (float(q) * 0.2 * Ls)) / uRes).rgb; bk = max(bk, smoothstep(-0.09, -0.03, lq.r - lq.g)); }   // (the edge, blurred along the flow, still counts)
-                umberS = fract(sh * 8.91 + 0.47) < 0.03 + 0.9 * bk;
-                if (umberS){ W *= 0.65; Ls *= 1.25; }
+                // (the tree is painted umber under every stroke that lies on a flame's edge)
+                umberS = lc.r - lc.g > 0.04 || fract(sh * 8.91 + 0.47) < 0.03;
+                if (umberS){ W *= 0.6; Ls *= 1.8; }   // (half its length still within the reach of the search)
               }
               vec2 v = P - C;
               float y = dot(v, dc), x = dot(v, vec2(-dc.y, dc.x));
@@ -297,7 +296,7 @@ export class Post {
                 float rc = fract(sh * 5.37 + 0.21), ru = fract(sh * 17.9 + 0.33);
                 vec3 pc = rc < 0.36 ? vec3(0.06, 0.22, 0.15) : (rc < 0.61 ? vec3(0.15, 0.21, 0.17) : (rc < 0.85 ? vec3(0.11, 0.18, 0.15)
                         : (rc < 0.95 ? vec3(0.21, 0.25, 0.21) : (rc < 0.98 ? vec3(0.33, 0.32, 0.255) : vec3(0.21, 0.41, 0.45)))));
-                if (umberS) pc = ru < 0.4 ? vec3(0.27, 0.2, 0.16) : (ru < 0.75 ? vec3(0.31, 0.19, 0.13) : vec3(0.2, 0.15, 0.125));
+                if (umberS) pc = ru < 0.4 ? vec3(0.3, 0.18, 0.11) : (ru < 0.75 ? vec3(0.35, 0.2, 0.11) : vec3(0.25, 0.16, 0.1));   // (a warm red-brown, as the lines are painted)
                 float lf = clamp(lum(lc.rgb) / 0.19, 0.8, 1.25);
                 base = mix(base, pc * lf, uNight);
               }

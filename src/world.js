@@ -229,8 +229,10 @@ export function heightAt(x, z) {
     const f = dx * VIEW_F[0] + dz * VIEW_F[1], s = dx * VIEW_F[1] - dz * VIEW_F[0];
     const d = Math.hypot(s * 0.8, f > 0 ? f : f * 0.45);
     // a small flat top, then one long slope, steepest just below the top and easing out into the valley
-    const k = Math.max(0, 1 - Math.max(0, d - 4) / 105);
-    const top = 0.8 + (LOOK_H - 0.8) * k * k + fbm2(x / 30, z / 30, 2) * 1.0 * smoothstep(3, 12, d) * k;
+    // (toward the village it falls away faster below the top, so from the start you look steeply down
+    // onto the roofs at the canvas's foot, as the painting does, not onto the knoll's own slope)
+    const k = Math.max(0, 1 - Math.max(0, d - 4) / 105), p = 2 + smoothstep(-10, 20, f);
+    const top = 0.8 + (LOOK_H - 0.8) * Math.pow(k, p) + fbm2(x / 30, z / 30, 2) * 1.0 * smoothstep(3, 12, d) * k;
     h = lerp(h, top, smoothstep(0, 0.35, k));
     h = Math.max(h, lerp(h, 0.8, 1 - smoothstep(45, 85, d))); // and dry ground at its foot, down to the village
   }
@@ -328,8 +330,9 @@ export function buildWorld() {
   const nearHouse = (x, z, pad) => houses.some((h) => Math.hypot(h.x - x, h.z - z) < pad + h.rad);
   // church
   {
-    const x = -40, z = -182;
-    houses.push({ x, z, y: heightAt(x, z), w: 8, d: 17, h: 9, rot: 0.12, church: true, rad: 10, seed: 0.5 });
+    // (side on, as painted: its nave running across the view, the tower and needle at its right end)
+    const x = -49, z = -170.4;
+    houses.push({ x, z, y: heightAt(x, z), w: 6, d: 13, h: 7, rot: -1.76, church: true, rad: 8, seed: 0.5 });
   }
   let tries = 0;
   // small houses packed close, as the painting has them: a huddle of roofs round the church
@@ -365,14 +368,19 @@ export function buildWorld() {
   // has them (each a tenth or so of the canvas's width)
   {
     const eye = heightAt(START.x, START.z) + 1.65;
-    for (let k = 0, made = 0; k < 300 && made < 4; k++) {
-      const d = canvasDir(0.5 + R() * 0.45, 0.93 + R() * 0.1);
+    // (they stand on the slope below you: each on the highest ground under it, so none is sunk into the
+    // hill, its walls running on down into the slope on the lower side)
+    for (let k = 0, made = 0; k < 400 && made < 6; k++) {
+      const d = canvasDir(0.46 + R() * 0.36, 0.95 + R() * 0.1);
       let t = 8; while (t < 90 && eye + d[1] * t > heightAt(START.x + d[0] * t, START.z + d[2] * t)) t += 1;
       if (t < 34 || t >= 90) continue;
       const x = START.x + d[0] * t, z = START.z + d[2] * t;
-      const w = 3.2 + R() * 1.2, dd = 3.4 + R() * 1.4, h = 1.9 + R() * 0.6, rad = Math.hypot(w, dd) * 0.5;
+      const w = 3.6 + R() * 1.6, dd = 3.6 + R() * 1.6, h = 2.7 + R() * 0.8, rad = Math.hypot(w, dd) * 0.5;
       if (lakeField(x, z) < 1.25 || roadDistance(x, z) < rad + 1.5 || nearHouse(x, z, rad + 0.6)) continue;
-      houses.push({ x, z, y: heightAt(x, z), w, d: dd, h, rot: VIEW.yaw + (R() - 0.5) * 0.25, church: false, rad, seed: R() });
+      let y = -1e9, lo = 1e9;
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) { const g = heightAt(x + a * rad * 0.75, z + b * rad * 0.75); y = Math.max(y, g); lo = Math.min(lo, g); }
+      if (y - lo > 2.2) continue;   // (too steep: its walls would not reach down to the ground)
+      houses.push({ x, z, y, w, d: dd, h, rot: VIEW.yaw + (R() - 0.5) * 0.25, church: false, rad, seed: R() });
       made++;
     }
   }
@@ -563,11 +571,15 @@ export function buildWorld() {
       // and none of the grove's gnarled olives stands in the painting's view at all: its trees are the round ones
       else if (dep > 0 && dep < 200 && u > -0.1 && u < 1.1 && v > 0.55 && !o.round) olives.splice(i, 1);
     }
+    // (none of them standing where it would hide a house from the start: the painting shows its village
+    // between its trees)
     place(120, 0.42, 1.25, 0.69, 0.8, 1.5, 2.1, 1.5);    // the band below the hills, between them and the village
-    place(40, 0.35, 1.15, 0.75, 1.0, 0.7, 1.1, 2.2);     // among the houses
+    place(40, 0.35, 1.15, 0.75, 1.0, 0.7, 1.1, 2.2, false, 14, true);     // among the houses
     place(70, 0.45, 1.02, 0.8, 0.97, 1.0, 1.6, 1.2, false, 14, true);   // and packed in between them, never hiding one, as in the painting's village
-    place(14, -0.2, 0.15, 0.86, 1.0, 0.7, 1.0, 2.0, true);   // bushes at the lower left, yellow-green as painted
-    place(7, -0.02, 0.16, 0.95, 1.02, 0.5, 0.7, 1.3, true, 7);   // and a row of them right along the canvas's foot
+    // bushes at the lower left, yellow-green as painted, broad (each some 0.07-0.1 of the canvas's width) and
+    // filling the corner up to the cypress
+    place(16, -0.2, 0.15, 0.9, 1.02, 1.2, 1.6, 1.4, true);
+    place(8, -0.02, 0.16, 0.97, 1.04, 1.1, 1.5, 1.2, true, 7);   // and a row of them right along the canvas's foot
     // Beyond the painting's frame the land goes on as Vincent painted it: rows of the same round,
     // blue-green trees along the fields, all round the valley.
     for (let k = 0, rows = 0; k < 1500 && rows < 80; k++) {

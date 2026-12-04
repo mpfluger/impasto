@@ -292,6 +292,23 @@ vec3 rotAxis(vec3 v, vec3 k, float a){ float c = cos(a), s = sin(a); return v * 
 // all but decides it: where the strokes ran one way and their courses another, they broke up into
 // short dabs, like gravel.
 float flowW(float w){ return w * w * w; }
+// The great spiral is drawn out into an oval along a tilt, as painted, its eye a short run of strokes
+// along the oval's length rather than rings narrowing to a point. Offsets from a vortex's centre are
+// taken in its oval's frame (x along its length), in radians scaled so the oval comes out round.
+const float EYE_E = 1.2, EYE_T = 2.1, EYE_R = 0.2;   // the oval's aspect, its tilt, and its eye (of the vortex's radius)
+float ovalE(int i){ return i == 0 ? EYE_E : 1.0; }
+vec2 ovalA(int i){ return i == 0 ? vec2(cos(EYE_T), sin(EYE_T)) : vec2(1.0, 0.0); }
+vec2 ovalQ(int i, vec3 d){
+  vec2 q = vec2(dot(d, uVU[i]), dot(d, uVV[i])), a = ovalA(i);
+  q *= acos(clamp(dot(d, uVC[i]), -1.0, 1.0)) / max(length(q), 1e-6);   // (as an angle, not its sine)
+  return vec2(dot(q, a) / ovalE(i), dot(q, vec2(-a.y, a.x)) * ovalE(i));
+}
+// a direction in the oval's frame, in the world
+vec3 ovalVec(int i, vec2 o){ vec2 a = ovalA(i), r = vec2(o.x * ovalE(i), o.y / ovalE(i)); vec2 q = a * r.x + vec2(-a.y, a.x) * r.y; return uVU[i] * q.x + uVV[i] * q.y; }
+vec3 ovalDir(int i, vec2 o){
+  vec3 q = ovalVec(i, o); float l = length(q);
+  return l < 1e-7 ? uVC[i] : uVC[i] * cos(l) + q / l * sin(l);
+}
 // where d lies from star j, in radii of its halo (1e3 when nowhere near); the painting's own are round on the canvas
 float starX(int j, vec3 d, vec3 cvd){
   vec4 S = uStars[j];
@@ -364,7 +381,9 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
     float fall = exp(-rr * rr);
     wd = rotAxis(wd, c, (P.y + t * P.w * 0.003) * fall);
     vec3 q = d - c * ca; float ql = length(q);
-    float phi = atan(dot(q, uVV[i]), dot(q, uVU[i]));
+    vec2 o = ovalQ(i, d); float ro = length(o);
+    float phi = atan(o.y, o.x);
+    if (i == 0) rr = ro / P.x;   // (the great spiral's bands follow its oval)
     // the bands turn slowly, at about the pace of the courses of strokes (see strokeCellSky),
     // so the strokes carry their colour round instead of colour sliding beneath them
     float ph = rr * 3.4 + phi / 6.2831 * P.z - t * P.w * 0.007 * P.z / 6.2831;   // slow, so strokes laid minutes apart still agree
@@ -374,7 +393,14 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
     if (i == 1){ small = fall; smallBand = band; }   // and the smaller one curling below it, to the right
     vec3 rot = cross(c, d); float rl = length(rot);
     vec3 rad = ql > 1e-4 ? -q / ql : vec3(0.0);
-    if (rl > 1e-5) tang += normalize(rot / rl + rad * 0.3) * flowW(fall * 3.0);
+    if (i == 0 && rl > 1e-5){
+      // round the oval, and in its eye along its length
+      vec3 to = ovalVec(i, vec2(-o.y, o.x)), ax = ovalVec(i, vec2(1.0, 0.0));
+      to = normalize(to + 1e-7) * sign(dot(to, rot) + 1e-9);
+      ax = normalize(ax) * sign(dot(ax, rot) + 1e-9);
+      rot = mix(to, ax, smoothstep(EYE_R * 1.1, EYE_R * 0.85, rr)) * rl;
+    }
+    if (rl > 1e-5) tang += normalize(rot / rl + rad * 0.3 * smoothstep(EYE_R * (i == 0 ? 0.9 : 0.0), EYE_R * (i == 0 ? 1.3 : 0.01), rr)) * flowW(fall * 3.0);
     vsum += fall;
   }
   tang += windT * flowW(0.45 + max(0.0, 1.0 - vsum));
@@ -573,6 +599,28 @@ void waveStroke(vec3 d, float F){
   vec3 vc = (viewMatrix * vec4(cen, 0.0)).xyz, vp = (viewMatrix * vec4(d, 0.0)).xyz;
   gS = vec4(toScreen(vc) - toScreen(vp), floor(fract(hj * 7.31 + k * 0.137 + 0.77) * 1024.0) / 1024.0, uPxScale / F);
 }
+// the great spiral's courses: ovals round its eye, and in the eye straight courses along its length
+void ovalStroke(vec3 d, int vi, float F){
+  float ringW = 1.0 / F, salt = float(vi);
+  vec2 o = ovalQ(vi, d), oc; float ro = length(o), k, hj;
+  if (ro < EYE_R * uVP[vi].x){
+    k = floor(o.y / ringW); float hk = hash12(vec2(k, salt * 7.0 + 90.5)), Lc = ringW * 3.6;
+    float j = floor(o.x / Lc + hk * 3.0); hj = hash12(vec2(k * 13.1 + j, salt * 3.0 + 91.0));
+    oc = vec2((j + 0.5 + (hj - 0.5) * 0.3 - hk * 3.0) * Lc, (k + 0.5 + (hj - 0.5) * 0.25) * ringW);
+    k += 500.0;
+  } else {
+    k = floor(ro / ringW); float rk = (k + 0.5) * ringW, phi = atan(o.y, o.x);
+    float n = max(3.0, floor(6.2831 * rk / (ringW * 3.6)));
+    float hk = hash12(vec2(k, salt * 7.0 + 0.5));
+    float j = floor(phi / 6.2831 * n + hk * 3.0);
+    hj = hash12(vec2(k * 13.1 + mod(j, n), salt * 3.0 + 1.0));
+    float phc = (j + 0.5 + (hj - 0.5) * 0.3 - hk * 3.0) / n * 6.2831, rc = rk + (hj - 0.5) * ringW * 0.25;
+    oc = rc * vec2(cos(phc), sin(phc));
+  }
+  vec3 cen = ovalDir(vi, oc);
+  vec3 vc = (viewMatrix * vec4(cen, 0.0)).xyz, vp = (viewMatrix * vec4(d, 0.0)).xyz;
+  gS = vec4(toScreen(vc) - toScreen(vp), floor(fract(hj * 7.31 + k * 0.137 + salt * 0.311) * 1024.0) / 1024.0, uPxScale / F);
+}
 void strokeCellSky(vec3 d, float F){
   int src = skySource(d);
   if (src >= 200){                                                // round a star
@@ -585,6 +633,7 @@ void strokeCellSky(vec3 d, float F){
   }
   if (src == 100){ waveStroke(d, F); return; }
   if (src < 0){ ringStroke(d, vec3(0.0, 1.0, 0.0), vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0), F, 11.0); return; }
+  if (src == 0){ ovalStroke(d, 0, F); return; }
   if (acos(clamp(dot(d, uVC[src]), -1.0, 1.0)) < 0.7 / F){ strokeCellDir(d, F); return; }   // the very eye of a vortex
   ringStroke(d, uVC[src], uVU[src], uVV[src], F, float(src));
 }

@@ -8,7 +8,8 @@
   colours, so each halo dissolves into the sky instead of ending at an edge.
 - The sky's swirl redrawn after the painting: the great spiral and the smaller one curling below it
   to the right each wind in pale arms of light greyed blue with deep cobalt between them, set where
-  the painting has them. The wave runs under the small spiral instead of through it, and a second,
+  the painting has them. The great spiral is drawn out into a tilted oval, its eye a short run of
+  strokes along its length, so it winds in an S rather than narrowing to a point like a whirlpool. The wave runs under the small spiral instead of through it, and a second,
   fainter pale band arcs down the upper left into the great spiral. The night sky's ground is the
   painting's measured blues, its deep strokes Prussian and cobalt rather than grey.
 - The sky's strokes always run along their rows: each part of the sky follows the one feature that
@@ -28,7 +29,14 @@
   windows, each a big squarish dab of yellow with a warm haze round it; outlines painted in deep
   blues some five pixels wide, swelling and thinning and wavering a little, as if drawn by hand,
   instead of a thin near-black line; and roofs laid in a few long, clearly different strokes down
-  their slope.
+  their slope. The church stands side on, as painted, smaller, its nave running across the view and
+  its tower and needle at the right end, its roof and needle a pale blue-grey. Trees among the
+  houses no longer stand where they would hide one.
+- The knoll falls away faster below its top toward the village, so from the start you look steeply
+  down onto roofs at the canvas's foot, as in the painting, instead of onto the knoll's own slope.
+  Those houses stand on the highest ground under them, never sunk into the hill.
+- The yellow-green bushes at the lower left are broad, filling the corner up to the cypress as
+  painted, and the low land by night is a darker slate, as measured.
 - The round trees and bushes are each painted in a handful of long strokes curving round the crown,
   one ring inside another in their own colours, instead of a heap of small dabs. Their strokes are
   as wide on the canvas as the land's, some 0.65% of its height, however big the tree. The trees
@@ -39,8 +47,10 @@
   between them where they part. It has no outline. It is painted in long strokes, some 0.8% of the
   canvas high across and six to ten times as long, sweeping up the flames. Each stroke is its own
   paint, taken from those measured on the painting: deep green, dull and near-black greens, now and
-  then olive or teal, and umber. The umber is drawn along the flames' edges in thinner, longer
-  strokes, so it runs in lines rather than gathering in patches.
+  then olive or teal, and umber. The umber is laid as lines along every flame's edge, hidden ones
+  too, so they cross the flames in front as in the painting: each stroke whose centre lies on an
+  edge is umber, thinner and longer than the rest, so the lines run on up the flames rather than
+  gathering in patches.
 - The village's ground is no longer open: dark round trees are packed in between the houses, as in
   the painting, though none stands where it would hide a house from the start.
 - No outline round the trees' crowns, as in the painting.

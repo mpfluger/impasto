@@ -185,6 +185,7 @@ function buildTerrain(S, world) {
       vec3 col = shadeLit(base, n, ao);
       // the far hills turn away from the moon, but the painting gives them their blues all the same
       col = mix(col, base * 0.95, uNight * max(mt * 0.7, 0.45));   // (and the land its deep blue-greens)
+      col *= 1.0 - 0.2 * uNight * (1.0 - mt);   // (the low land by night a fifth darker still, as measured: slate, not pale)
       col += lampLight(vW, base);
       col = nightShift(col);
       col = applyFog(col, dist);
@@ -286,47 +287,58 @@ const CYPRESS_SPIRE = [[1.06, 0.2, 0.05], [0.6, 0.199, 0.048], [0.5, 0.197, 0.04
 // between them up where they part)
 const CYPRESS_BODY = [[1.06, 0.116, 0.42], [1.0, 0.116, 0.4], [0.9, 0.119, 0.36], [0.8, 0.122, 0.32], [0.75, 0.13, 0.29],
   [0.7, 0.155, 0.262], [0.65, 0.15, 0.248], [0.6, 0.146, 0.245], [0.5, 0.146, 0.242], [0.4, 0.158, 0.234], [0.35, 0.165, 0.226], [0.32, 0.19, 0.225]];
+const cypSpire = (v) => {
+  let k = 0; while (k < CYPRESS_SPIRE.length - 2 && CYPRESS_SPIRE[k + 1][0] > v) k++;
+  const [v0, u0, w0] = CYPRESS_SPIRE[k], [v1, u1, w1] = CYPRESS_SPIRE[k + 1], f = Math.min(1, Math.max(0, (v - v0) / (v1 - v0)));
+  return [u0 + (u1 - u0) * f, w0 + (w1 - w0) * f];
+};
+const cypBody = (v) => {
+  let k = 0; while (k < CYPRESS_BODY.length - 2 && CYPRESS_BODY[k + 1][0] > v) k++;
+  const [v0, l0, r0] = CYPRESS_BODY[k], [v1, l1, r1] = CYPRESS_BODY[k + 1], f = Math.min(1, Math.max(0, (v - v0) / (v1 - v0)));
+  return [l0 + (l1 - l0) * f, r0 + (r1 - r0) * f];
+};
+const CYP_VF = 1.06;   // (the canvas's foot, a little below its edge, where the tongues stand)
+// the tongues: the spire first, then the body (a little behind everything, and just inside the outline, so the
+// flames' own edges draw the tree's contour), then the flames; the first two take their depth from the tree
+const cypTongues = (D) => [[0.2, 0.199, 0.07, 0.05, D, 0, 0], [0.29, 0.207, 0.32, 0, D + 0.9, 0, 0], ...CYPRESS_TONGUES];
+// tongue k at t (0 at its foot, 1 at its tip) -> [u, v, half width] on the canvas
+function cypAlong([uf, ut, vt, hw, , ph, hook, inside = 0], k, t) {
+  const v = CYP_VF + (vt - CYP_VF) * t;
+  if (k === 0) { const [u, w] = cypSpire(v); return [u, v, w]; }
+  if (k === 1) { const [l, r] = cypBody(v); return [(l + r) / 2, v, ((r - l) / 2) * 0.94 * Math.min(1, (1 - t) * 6)]; }
+  const sw = Math.sin(t * 4.6 + ph) * 0.026 * Math.sin(Math.PI * Math.min(1, t * 1.1));   // a broad S, as a flame sways
+  const hk = Math.pow(Math.max(0, t - 0.5) / 0.5, 2) * 0.025 * hook;   // and curls over at its tip
+  // a flame's shape: full to half way up, then rounding in to its point (convex like a candle's flame,
+  // as the painting's are: never drawn in to a thorn)
+  const e = Math.max(0, (t - 0.55) / 0.45);
+  const w = hw * (1 - e * e) * (0.94 + 0.06 * Math.sin(t * 7.0 + ph * 2.0));
+  // (kept inside the tree's measured left edge; on the right the flames make the outline)
+  let u = uf + (ut - uf) * Math.pow(t, 1.3) + sw + hk;
+  if (v > 0.32) u = Math.max(u, cypBody(v)[0] + w * 0.5);
+  if (inside) u = Math.min(u, cypBody(v)[1] - w * 0.6);
+  return [u, v, w];
+}
+// The painting's umber lines run along every flame's edges, the hidden ones too, so they cross the
+// flames in front as they do in the painting: each flame's edges (not the spire's, which is the tree's
+// outline, nor the body's), [u, v, half width]
+// at NE heights evenly spaced from its foot to its tip, for the shader.
+const CYP_NE = 17;
+const CYP_EDGES = cypTongues(0).flatMap((tg, k) => (k < 2 ? [] : Array.from({ length: CYP_NE }, (_, i) => cypAlong(tg, k, i / (CYP_NE - 1)))));
+const CYP_NT = CYP_EDGES.length / CYP_NE;
 function paintedCypressGeometry(c) {
   const tf = Math.tan((VIEW.vfov * Math.PI) / 360), K = 2 * tf * VIEW.aspect;
   const xs = (u) => (u - 0.5) * K, ys = (v) => ((0.5 - v) * 2 + VIEW.shift) * tf;
   const xo = xs(c.u) * c.D, H = c.h;
   // a point on the canvas at a depth -> metres in the tree's frame (x right, z toward the eye)
   const at = (u, v, d) => [xs(u) * d - xo, c.eyeY + ys(v) * d - c.y, c.D - d];
-  const spire = (v) => {
-    let k = 0; while (k < CYPRESS_SPIRE.length - 2 && CYPRESS_SPIRE[k + 1][0] > v) k++;
-    const [v0, u0, w0] = CYPRESS_SPIRE[k], [v1, u1, w1] = CYPRESS_SPIRE[k + 1], f = Math.min(1, Math.max(0, (v - v0) / (v1 - v0)));
-    return [u0 + (u1 - u0) * f, w0 + (w1 - w0) * f];
-  };
-  const body = (v) => {
-    let k = 0; while (k < CYPRESS_BODY.length - 2 && CYPRESS_BODY[k + 1][0] > v) k++;
-    const [v0, l0, r0] = CYPRESS_BODY[k], [v1, l1, r1] = CYPRESS_BODY[k + 1], f = Math.min(1, Math.max(0, (v - v0) / (v1 - v0)));
-    return [l0 + (l1 - l0) * f, r0 + (r1 - r0) * f];
-  };
-  // the spire first, then the body (a little behind everything, and just inside the outline, so the
-  // flames' own edges draw the tree's contour), then the flames
-  const tongues = [[0.2, 0.199, 0.07, 0.05, c.D, 0, 0], [0.29, 0.207, 0.32, 0, c.D + 0.9, 0, 0], ...CYPRESS_TONGUES];
+  const tongues = cypTongues(c.D);
   const pos = [], nor = [], tan = [], info = [], idx = [], flame = [], round = [];
-  const SEG = 12, VF = 1.06;
+  const SEG = 12, VF = CYP_VF;
   let base = 0;
-  tongues.forEach(([uf, ut, vt, hw, d, ph, hook, inside = 0], k) => {
+  tongues.forEach((tg, k) => {
+    const [uf, , vt, hw, d] = tg;
     const main = k === 0, mass = k === 1, RINGS = main ? 64 : 36;
-    // -> [u, v, half width] along the tongue, t from foot to tip
-    const along = (t) => {
-      const v = VF + (vt - VF) * t;
-      if (main) { const [u, w] = spire(v); return [u, v, w]; }
-      if (mass) { const [l, r] = body(v); return [(l + r) / 2, v, ((r - l) / 2) * 0.94 * Math.min(1, (1 - t) * 6)]; }
-      const sw = Math.sin(t * 4.6 + ph) * 0.026 * Math.sin(Math.PI * Math.min(1, t * 1.1));   // a broad S, as a flame sways
-      const hk = Math.pow(Math.max(0, t - 0.5) / 0.5, 2) * 0.025 * hook;   // and curls over at its tip
-      // a flame's shape: full to half way up, then rounding in to its point (convex like a candle's flame,
-      // as the painting's are: never drawn in to a thorn)
-      const e = Math.max(0, (t - 0.55) / 0.45);
-      const w = hw * (1 - e * e) * (0.94 + 0.06 * Math.sin(t * 7.0 + ph * 2.0));
-      // (kept inside the tree's measured left edge; on the right the flames make the outline)
-      let u = uf + (ut - uf) * Math.pow(t, 1.3) + sw + hk;
-      if (v > 0.32) u = Math.max(u, body(v)[0] + w * 0.5);
-      if (inside) u = Math.min(u, body(v)[1] - w * 0.6);
-      return [u, v, w];
-    };
+    const along = (t) => cypAlong(tg, k, t);   // -> [u, v, half width] along the tongue, t from foot to tip
     // below the canvas each tongue goes straight on down into the ground (wherever the slope has it)
     const cy = Math.cos(c.rot), sy = Math.sin(c.rot);
     const [fx, , fz] = at(uf, VF, d), gy = heightAt(c.x + fx * cy + fz * sy, c.z - fx * sy + fz * cy) - 0.8;
@@ -395,8 +407,23 @@ function buildCypresses(S, world) {
     }`, /* glsl */ `
     varying vec3 vW; varying vec3 vN; varying vec3 vT; varying float vH; varying float vRnd; varying vec3 vInfo; varying vec3 vRest;
     varying vec3 vFlame; varying vec3 vRound; varying vec3 vRoundV;
+    const int NE = ${CYP_NE}, NT = ${CYP_NT};
+    const vec3 EDGE[${CYP_EDGES.length}] = vec3[](${CYP_EDGES.map(([u, v, w]) => `vec3(${u.toFixed(4)}, ${v.toFixed(4)}, ${w.toFixed(4)})`).join(', ')});
+    // how far (in canvas widths) the canvas point uv lies from the nearest edge of any flame
+    float flameEdge(vec2 uv){
+      float best = 1e3;
+      for (int k = 0; k < NT; k++){
+        float v0 = EDGE[k * NE].y, v1 = EDGE[k * NE + NE - 1].y;
+        if (uv.y > v0 || uv.y < v1) continue;
+        float t = (v0 - uv.y) / (v0 - v1) * float(NE - 1); int i0 = min(int(t), NE - 2);
+        vec3 e = mix(EDGE[k * NE + i0], EDGE[k * NE + i0 + 1], t - float(i0));
+        best = min(best, min(abs(uv.x - e.x + e.z), abs(uv.x - e.x - e.z)));
+      }
+      return best;
+    }
     void main(){
       vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+      float umberS = 0.0;   // (1 where this pixel's stroke is one of the umber lines)
       float dist = length(cameraPosition - vW);
       vec2 seeds = strokeSeeds(vRest, dist);
       if (vFlame.z > 0.0){
@@ -416,6 +443,9 @@ function buildCypresses(S, world) {
         float uC = (i + 0.5 + (hj - 0.5) * 0.3) * su;
         float vC = (jj + 0.5 - hi + (fract(hj * 13.7) - 0.5) * 0.3) * Lk;
         vec3 cw = vRest + vRound * (uC - vFlame.x) + vRoundV * (vC - vFlame.y);
+        // a stroke whose centre lies on a flame's edge is umber, the whole stroke: so the lines run on up
+        // the flames, a stroke at a time
+        umberS = step(flameEdge(vec2(uC, vC)), su * 0.4);
         strokeFromCentre(cw + (vW - vRest), fract(hj * 3.71 + hi * 1.37), length(vRound) * su, vW);
       } else strokeCellAlong(vRest, vW, dist, vT, 5.0);   // long strokes up the flames
       vec3 V = normalize(cameraPosition - vW);
@@ -435,7 +465,9 @@ function buildCypresses(S, world) {
       base = mix(base, umber * 0.8, smoothstep(0.7, 0.76, seeds.y) * 0.5 * (1.0 - uNight));   // (by night none in patches: the umber is drawn along the flames' edges)
       float rim = 1.0 - abs(dot(n, V));
       float edgeLine = smoothstep(0.52, 0.8, rim) * (0.8 + 0.2 * vInfo.x) * step(vInfo.z, 1.5);   // each tongue drawn round in umber
-      base = mix(base, mix(umber, vec3(0.36, 0.17, 0.08), uNight), edgeLine * 0.85);   // (by night a deep red-brown, as measured)
+      edgeLine *= 1.0 - uNight;   // (by night no rim of its own: the umber lines are strokes)
+      base = mix(base, umber, edgeLine * 0.85);
+      base = mix(base, vec3(0.4, 0.2, 0.09), umberS * uNight);   // (read by the stroke pass, which paints the stroke umber)
       vec3 col = shadeLit(base * mix(1.35, 1.15, uNight), n, mix(0.6, 1.0, smoothstep(0.0, 0.3, vH)));
       col = mix(col, base, uNight * 0.6);   // by night the painting keeps its colours, not the moon's
       col += lampLight(vW, base) * 0.6;
@@ -646,14 +678,14 @@ function buildVillage(S, world) {
       quad(A, D, C, B, [0, ground], [0, h], [len, h], [len, ground], [seed, h, len, part], tan);
     }
   };
-  const gableRoof = (xf, w, d, h, rh, seed, wallPart) => {
+  const gableRoof = (xf, w, d, h, rh, seed, wallPart, roofPart = 1) => {
     const hw = w / 2 + 0.45, hd = d / 2 + 0.45;
     const ridgeA = xf(-hw, h + rh, 0), ridgeB = xf(hw, h + rh, 0);
     const eA1 = xf(-hw, h - 0.2, hd), eB1 = xf(hw, h - 0.2, hd), eA2 = xf(-hw, h - 0.2, -hd), eB2 = xf(hw, h - 0.2, -hd);
     const s1 = new V3().subVectors(eA1, ridgeA).normalize(), s2 = new V3().subVectors(eA2, ridgeA).normalize();
     const L = Math.hypot(hd, rh + 0.2);
-    quad(ridgeA, eA1, eB1, ridgeB, [0, 0], [0, L], [w, L], [w, 0], [seed, h, w, 1], s1);
-    quad(ridgeB, eB2, eA2, ridgeA, [0, 0], [0, L], [w, L], [w, 0], [seed, h, w, 1], s2);
+    quad(ridgeA, eA1, eB1, ridgeB, [0, 0], [0, L], [w, L], [w, 0], [seed, h, w, roofPart], s1);
+    quad(ridgeB, eB2, eA2, ridgeA, [0, 0], [0, L], [w, L], [w, 0], [seed, h, w, roofPart], s2);
     // gable ends (wall)
     const g1 = [xf(-w / 2, h, -d / 2), xf(-w / 2, h, d / 2), xf(-w / 2, h + rh, 0)];
     const g2 = [xf(w / 2, h, d / 2), xf(w / 2, h, -d / 2), xf(w / 2, h + rh, 0)];
@@ -703,7 +735,7 @@ function buildVillage(S, world) {
     } else if (hs.church) {
       const xf = mk(0, 0);
       box(xf, hs.w, hs.d, hs.h, 0.62, 2);
-      gableRoof((x, y, z) => xf(-z, y, x), hs.d, hs.w, hs.h, 3.6, 0.62, 2);
+      gableRoof((x, y, z) => xf(-z, y, x), hs.d, hs.w, hs.h, 3.6, 0.62, 2, 3);   // (its roof pale like its needle)
       // a short tower and a tall, slender spire: the painting's needle, rising above the hills' foot
       const tf = mk(0, hs.d / 2 + 1.6);
       box(tf, 3.2, 3.2, hs.h + 3, 0.62, 2);
@@ -785,12 +817,13 @@ function buildVillage(S, world) {
       float kw = fract(seed * 11.7);
       vec3 nWall = kw < 0.45 ? vec3(0.42, 0.55, 0.6) : (kw < 0.85 ? vec3(0.36, 0.48, 0.52) : vec3(0.58, 0.66, 0.68));
       vec3 nRoof = k2 < 1.0 ? vec3(0.5, 0.24, 0.2) : (k2 < 2.5 ? vec3(0.14, 0.2, 0.36) : vec3(0.14, 0.3, 0.34));
-      if (part > 2.5) nRoof = vec3(0.18, 0.24, 0.42);
+      if (part > 2.5) nRoof = vec3(0.44, 0.52, 0.6);   // (the church's roof and its needle a pale blue-grey, as painted)
       vec3 nb = (id > 6.5 ? nRoof : nWall) * (base / max(lum(base), 0.05)) * 0.2 + (id > 6.5 ? nRoof : nWall) * 0.8;
       base = mix(base, nb, uNight * 0.9);   // (little of the day's colour left: no lilac walls)
 
       vec3 col = shadeLit(base, n, 1.0) + lampLight(vW, base);
       if (id < 6.5) col = mix(col, base * 0.62, uNight * 0.7);   // (the painting's walls are pale whichever way they face)
+      if (part > 2.5) col = mix(col, base * 0.85, uNight * 0.8);   // (and the church's pale needle too)
       col = nightShift(col);
       col = mix(col, vec3(0.86, 0.66, 0.26), spill * 0.5 * (1.0 - glow));
       col = mix(col, vec3(1.0, 0.78, 0.24) * 2.1, glow);
