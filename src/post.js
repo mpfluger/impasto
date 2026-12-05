@@ -217,7 +217,7 @@ export class Post {
               if (ii == 3){
                 // (the tree is painted umber under every stroke that lies on a flame's edge)
                 umberS = lc.r - lc.g > 0.04 || fract(sh * 8.91 + 0.47) < 0.03;
-                if (umberS){ W *= 0.6; Ls *= 1.8; }   // (half its length still within the reach of the search)
+                if (umberS){ W *= 0.45; Ls *= 2.2; }   // (thin and long, so they join into lines; half its length still within the reach of the search)
               }
               vec2 v = P - C;
               float y = dot(v, dc), x = dot(v, vec2(-dc.y, dc.x));
@@ -286,7 +286,7 @@ export class Post {
                 bool house = ii == 6 || ii == 7;
                 float val = rv < 0.24 ? 0.6 : (rv < 0.6 ? 1.0 : (rv < 0.88 ? 1.32 : 1.7));
                 if (house) val = mix(1.0, val, ii == 7 ? 0.7 - 0.45 * uNight : 0.35);   // (the roofs in a few clearly different strokes; by night their stripes are painted already)
-                if (ii == 3) val = mix(1.0, val, 0.45);   // the cypress: dark greens close in value, its umber lines doing the drawing
+                if (ii == 3) val = mix(1.0, val, 0.28);   // the cypress: dark greens close in value, its umber lines doing the drawing
                 // the land and the trees closer in value too: with strokes a fifth lighter or darker than the
                 // next, one that shifts as you move flashes, and the ground reads as gravel
                 if (ii == 1 || ii == 2 || ii == 4) val = mix(1.0, val, 0.35);
@@ -304,7 +304,7 @@ export class Post {
                 vec3 pc = rc < 0.36 ? vec3(0.07, 0.21, 0.16) : (rc < 0.61 ? vec3(0.16, 0.22, 0.18) : (rc < 0.85 ? vec3(0.14, 0.17, 0.16)
                         : (rc < 0.95 ? vec3(0.21, 0.25, 0.21) : (rc < 0.98 ? vec3(0.33, 0.32, 0.255) : vec3(0.2, 0.36, 0.38)))));
                 // (the lines a greyed umber, measured #39332b and #4e3c31: brown, not red)
-                if (umberS) pc = ru < 0.4 ? vec3(0.27, 0.21, 0.16) : (ru < 0.75 ? vec3(0.32, 0.24, 0.18) : vec3(0.22, 0.19, 0.16));
+                if (umberS) pc = ru < 0.4 ? vec3(0.31, 0.22, 0.15) : (ru < 0.75 ? vec3(0.36, 0.25, 0.16) : vec3(0.25, 0.2, 0.15));
                 float lf = clamp(lum(lc.rgb) / 0.19, 0.8, 1.12);
                 base = mix(base, pc * lf, uNight);
               }

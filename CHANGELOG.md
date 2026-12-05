@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- The big dark hill at the right is flat-topped and falls steeply on its left, as painted, rather than a dome.
+- The great spiral's arms wind more loosely, so its eye is the broad hook the painting has, and its strokes
+  alternate pale and dark one by one rather than in soft bands; its darks are less violet, as measured.
+- The wave's tail over the hills at the right is laid in strokes that are each either pale sage or a
+  saturated teal-blue, as measured, instead of mid-greys.
+- The cypress's umber lines are thinner and longer, so they join into lines along the flames; its strokes
+  are closer in value, the big flame's tip stands where painted, and the tree's body closes the gap beside
+  the spire.
+- The church stands more squarely gable-on, its gable steep and pale and its roof deep blue, with the needle
+  as tall as painted.
+- A low nearer hill at the far left, painted as a hill, where a far plain showed as fine grey mush; the
+  bushes at the lower left are olive and deep blue rather than pale yellow.
 - The great spiral redrawn to the painting's measure: a broad coil nearly as wide as it is tall, standing a
   little higher and to the right, where before it was a tall tilted oval half again too high. The sky beyond
   its outer coil now runs level instead of twisting round it, and a pale arm sweeps in from the upper left,

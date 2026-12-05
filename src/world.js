@@ -83,12 +83,14 @@ const LOOK_H = 17; // the knoll's top, some 15 m above the village
 // The hills across the valley, one by one, as the painting draws them seen from the knoll: where each one's
 // crest stands on the canvas [u, v] (measured on a grid over MoMA's photograph), how far it reaches to
 // either side (in canvas widths), and how far off it stands (metres). Low far hills at the left and behind
-// the cypress, a low one right of the cypress, the rounded hill right of the spire, the long ridge in front
-// at the right with the big dark hill rising behind it; and more past the canvas's edges. Nearer hills
-// stand in front of farther ones, so their outlines cross, as in the painting.
+// the cypress (and a low, nearer one in front of them at the far left, its rolling side painted in bold
+// strokes, not a far plain), a low one right of the cypress, the rounded hill right of the spire, the long ridge in front
+// at the right with the big dark hill rising behind it (flat-topped, falling steeply on its left, as painted);
+// and more past the canvas's edges. Nearer hills stand in front of farther ones, so their outlines cross,
+// as in the painting.
 const HILLS = [ // u, crest v, reach left, reach right, distance, roundness (1: a dome; less: flatter on top)
-  [-0.32, 0.69, 0.14, 0.14, 560, 1], [0.0, 0.706, 0.18, 0.13, 430, 1], [0.25, 0.703, 0.18, 0.17, 660, 1], [0.445, 0.688, 0.09, 0.075, 520, 0.6],
-  [0.665, 0.627, 0.23, 0.16, 470, 1], [0.9, 0.618, 0.22, 0.22, 400, 0.5], [0.955, 0.505, 0.17, 0.2, 610, 1], [1.27, 0.64, 0.14, 0.15, 520, 1],
+  [-0.32, 0.69, 0.14, 0.14, 560, 1], [0.0, 0.706, 0.18, 0.13, 430, 1], [0.04, 0.735, 0.16, 0.12, 260, 0.8], [0.25, 0.703, 0.18, 0.17, 660, 1], [0.445, 0.688, 0.09, 0.075, 520, 0.6],
+  [0.665, 0.627, 0.23, 0.16, 470, 1], [0.9, 0.618, 0.22, 0.22, 400, 0.5], [0.96, 0.508, 0.09, 0.2, 610, 0.3], [1.27, 0.64, 0.14, 0.15, 520, 1],
 ].map(([u, v, wl, wr, D, p]) => {
   const t = Math.tan((VIEW.vfov * Math.PI) / 360), K = 2 * t * VIEW.aspect;
   const top = LOOK_H + 1.65 + (0.5 + VIEW.shift / 2 - v) * 2 * t * D;
@@ -332,9 +334,9 @@ export function buildWorld() {
   {
     // (as painted: its pale gable end toward you at the front left, the nave running back to the tower and
     // needle at its far right end; placed so the needle stands where the painting has it)
-    const rot = -2.5, tx = -38.4, tz = -172.25;   // (the tower's foot)
+    const rot = -2.8, tx = -38.4, tz = -172.25;   // (the tower's foot)
     const x = tx + Math.sin(rot) * 5.6, z = tz - Math.cos(rot) * 5.6;
-    houses.push({ x, z, y: heightAt(x, z), w: 6, d: 8, h: 7, rot, church: true, rad: 8, seed: 0.5 });
+    houses.push({ x, z, y: heightAt(x, z), w: 7, d: 8, h: 7, rot, church: true, rad: 8, seed: 0.5 });
   }
   let tries = 0;
   // small houses packed close, as the painting has them: a huddle of roofs round the church

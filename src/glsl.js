@@ -390,7 +390,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
     if (i == 0) rr = ro / P.x;   // (the great spiral's bands follow its oval)
     // the bands turn slowly, at about the pace of the courses of strokes (see strokeCellSky),
     // so the strokes carry their colour round instead of colour sliding beneath them
-    float ph = rr * 3.4 + phi / 6.2831 * P.z - t * P.w * 0.007 * P.z / 6.2831;   // slow, so strokes laid minutes apart still agree
+    float ph = rr * (i == 0 ? 2.5 : 3.4) + phi / 6.2831 * P.z - t * P.w * 0.007 * P.z / 6.2831;   // slow, so strokes laid minutes apart still agree
     float band = 0.5 + 0.5 * cos(6.2831 * ph + snoise(d * 5.0 + float(i) * 3.7) * 1.4);
     bands += fall * smoothstep(0.05, 0.4, rr) * band;
     if (i == 0){ big = fall; bigBand = band; }   // the great spiral in the middle of the canvas
@@ -428,11 +428,12 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   // the great spiral deep blue, half middle blues, a third pale), not the sky's scattered strands.
   float spW = max(smoothstep(0.22, 0.6, big), smoothstep(0.2, 0.55, small));
   if (spW > 0.0){
-    float x = clamp((big > small ? bigBand : smallBand) * 0.85 + (n2 * 0.5) * 0.35 + 0.05, 0.0, 1.0);
-    vec3 sp = mix(vec3(0.12, 0.29, 0.47), vec3(0.17, 0.39, 0.54), smoothstep(0.0, 0.25, x));
+    // (and stroke by stroke, pale beside dark, as painted: a fine grain the strokes each take one value of)
+    float x = clamp((big > small ? bigBand : smallBand) * 0.75 + (n2 * 0.5) * 0.25 + snoise(d * 38.0) * 0.32 + 0.08, 0.0, 1.0);
+    vec3 sp = mix(vec3(0.12, 0.28, 0.42), vec3(0.17, 0.38, 0.5), smoothstep(0.0, 0.25, x));   // (its darks #254d6a, measured: less violet)
     sp = mix(sp, vec3(0.25, 0.45, 0.58), smoothstep(0.22, 0.45, x));
     sp = mix(sp, vec3(0.36, 0.51, 0.6), smoothstep(0.48, 0.7, x));
-    sp = mix(sp, vec3(0.46, 0.58, 0.62), smoothstep(0.72, 0.95, x));
+    sp = mix(sp, vec3(0.52, 0.6, 0.61), smoothstep(0.72, 0.95, x));   // (its palest a light grey-blue, #839c9f, not cyan)
     col = mix(col, sp, spW * 0.9 * (1.0 - uCloudAmt));
   }
 
@@ -456,7 +457,11 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
     vec3 wc = mix(uSwirlA, uSwirlB, smoothstep(0.55, 0.9, n2 * 0.5 + 0.5 + (s - 0.5) * 0.6) * 0.7);
     wc = mix(wc, vec3(0.64, 0.7, 0.5), 0.75 * uNight);   // (by night sage and cream, as measured (#789681, #94a994, #a39e80), not cyan)
     wc = mix(wc, mix(mix(vec3(0.86, 0.85, 0.58), vec3(0.8, 0.81, 0.66), uNight), mix(vec3(0.7, 0.78, 0.52), vec3(0.68, 0.73, 0.6), uNight), smoothstep(0.4, 0.7, s)), wr * 0.7);
-    col = mix(col, wc * (1.1 - 0.1 * uNight), min(1.0, wb * (0.85 + 0.3 * wr)) * smoothstep(0.12 + 0.03 * wr, 0.46 - 0.02 * wr, s + 0.25 * n1));   // (measured: pale in some two strokes of five along it, at its tail too)
+    // (measured: pale in some two strokes of five along it; at its tail each stroke either pale sage or a
+    // saturated teal-blue, #2c627c and #43798f, little between them)
+    float gq = s + 0.25 * n1 + snoise(d * 38.0) * 0.25 * wr;
+    col = mix(col, vec3(0.2, 0.42, 0.53), min(1.0, wb) * wr * 0.6 * uNight);
+    col = mix(col, wc * (1.1 - 0.1 * uNight), min(1.0, wb * (0.85 + 0.3 * wr)) * mix(smoothstep(0.12, 0.46, gq), smoothstep(0.2, 0.26, gq), wr));
     tang += normalize(canvasTangent(d, wv.yz)) * flowW(wv.x * 5.0);
   }
 

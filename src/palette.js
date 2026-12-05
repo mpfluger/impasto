@@ -84,7 +84,7 @@ export function createUniforms(world) {
   // middle and the smaller one curling into it lower right, the two together making the wave (and no
   // other: the painting has one great swirl). Elsewhere, spirals of the same sizes turning either way,
   // kept well clear of the canvas.
-  const CANVAS_VORT = [[0.505, 0.325, 0.2, 2.4, 2, 1.0], [0.68, 0.475, 0.15, -2.2, 1, -1.3]];
+  const CANVAS_VORT = [[0.51, 0.335, 0.2, 2.4, 2, 1.0], [0.68, 0.475, 0.15, -2.2, 1, -1.3]];
   const VORT = CANVAS_VORT.map(([u, v, r, sp, arms, spd]) => [new V3(...canvasDir(u, v)), r, sp, arms, spd]);
   while (VORT.length < NV) {
     const [, , r, sp, arms, spd] = CANVAS_VORT[VORT.length % CANVAS_VORT.length], f = rng() < 0.5 ? -1 : 1;

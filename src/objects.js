@@ -160,7 +160,7 @@ function buildTerrain(S, world) {
       float mt = max(smoothstep(290.0, 420.0, rC), smoothstep(200.0, 260.0, rS)) * smoothstep(5.0, 18.0, vW.y + snoise(vec3(vW.xz * 0.01, 2.0)) * 6.0);
       // in the painting's view, everything across the valley beyond the trees is hills
       float inView = smoothstep(0.45, 0.6, dot((vW.xz - START_XZ) / max(rS, 1.0), VIEW_FWD));
-      mt = max(mt, smoothstep(260.0, 340.0, rS + snoise(vec3(vW.xz * 0.02, 5.0)) * 25.0) * inView);
+      mt = max(mt, smoothstep(215.0, 290.0, rS + snoise(vec3(vW.xz * 0.02, 5.0)) * 25.0) * inView);   // (from the near hill at the far left on)
       float ridge = snoise(vec3(vW.xz * 0.03, vW.y * 0.05));
       // the hills in the painting's blues: mid blue with lighter and deeper strokes
       // (at night, as measured from the painting: teal blues with grey-green lights)
@@ -267,7 +267,7 @@ function cypressGeometry(seed) {
 // tall spire swaying in an S to its point, and every tongue waving as it rises and hooking at its tip.
 const CYPRESS_TONGUES = [ // foot u, tip u, tip v, half width at the foot (of the canvas's width), depth (m), phase, hook (+ right)
   [0.17, 0.152, 0.316, 0.03, 16.7, 0.8, -0.6],   // the long tongue down the left side
-  [0.3, 0.312, 0.585, 0.05, 16.8, -1.42, -1.7],  // the big round flame on the right of the spire, its tip leaning in
+  [0.31, 0.335, 0.585, 0.05, 16.8, -1.42, -1.7],  // the big round flame on the right of the spire, its tip leaning in
   [0.42, 0.41, 0.775, 0.05, 16.2, 0.4, -0.6],     // the one below it at the right, leaning in too (sky between the two, as painted)
   [0.405, 0.43, 0.785, 0.012, 16.0, 3.0, 1.4],    // and the thin curl off its tip
   [0.25, 0.266, 0.613, 0.022, 16.4, 0.5, 0.4],    // the thin flame between the spire and the big one, closing the gap
@@ -287,7 +287,7 @@ const CYPRESS_SPIRE = [[1.06, 0.2, 0.05], [0.6, 0.199, 0.048], [0.5, 0.197, 0.04
 // (on the right it stays inside the flames there, so their round bellies make the outline, with sky
 // between them up where they part)
 const CYPRESS_BODY = [[1.06, 0.116, 0.42], [1.0, 0.116, 0.4], [0.9, 0.119, 0.36], [0.8, 0.122, 0.32], [0.75, 0.13, 0.29],
-  [0.7, 0.155, 0.262], [0.65, 0.15, 0.248], [0.6, 0.146, 0.245], [0.5, 0.146, 0.242], [0.4, 0.158, 0.234], [0.35, 0.165, 0.226], [0.32, 0.19, 0.225]];
+  [0.7, 0.155, 0.292], [0.65, 0.15, 0.285], [0.6, 0.146, 0.255], [0.5, 0.146, 0.242], [0.4, 0.158, 0.234], [0.35, 0.165, 0.226], [0.32, 0.19, 0.225]];
 const cypSpire = (v) => {
   let k = 0; while (k < CYPRESS_SPIRE.length - 2 && CYPRESS_SPIRE[k + 1][0] > v) k++;
   const [v0, u0, w0] = CYPRESS_SPIRE[k], [v1, u1, w1] = CYPRESS_SPIRE[k + 1], f = Math.min(1, Math.max(0, (v - v0) / (v1 - v0)));
@@ -614,7 +614,7 @@ function buildOlives(S, world) {
         // (measured on the band below the hills: teal, dark green-teal, olive #526153 and sage #68817c, little ultramarine)
         vec3 arc = bh < 0.16 ? vec3(0.1, 0.19, 0.4) : (bh < 0.48 ? vec3(0.13, 0.3, 0.33) : (bh < 0.76 ? vec3(0.38, 0.39, 0.18) : vec3(0.43, 0.5, 0.4)));   // (its pale arcs grey-green, as measured, not cyan)
         // the bushes at the painting's lower left: olive and yellow-green arcs between deep blue ones, and some teal
-        vec3 warmArc = bh < 0.24 ? vec3(0.08, 0.16, 0.44) : (bh < 0.55 ? vec3(0.56, 0.54, 0.1) : (bh < 0.88 ? vec3(0.72, 0.7, 0.18) : vec3(0.14, 0.34, 0.3)));   // (strong, as the strokes cool them)
+        vec3 warmArc = bh < 0.34 ? vec3(0.08, 0.16, 0.44) : (bh < 0.62 ? vec3(0.42, 0.42, 0.14) : (bh < 0.84 ? vec3(0.56, 0.56, 0.22) : vec3(0.14, 0.34, 0.3)));   // (measured: olive #616036 and dark grey-green, a third deep blue; not pale yellow)
         arc = mix(arc, warmArc, step(0.5, vWarm));
         arc *= 1.0 - 0.35 * smoothstep(0.8, 0.97, bf);
         nb = mix(nb, arc, 0.8);
@@ -737,12 +737,12 @@ function buildVillage(S, world) {
     } else if (hs.church) {
       const xf = mk(0, 0);
       box(xf, hs.w, hs.d, hs.h, 0.62, 2);
-      gableRoof((x, y, z) => xf(-z, y, x), hs.d, hs.w, hs.h, 3.6, 0.62, 2, 3);   // (its roof pale like its needle)
+      gableRoof((x, y, z) => xf(-z, y, x), hs.d, hs.w, hs.h, 5.6, 0.62, 2, 4);   // (its roof a dark blue, as painted: only its gable wall and needle pale)
       // a short tower and a tall, slender spire: the painting's needle, rising above the hills' foot
       // (a needle, as painted: some sixty times as tall as it is wide at its foot, on a narrow tower)
       const tf = mk(0, hs.d / 2 + 1.3);
       box(tf, 2.6, 2.6, hs.h + 3, 0.62, 2);
-      pyramid(tf, 1.9, hs.h + 3, 16, 0.62);
+      pyramid(tf, 1.9, hs.h + 3, 18, 0.62);   // (measured: the needle some 0.14 of the canvas tall)
     } else {
       const xf = mk(0, 0);
       box(xf, hs.w, hs.d, hs.h, hs.seed, 0);
@@ -820,7 +820,7 @@ function buildVillage(S, world) {
       float kw = fract(seed * 11.7);
       vec3 nWall = kw < 0.45 ? vec3(0.4, 0.5, 0.52) : (kw < 0.85 ? vec3(0.33, 0.42, 0.45) : vec3(0.56, 0.62, 0.62));   // (greyer: measured #4c616b, #434f51)
       vec3 nRoof = k2 < 1.0 ? vec3(0.5, 0.24, 0.2) : (k2 < 2.5 ? vec3(0.14, 0.2, 0.36) : vec3(0.14, 0.3, 0.34));
-      if (part > 2.5) nRoof = vec3(0.44, 0.52, 0.6);   // (the church's roof and its needle a pale blue-grey, as painted)
+      if (part > 2.5) nRoof = part > 3.5 ? vec3(0.16, 0.22, 0.38) : vec3(0.44, 0.52, 0.6);   // (the church's needle a pale blue-grey, its roof deep blue, as painted)
       // the roofs as painted: long stripes down the slope side by side, in grey-green, red-brown, slate blue,
       // ochre-grey and now and then a dark line (measured: #5a5e5b, #53453c, #343e4f, #6b726b); each stripe a stroke's width across, held to the roof so it stays put as you move
       if (id > 6.5 && part < 2.5){
