@@ -340,7 +340,7 @@ export function buildWorld() {
   }
   let tries = 0;
   // small houses packed close, as the painting has them: a huddle of roofs round the church
-  while (houses.length < 32 && tries++ < 6000) {
+  while (houses.length < 42 && tries++ < 6000) {
     const a = R() * Math.PI * 2, rr = Math.sqrt(R()) * 60;
     const x = VILLAGE.x + Math.cos(a) * rr, z = VILLAGE.z + Math.sin(a) * rr * 0.8;
     const w = 3.6 + R() * 3.2, d = 3.2 + R() * 2.6, h = 2.8 + R() * 2.4;
@@ -578,8 +578,8 @@ export function buildWorld() {
     // (none of them standing where it would hide a house from the start: the painting shows its village
     // between its trees)
     place(120, 0.42, 1.25, 0.69, 0.8, 1.5, 2.1, 1.5);    // the band below the hills, between them and the village
-    place(40, 0.35, 1.15, 0.75, 1.0, 0.7, 1.1, 2.2, false, 14, true);     // among the houses
-    place(70, 0.45, 1.02, 0.8, 0.97, 1.0, 1.6, 1.2, false, 14, true);   // and packed in between them, never hiding one, as in the painting's village
+    place(26, 0.35, 1.15, 0.75, 1.0, 0.7, 1.1, 2.2, false, 14, true);     // among the houses (a few: the painting's village is mostly roofs and walls)
+    place(30, 0.45, 1.02, 0.8, 0.97, 1.0, 1.6, 1.2, false, 14, true);   // and some in between them, never hiding one
     // bushes at the lower left, yellow-green as painted, broad (each some 0.07-0.1 of the canvas's width) and
     // filling the corner up to the cypress
     place(16, -0.2, 0.15, 0.9, 1.02, 1.2, 1.6, 1.4, true);

@@ -151,7 +151,8 @@ function buildTerrain(S, world) {
       // (laid on strongly: the blue moonlight greys them)
       // The land stays darker than the sky, as in the painting, even where it faces the moon.
       // (measured from the painting: slate blues and grey-greens)
-      vec3 nightLand = mix(vec3(0.16, 0.3, 0.38), vec3(0.28, 0.36, 0.32), smoothstep(0.35, 0.9, sx));   // slate teal to grey-green
+      // (measured again on the fields left of the cypress: deep blue #2d435c, dark grey #323c45, olive #565b4d)
+      vec3 nightLand = mix(vec3(0.14, 0.25, 0.35), vec3(0.3, 0.33, 0.25), smoothstep(0.35, 0.9, sx));   // slate blue to olive
       nightLand = mix(nightLand, vec3(0.12, 0.16, 0.3), smoothstep(0.5, 0.12, sy) * 0.85);              // deep blue
       nightLand = mix(nightLand, vec3(0.44, 0.54, 0.5), smoothstep(0.82, 0.97, sy) * 0.8);              // moonlit
       base = mix(base, mix(nightLand, base * 0.6, 0.15), uNight);
@@ -186,6 +187,8 @@ function buildTerrain(S, world) {
       // the far hills turn away from the moon, but the painting gives them their blues all the same
       col = mix(col, base * 0.95, uNight * max(mt * 0.7, 0.45));   // (and the land its deep blue-greens)
       col *= 1.0 - 0.2 * uNight * (1.0 - mt);   // (the low land by night a fifth darker still, as measured: slate, not pale)
+      // (and the fields across the valley, left of the cypress, darker again: measured #2d435c and #323c45 there)
+      col *= 1.0 - 0.25 * uNight * (1.0 - mt) * inView * smoothstep(90.0, 140.0, rS);
       col += lampLight(vW, base);
       col = nightShift(col);
       col = applyFog(col, dist);
@@ -315,7 +318,7 @@ function cypAlong([uf, ut, vt, hw, , ph, hook, inside = 0], k, t) {
   const w = hw * (1 - e * e) * (0.94 + 0.06 * Math.sin(t * 7.0 + ph * 2.0));
   // (kept inside the tree's measured left edge; on the right the flames make the outline)
   let u = uf + (ut - uf) * Math.pow(t, 1.3) + sw + hk;
-  if (v > 0.32) u = Math.max(u, cypBody(v)[0] + w * 0.5);
+  if (v > 0.32) u = Math.max(u, cypBody(v)[0] + w * 0.9);
   if (inside) u = Math.min(u, cypBody(v)[1] - w * 0.6);
   return [u, v, w];
 }
@@ -825,14 +828,16 @@ function buildVillage(S, world) {
       // ochre-grey and now and then a dark line (measured: #5a5e5b, #53453c, #343e4f, #6b726b); each stripe a stroke's width across, held to the roof so it stays put as you move
       if (id > 6.5 && part < 2.5){
         float sr = hash12(vec2(floor(vUV.x / 0.8), seed * 53.0 + step(0.0, dot(n, T)) * 7.0));   // (across the roof, along its ridge)
-        vec3 stripe = sr < 0.28 ? vec3(0.3, 0.47, 0.36) : (sr < 0.48 ? vec3(0.5, 0.3, 0.22) : (sr < 0.7 ? vec3(0.3, 0.37, 0.5) : (sr < 0.88 ? vec3(0.52, 0.5, 0.38) : vec3(0.12, 0.14, 0.26))));
+        vec3 stripe = sr < 0.28 ? vec3(0.3, 0.47, 0.36) : (sr < 0.48 ? vec3(0.44, 0.32, 0.26) : (sr < 0.7 ? vec3(0.3, 0.37, 0.5) : (sr < 0.88 ? vec3(0.52, 0.5, 0.38) : vec3(0.12, 0.14, 0.26))));
         nRoof = stripe;   // (red-brown only as stripes among the others: no roof all red)
       }
       vec3 nb = (id > 6.5 ? nRoof : nWall) * (base / max(lum(base), 0.05)) * 0.2 + (id > 6.5 ? nRoof : nWall) * 0.8;
       base = mix(base, nb, uNight * 0.9);   // (little of the day's colour left: no lilac walls)
 
       vec3 col = shadeLit(base, n, 1.0) + lampLight(vW, base);
-      if (id < 6.5) col = mix(col, base * 0.62, uNight * 0.7);   // (the painting's walls are pale whichever way they face)
+      // (the painting's walls are pale whichever way they face: mid blue-grey, some near white, in the village;
+      // the houses at the canvas's foot darker, a deep blue-grey)
+      if (id < 6.5) col = mix(col, base * mix(0.58, 0.8, smoothstep(75.0, 105.0, dist)), uNight * 0.7);
       if (part > 2.5) col = mix(col, base * 0.85, uNight * 0.8);   // (and the church's pale needle too)
       else if (id > 6.5) col = mix(col, base * 0.9, uNight * 0.7);   // (and the roofs keep their stripes' colours, lit or not)
       col = nightShift(col);

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The fields across the valley left of the cypress are a deep slate blue and dark grey by night, as
+  measured, rather than a pale grey-teal haze.
+- The village is mostly houses, as painted, with fewer trees between them and more houses; their walls are
+  a paler blue-grey, the houses at the canvas's foot a deeper one, and the roofs' red-brown stripes muted.
+- The cypress's flames no longer stick out past the tree's measured left edge.
 - The big dark hill at the right is flat-topped and falls steeply on its left, as painted, rather than a dome.
 - The great spiral's arms wind more loosely, so its eye is the broad hook the painting has, and its strokes
   alternate pale and dark one by one rather than in soft bands; its darks are less violet, as measured.
