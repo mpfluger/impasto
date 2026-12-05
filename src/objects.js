@@ -678,11 +678,15 @@ function buildOlives(S, world) {
 
 // ---------------------------------------------------------------- village
 function buildVillage(S, world) {
-  const P = [], N = [], UV = [], INFO = [], TAN = [];
+  const P = [], N = [], UV = [], INFO = [], TAN = [], WU = [], WV = [];
   const tri = (a, b, c, uva, uvb, uvc, info, tan) => {
     const e1 = new V3().subVectors(b, a), e2 = new V3().subVectors(c, a);
     const n = new V3().crossVectors(e1, e2).normalize();
-    for (const [p, uv] of [[a, uva], [b, uvb], [c, uvc]]) { P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); UV.push(uv[0], uv[1]); INFO.push(...info); TAN.push(tan.x, tan.y, tan.z); }
+    // the face's own axes: how far in the world one unit of u, and of v, goes (so its strokes can be laid on it)
+    const d1x = uvb[0] - uva[0], d1y = uvb[1] - uva[1], d2x = uvc[0] - uva[0], d2y = uvc[1] - uva[1], D = d1x * d2y - d2x * d1y || 1e-9;
+    const wu = new V3().addScaledVector(e1, d2y / D).addScaledVector(e2, -d1y / D);
+    const wv = new V3().addScaledVector(e1, -d2x / D).addScaledVector(e2, d1x / D);
+    for (const [p, uv] of [[a, uva], [b, uvb], [c, uvc]]) { P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); UV.push(uv[0], uv[1]); INFO.push(...info); TAN.push(tan.x, tan.y, tan.z); WU.push(wu.x, wu.y, wu.z); WV.push(wv.x, wv.y, wv.z); }
   };
   const quad = (a, b, c, d, uva, uvb, uvc, uvd, info, tan) => { tri(a, b, c, uva, uvb, uvc, info, tan); tri(a, c, d, uva, uvc, uvd, info, tan); };
 
@@ -795,22 +799,60 @@ function buildVillage(S, world) {
   geo.setAttribute('aUV', new THREE.Float32BufferAttribute(UV, 2));
   geo.setAttribute('aInfo', new THREE.Float32BufferAttribute(INFO, 4));
   geo.setAttribute('aTan', new THREE.Float32BufferAttribute(TAN, 3));
+  geo.setAttribute('aWu', new THREE.Float32BufferAttribute(WU, 3));
+  geo.setAttribute('aWv', new THREE.Float32BufferAttribute(WV, 3));
 
   const mat = makeMat(S, /* glsl */ `
-    attribute vec2 aUV; attribute vec4 aInfo; attribute vec3 aTan;
-    varying vec2 vUV; flat varying vec4 vInfo; flat varying vec3 vTan; varying vec3 vW; varying vec3 vN;
+    attribute vec2 aUV; attribute vec4 aInfo; attribute vec3 aTan; attribute vec3 aWu; attribute vec3 aWv;
+    varying vec2 vUV; flat varying vec4 vInfo; flat varying vec3 vTan; varying vec3 vW; varying vec3 vN; flat varying vec3 vWu; flat varying vec3 vWv;
     void main(){
-      vUV = aUV; vInfo = aInfo; vTan = aTan; vW = position; vN = normal;
+      vUV = aUV; vInfo = aInfo; vTan = aTan; vW = position; vN = normal; vWu = aWu; vWv = aWv;
       gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
     }`, /* glsl */ `
     // (each house's seed, size and part passed flat, exactly as given: blended across a triangle they came out a
     // hair different at each pixel, and a window whose lot to be lit fell near the threshold was lit at some
     // pixels and dark at others, strewn with specks that changed every frame)
-    varying vec2 vUV; flat varying vec4 vInfo; flat varying vec3 vTan; varying vec3 vW; varying vec3 vN;
+    varying vec2 vUV; flat varying vec4 vInfo; flat varying vec3 vTan; varying vec3 vW; varying vec3 vN; flat varying vec3 vWu; flat varying vec3 vWv;
+    // A house's strokes are laid on each face itself, on flat grids in the face's own coordinates (metres
+    // across it and up it), stretched k times along the strokes. They used to be taken from a grid filling
+    // the space round the house and cut by the wall: each stroke's centre lay somewhere off the wall, in
+    // front of it or behind it, so as you walked up it slid across the wall against the plaster, and the
+    // wall's cut through the cells left odd scraps of strokes that came and went with every step.
+    // Strokes come in sizes a factor of two apart, one grid each. Each stroke is there or not by its own
+    // distance alone: a stroke of size 2^M lives while its distance, in those units, lies between M - 1 + e
+    // and M + e, e its own lot. So as you walk up, the big strokes leave one at a time and small ones
+    // arrive one at a time, each whole; a point of the wall belongs to the nearest stroke there is,
+    // reckoned in each stroke's own size, and its neighbours grow or shrink a little as one comes or goes.
+    // (sizes taken from a grid of cells instead cut the big strokes off at the small ones' cells, in scraps)
+    void strokeCellFace(float dist, bool alongV, float k, float fh){
+      float lu = length(vWu), lv = length(vWv);
+      vec3 Eu = vWu / max(lu, 1e-6), Ev = vWv / max(lv, 1e-6);
+      vec2 uv = vUV * vec2(lu, lv);
+      vec2 St = alongV ? vec2(1.0, k) : vec2(k, 1.0);
+      float kd = dist / max(length(cameraPosition - vW), 1e-4) * uStrokeWorld;
+      float m0 = floor(log2(max(dist * uStrokeWorld, 1e-4)) - 0.5);
+      float best = 1e9; vec4 r = vec4(0.0, 0.0, 0.0, 1.0);
+      for (int L = 0; L < 3; L++){
+        float M = m0 + float(L), s = exp2(M);
+        vec2 S = s * St, q = uv / S, b = floor(q);
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){
+          vec2 c = b + vec2(float(i), float(j)), hp = c + vec2(fh * 61.7, fh * 23.3) + M * 7.31;
+          float hc = hash12(hp);
+          vec2 fp = c + 0.15 + 0.7 * fract(hc * vec2(1.0, 37.93) + vec2(0.0, 0.31));
+          vec2 dd = fp - q; float d = dot(dd, dd);
+          if (d >= best) continue;
+          vec2 o = fp * S - uv;
+          float lp = log2(max(length(cameraPosition - (vW + Eu * o.x + Ev * o.y)) * kd, 1e-4)) - M;
+          float e = hash12(hp + 17.17);
+          if (lp < e - 1.0 || lp >= e) continue;
+          best = d; r = vec4(o, fract(hc * 911.71 + 0.123), s);
+        }
+      }
+      strokeFromCentre(vW + Eu * r.x + Ev * r.y, r.z, r.w, vW);
+    }
     void main(){
       vec3 n = normalize(vN); float dist = length(cameraPosition - vW);
       vec2 seeds = strokeSeeds(vW, dist);
-      strokeCellMoved(vW, vW, dist * 1.7);   // the houses in a few broad strokes, as Vincent painted them
       float seed = vInfo.x; float part = vInfo.w;
       float k = floor(seed * 4.0);
       vec3 wall = k < 1.0 ? vec3(0.93, 0.84, 0.6) : k < 2.0 ? vec3(0.66, 0.77, 0.88) : k < 3.0 ? vec3(0.9, 0.7, 0.4) : vec3(0.95, 0.91, 0.82);
@@ -892,7 +934,9 @@ function buildVillage(S, world) {
       col = mix(col, vec3(1.0, 0.8, 0.28) * 1.05, glow);
       // the roofs in a few long strokes laid side by side down their slope, as Vincent painted them
       // and the walls in a few broad ones too, up or along them
-      strokeCellAlong(vW, vW, dist * (id > 6.5 ? 1.3 : 2.2), T, id > 6.5 ? 6.0 : 3.0);   // (the roofs' strokes narrower than their stripes, so each lies within one)
+      // (each face its own grid, so strokes break off at a corner, as a painter's do)
+      float fh = fract(seed * 7.77 + dot(floor(n * 3.0 + 0.5), vec3(0.131, 0.377, 0.713)) + part * 0.193);
+      strokeCellFace(dist * (id > 6.5 ? 1.3 : 2.2), id > 6.5 || abs(T.y) > 0.7, id > 6.5 ? 6.0 : 3.0, fh);   // (the roofs' strokes narrower than their stripes, so each lies within one)
       if (glow > 0.002) id = 9.0;   // each lit window a dab of its own yellow paint, not smeared by the wall's strokes
                                      // (its soft rim too: a wall stroke laid from a pixel of the rim was a yellow fleck by the window, blinking as you moved)
       col = applyFog(col, dist);

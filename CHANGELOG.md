@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Houses' strokes hold still as you walk up to them: each wall and roof now has its strokes laid on itself, where
+  they were cut from a grid filling the space round it, so their centres lay off the wall and slid over it, and
+  the cut left scraps of strokes that came and went with every step. Each stroke now comes or goes whole, by its
+  own distance, as you near it, and its neighbours widen or narrow to fill in.
 - Walking up to a wall, its strokes change size a whole stroke at a time: each stroke's cell now chooses
   between the near and the far size once, from how far its middle lies, where each pixel chose by its own
   distance and the line between the sizes swept across the wall, breaking strokes into flickering pieces.
