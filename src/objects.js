@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { NOISE, UNIFORMS, FRAG, SKY } from './glsl.js';
-import { heightAt, MAP_N, WATER_Y, LAKE, START, VIEW, mulberry32, snoise2 } from './world.js';
+import { heightAt, heightParts, MAP_N, WATER_Y, LAKE, START, VIEW, mulberry32, snoise2 } from './world.js';
 
 const V3 = THREE.Vector3;
 
@@ -53,13 +53,16 @@ function buildSky(S) {
 function buildTerrain(S, world) {
   const SEG = 400, EXT = 760;
   const map = (u) => EXT * (0.28 * u + 0.72 * u * u * u); // dense near the middle, sparse at the mountains
-  const pos = new Float32Array((SEG + 1) * (SEG + 1) * 3);
-  let o = 0;
+  const pos = new Float32Array((SEG + 1) * (SEG + 1) * 3), hills = new Float32Array((SEG + 1) * (SEG + 1) * 4), pin = new Float32Array((SEG + 1) * (SEG + 1)), lay = [0, 0, 0, 0];
+  // (the far villages stand on the hills, and the hills hold still beneath them in a dream)
+  const holdAt = (x, z) => { let k = 1; for (const v of world.villages) k = Math.min(k, Math.max(0, Math.min(1, (Math.hypot(x - v.x, z - v.z) - v.r) / 50))); return k; };
+  let o = 0, q = 0;
   for (let j = 0; j <= SEG; j++) {
     const z = map((j / SEG) * 2 - 1);
     for (let i = 0; i <= SEG; i++) {
       const x = map((i / SEG) * 2 - 1);
-      pos[o++] = x; pos[o++] = heightAt(x, z); pos[o++] = z;
+      pos[o++] = x; pos[o++] = heightParts(x, z, lay); pos[o++] = z;
+      pin[q / 4] = holdAt(x, z); hills[q++] = lay[0]; hills[q++] = lay[1]; hills[q++] = lay[2]; hills[q++] = lay[3];
     }
   }
   const idx = new Uint32Array(SEG * SEG * 6);
@@ -70,6 +73,8 @@ function buildTerrain(S, world) {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aHill', new THREE.BufferAttribute(hills, 4));   // (the three ranges of hills here, and the land beneath)
+  geo.setAttribute('aMove', new THREE.BufferAttribute(pin, 1));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.computeVertexNormals();
 
@@ -79,23 +84,27 @@ function buildTerrain(S, world) {
   tRoad.magFilter = tRoad.minFilter = THREE.LinearFilter; tRoad.needsUpdate = true;
 
   const mat = makeMat(S, /* glsl */ `
-    varying vec3 vW; varying vec3 vN; varying vec3 vRest;
+    attribute vec4 aHill; attribute float aMove;
+    varying vec3 vW; varying vec3 vN; varying vec3 vRest; varying vec3 vLay;
     void main(){
       vec3 p = position;
       vRest = position;
-      float dc = length(p.xz - cameraPosition.xz);
-      // In a dream the ring of mountains beyond the walkable land rises and sinks in slow swells that
-      // roll in toward you: whole ranges grow by half their height and settle again.
-      float ring = smoothstep(400.0, 650.0, length(p.xz));
+      // In a dream each of the three ranges of hills rises and sinks on its own: slow swells run round
+      // each, the near range one way, the middle the other, the far one slowest, so their outlines slide
+      // over one another. (Each range's height is scaled where it stands and the land takes the highest,
+      // as at rest, so the ranges stay joined where one meets the next; the land you walk on never moves.)
+      vec3 L = aHill.xyz; float g = aHill.w;
       float ang = atan(p.z, p.x);
-      // swells roll in toward you: crests travel inward from the horizon, gently uneven around it
-      float swell = sin(dc * 0.01 + uTime * 0.32 + 0.6 * sin(ang * 2.0)) * (0.75 + 0.25 * sin(ang * 3.0 + 1.3));
-      p.y += uDream * ring * swell * (max(p.y, 0.0) * 0.3 + 8.0);
+      vec3 sw = 1.0 + uDream * 0.3 * sin(uTime * vec3(0.23, 0.17, 0.11) + ang * vec3(2.0, -3.0, 1.0) + vec3(0.0, 2.1, 4.2));
+      float hm = max(g, max(L.x, max(L.y, L.z)));
+      p.y += (max(g, max(L.x * sw.x, max(L.y * sw.y, L.z * sw.z))) - hm) * smoothstep(370.0, 430.0, length(p.xz)) * aMove;
+      // (which range this is, for its colour)
+      vLay = vec3(step(g, L.x) * step(L.y, L.x) * step(L.z, L.x), step(g, L.y) * step(L.x, L.y) * step(L.z, L.y), step(g, L.z) * step(L.x, L.z) * step(L.y, L.z));
       vW = p; vN = normal;
       gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
     }`, /* glsl */ `
     uniform sampler2D tPatch; uniform sampler2D tRoad;
-    varying vec3 vW; varying vec3 vN; varying vec3 vRest;
+    varying vec3 vW; varying vec3 vN; varying vec3 vRest; varying vec3 vLay;
     void main(){
       vec3 n = normalize(vN);
       float dist = length(cameraPosition - vW);
@@ -185,6 +194,12 @@ function buildTerrain(S, world) {
       mcol = mix(mcol, mix(vec3(0.27, 0.3, 0.55), vec3(0.12, 0.3, 0.58), smoothstep(0.6, 0.85, sx)), indigo * 0.7 * uNight);
       float front = smoothstep(0.2, 0.3, bH) * smoothstep(450.0, 425.0, fH) * inView;
       mcol = mix(mcol, mix(vec3(0.2, 0.33, 0.66), vec3(0.34, 0.5, 0.66), smoothstep(0.75, 0.95, sx)), front * 0.9 * uNight);
+      // and out of the painting's view each range in one of those colours, so they stand apart one behind
+      // the other: the near range cobalt, the middle indigo, the far range the lighter teal-blue
+      float outV = (1.0 - inView) * uNight * 0.75;
+      mcol = mix(mcol, mix(vec3(0.2, 0.33, 0.66), vec3(0.34, 0.5, 0.66), smoothstep(0.75, 0.95, sx)), vLay.x * outV);
+      mcol = mix(mcol, mix(vec3(0.27, 0.3, 0.55), vec3(0.12, 0.3, 0.58), smoothstep(0.6, 0.85, sx)), vLay.y * outV);
+      mcol = mix(mcol, mix(vec3(0.27, 0.4, 0.58), vec3(0.46, 0.68, 0.72), smoothstep(0.7, 0.92, sx)), vLay.z * outV);
       base = mix(base, mcol * (1.0 - 0.4 * uNight), mt);   // the hills stand darker than the night sky
       // and the high hill under the moon is nearly black-blue, as Vincent painted it
       // (only the big hill on the painting's right, behind the long ridge in front of it)

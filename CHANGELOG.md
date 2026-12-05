@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Hills all round, in the painting's manner: beyond its view, three ranges of rounded hills stand one behind
+  the other, their outlines crossing as they do in the painting: low humps in front, higher ones behind, and
+  the high far range at the back, highest to the south (the Alpilles) and lowest to the north, each range in
+  one of the painting's hill colours. In a dream each range rises and sinks on its own, in slow swells running
+  round it, while the far villages' ground holds still. (It was a low, featureless band.)
 - Houses' strokes hold still as you walk up to them: each wall and roof now has its strokes laid on itself, where
   they were cut from a grid filling the space round it, so their centres lay off the wall and slid over it, and
   the cut left scraps of strokes that came and went with every step. Each stroke now comes or goes whole, by its

@@ -111,15 +111,50 @@ export function skylineV(u) {
   }
   return best;
 }
-// -> the height of the hills here (or 0), from x right and depth ahead in the painting's view
-function hillsAt(cx, cd) {
-  let h = 0;
+// Each hill belongs to one of three ranges, one behind the other: the nearer hills, the middle ones and
+// the far high ones (in a dream each range heaves on its own).
+const layerOf = (D) => (D < 350 ? 0 : D < 550 ? 1 : 2);
+for (const H of HILLS) H.L = layerOf(H.D);
+// -> the hills here, range by range, into lay[0..2] (times k), from x right and depth ahead in the painting's view
+function hillsAt(cx, cd, k, lay) {
   for (const H of HILLS) {
     const lat = cx - H.x, dep = cd - H.D;
     const r2 = (lat / (lat < 0 ? H.wl : H.wr)) ** 2 + (dep / H.rd) ** 2;
-    if (r2 < 1) h = Math.max(h, HILL_BASE + (H.top - HILL_BASE) * Math.pow(1 - r2, H.p));
+    if (r2 < 1) lay[H.L] = Math.max(lay[H.L], (HILL_BASE + (H.top - HILL_BASE) * Math.pow(1 - r2, H.p)) * k);
   }
-  return h;
+}
+// And all round the valley, out of the painting's view, the same rounded hills in the same three ranges,
+// one behind the other, so their outlines cross as they do in the painting: low humps in front, then
+// higher ones, and the high far range behind. As the painting looks east, the Alpilles stand highest to
+// the south (+x), the Montagnette's low hills lie to the west (+z), and the plain runs away north toward
+// Maillane, where the hills are lowest and fewest. (Rings round the middle of the land, all beyond where
+// you can walk.)
+const RING = [];
+{
+  const R = mulberry32(4711);
+  // ring radius, crest (lowest, highest), half-width (narrowest, widest), metres
+  const RANGES = [[445, 32, 58, 110, 170], [565, 58, 100, 160, 240], [685, 92, 160, 220, 320]];
+  RANGES.forEach(([Rr, h0, h1, w0, w1], L) => {
+    const a0 = R() * Math.PI * 2;
+    for (let a = a0; a < a0 + Math.PI * 2 - 0.05;) {
+      const w = w0 + (w1 - w0) * R(), c = Math.cos(a), sn = Math.sin(a);
+      const south = Math.max(0, c), north = Math.max(0, -c), west = Math.max(0, sn);
+      const top = (h0 + (h1 - h0) * R()) * (1 + 0.35 * Math.pow(south, 1.3) - 0.4 * north + 0.1 * west);
+      const rr = Rr + (R() - 0.5) * 50;
+      if (!(L === 0 && R() < 0.18 + 0.4 * north))   // (here and there a gap in the front range, wider to the north)
+        RING.push({ x: c * rr, z: sn * rr, rx: c, rz: sn, wl: w, wr: w * (0.75 + 0.5 * R()), rd: Math.min(0.6 * w, 110), top, p: 0.7 + 0.6 * R(), L });
+      a += (w * (1.0 + 0.45 * R())) / Rr;
+    }
+  });
+}
+function ringAt(x, z, lay) {
+  for (const H of RING) {
+    const dx = x - H.x, dz = z - H.z, dep = dx * H.rx + dz * H.rz;
+    if (dep > H.rd || dep < -H.rd) continue;
+    const lat = dz * H.rx - dx * H.rz;
+    const r2 = (lat / (lat < 0 ? H.wl : H.wr)) ** 2 + (dep / H.rd) ** 2;
+    if (r2 < 1) lay[H.L] = Math.max(lay[H.L], 2 + H.top * Math.pow(1 - r2, H.p));
+  }
 }
 
 // ---------- lake ----------
@@ -196,7 +231,12 @@ export function roadDistance(x, z) { return sampleBilinear(roadDist, x, z); }
 const roadMaskFromDist = (d, x, z) => smoothstep(2.9 + snoise2(x * 0.08, z * 0.08) * 0.6, 1.3, d);
 
 // ---------- height ----------
-export function heightAt(x, z) {
+const _lay = [0, 0, 0, 0];
+export function heightAt(x, z) { return heightParts(x, z, _lay); }
+// The height here, and in lay the three ranges of hills (0 where there is none) and the land beneath
+// them: the height is the highest of the four, then shaped by the knoll and the roads.
+export function heightParts(x, z, lay) {
+  lay[0] = lay[1] = lay[2] = 0;
   let h = fbm2(x / 170, z / 170, 4) * 14 + 3;
   h += fbm2(x / 45, z / 45, 2) * 1.6;
   // the hill the old road climbs from the south
@@ -211,19 +251,8 @@ export function heightAt(x, z) {
   h = lerp(h, Math.min(h, 0.8), shore * 0.8);
   const basin = smoothstep(1.02, 0.7, lf);
   h = lerp(h, -4.5, basin);
-  // All round the valley, hills as Vincent painted them: smooth and rounded, rolling in two ranges, a
-  // nearer one of low humps and the higher one behind. The view of the painting looks east, as the
-  // window of his room at Saint-Paul did; so the Alpilles stand high to the south (on the painting's
-  // right), the Montagnette's low hills lie to the west, and the plain runs away north toward Maillane.
-  {
-    const dx = x - START.x, dz = z - START.z, r = Math.hypot(dx, dz) + 1e-3;
-    const south = Math.max(0, dx / r), west = Math.max(0, dz / r);
-    const roll = 0.5 + 0.5 * snoise2(x / 170, z / 170), roll2 = snoise2(x / 90, z / 90);
-    const near = smoothstep(250, 400, r + snoise2(x / 160, z / 160) * 40) * (1 - smoothstep(470, 560, r) * 0.35);
-    h += near * (5 + 8 * Math.pow(south, 1.4) + 7 * west + (10 + 8 * south) * roll + 4 * roll2);
-    const far = smoothstep(460, 660, r + snoise2(x / 200, z / 200) * 50);
-    h += far * (14 + 34 * Math.pow(south, 1.2) + 16 * west + 22 * (0.5 + 0.5 * snoise2(x / 230, z / 230)) + 6 * roll2);
-  }
+  // all round the valley, the three ranges of rounded hills
+  if (x * x + z * z > 330 * 330) ringAt(x, z, lay);
   // Across the valley, in the painting's view, the land lies low and level out to the hills (and nothing
   // stands up behind them), and the hills rise from it one by one.
   {
@@ -234,10 +263,15 @@ export function heightAt(x, z) {
       const d = Math.hypot(dx, dz);
       const n = snoise2(x / 90, z / 90) * 0.04 + snoise2(x / 35, z / 35) * 0.015;
       const plain = HILL_BASE + 3 * smoothstep(150, 350, d) * (1 - smoothstep(0.6, 1.0, Math.abs(b))) + fbm2(x / 60, z / 60, 2) * 1.2;
-      const hill = hillsAt(sr, f) * (1 + n);   // (sr: to the view's right; f: ahead)
-      h = lerp(h, Math.max(plain, hill), w * smoothstep(150, 230, d));
+      const k = w * smoothstep(150, 230, d);
+      h = lerp(h, plain, k);
+      for (let i = 0; i < 3; i++) lay[i] *= 1 - k;   // (the ring's hills give way to the painting's own)
+      hillsAt(sr, f, (1 + n) * k, lay);   // (sr: to the view's right; f: ahead)
     }
   }
+  lay[3] = h;
+  const hl = Math.max(lay[0], lay[1], lay[2]);
+  if (hl > 0) h = Math.max(h, hl);   // (where no hill stands, the land as it lies, below the water too)
   // the knoll you start on: a small flat top, falling away toward the village in one long, hollow slope
   // (so you look down over it onto the roofs, as in the painting), and more gently behind
   {
@@ -424,9 +458,11 @@ export function buildWorld() {
     [8, 520, 16, true],      // Châteaurenard, 12 km north
     [26, 540, 12, true],     // Noves, 13 km north-north-east
   ];
+  const villages = [];   // (where each stands, so the hills beneath it hold still in a dream)
   for (const [deg, dist, n, church] of VILLAGES) {
     const th = (deg * Math.PI) / 180, cx = START.x - Math.cos(th) * dist, cz = START.z - Math.sin(th) * dist;
     const first = houses.length, spread = 5 + Math.sqrt(n) * 4.5;
+    villages.push({ x: cx, z: cz, r: spread + 12 });
     if (church) houses.push({ x: cx, z: cz, y: heightAt(cx, cz), w: 6, d: 12, h: 7, rot: th, church: true, rad: 8, seed: R() });
     for (let k = 0; k < n * 40 && houses.length - first < n + (church ? 1 : 0); k++) {
       const a = R() * Math.PI * 2, rr = (0.35 + 0.65 * Math.sqrt(R())) * spread;
@@ -658,5 +694,5 @@ export function buildWorld() {
     flowers.push(x, heightAt(x, z) + 0.25 + R() * 0.35, z, c[0], c[1], c[2], 0.14 + R() * 0.12);
   }
 
-  return { patch, road, houses, cypresses, olives, lamps, flowers: new Float32Array(flowers), obstacles };
+  return { patch, road, houses, villages, cypresses, olives, lamps, flowers: new Float32Array(flowers), obstacles };
 }
