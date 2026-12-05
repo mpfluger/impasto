@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- No more yellow flecks blinking beside the lit windows as you walk: a window's soft rim is part of its own dab,
+  and the wall's strokes no longer take a yellow cast from a window next to them.
+- The great spiral is as large as painted and sits a little lower, so its lower right sweeps down into the
+  pale band over the hills; its blues a little deeper, as measured.
 - The lit windows are plain yellow dabs of paint, as in the painting: no warm haze spreading over the wall
   round them (it looked like light shining through the plaster as you walked about), and no longer bright
   enough to bloom over the houses in front of them; the same for the lamps by the lake.

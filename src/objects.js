@@ -864,7 +864,8 @@ function buildVillage(S, world) {
       // the roofs in a few long strokes laid side by side down their slope, as Vincent painted them
       // and the walls in a few broad ones too, up or along them
       strokeCellAlong(vW, vW, dist * (id > 6.5 ? 1.3 : 2.2), T, id > 6.5 ? 6.0 : 3.0);   // (the roofs' strokes narrower than their stripes, so each lies within one)
-      if (glow > 0.5) id = 9.0;   // each lit window a dab of its own yellow paint, not smeared by the wall's strokes
+      if (glow > 0.002) id = 9.0;   // each lit window a dab of its own yellow paint, not smeared by the wall's strokes
+                                     // (its soft rim too: a wall stroke laid from a pixel of the rim was a yellow fleck by the window, blinking as you moved)
       col = applyFog(col, dist);
       writeOut(col, id, 1.0, screenDir(vW, T), seeds);
     }`);

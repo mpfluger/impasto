@@ -461,7 +461,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   float spW = max(big, smoothstep(0.2, 0.55, small));
   if (spW > 0.0){
     // (and stroke by stroke, pale beside dark, as painted: a fine grain the strokes each take one value of)
-    float x = clamp((big > small ? bigBand : smallBand) * 0.75 + (n2 * 0.5) * 0.25 + snoise(d * 38.0) * 0.32 + 0.08, 0.0, 1.0);
+    float x = clamp((big > small ? bigBand : smallBand) * 0.75 + (n2 * 0.5) * 0.25 + snoise(d * 38.0) * 0.32 - 0.02, 0.0, 1.0);
     vec3 sp = mix(vec3(0.12, 0.28, 0.42), vec3(0.17, 0.38, 0.5), smoothstep(0.0, 0.25, x));   // (its darks #254d6a, measured: less violet)
     sp = mix(sp, vec3(0.25, 0.45, 0.58), smoothstep(0.22, 0.45, x));
     sp = mix(sp, vec3(0.36, 0.51, 0.6), smoothstep(0.48, 0.7, x));

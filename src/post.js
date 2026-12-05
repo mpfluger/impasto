@@ -180,8 +180,15 @@ export class Post {
               vec2 C = vec2(qi) + 0.5 + st.xy;                   // the stroke's centre, in pixels
               if (length(P - C) > st.w * wmul * (ii == 3 ? 6.5 : (ii == 7 ? 4.5 : 3.0))) continue;   // too far away to reach this pixel (the cypress's run long)
               vec4 lc = texture(tLic, C / uRes);
-              lc.rgb = (lc.rgb + texture(tLic, (C + vec2(1.5, 0.5)) / uRes).rgb + texture(tLic, (C + vec2(-0.5, 1.5)) / uRes).rgb
-                + texture(tLic, (C + vec2(-1.5, -0.5)) / uRes).rgb + texture(tLic, (C + vec2(0.5, -1.5)) / uRes).rgb) * 0.2;
+              // (its colour the average round its centre, of its own object only: a wall stroke next to a lit window
+              // took a yellow cast from it)
+              vec3 lsum = lc.rgb; float lw = 1.0;
+              for (int t = 0; t < 4; t++){
+                vec2 o = t == 0 ? vec2(1.5, 0.5) : (t == 1 ? vec2(-0.5, 1.5) : (t == 2 ? vec2(-1.5, -0.5) : vec2(0.5, -1.5)));
+                vec4 lt = texture(tLic, (C + o) / uRes);
+                if (abs(lt.a - lc.a) < 0.5){ lsum += lt.rgb; lw += 1.0; }
+              }
+              lc.rgb = lsum / lw;
               if (abs(lc.a - id0) > 0.5) continue;              // strokes stay on their own object
               // sky strokes are repainted in turn: each repaint is a new stroke (new shape, the newer colour),
               // dragged in from its start, and the most recently painted lie on top
