@@ -218,6 +218,13 @@ async function boot() {
       case 'KeyP': paint = !paint; flash(paint ? 'paint' : 'the world beneath the paint'); break;
       case 'KeyM': audio.setMuted(!audio.muted); flash(audio.muted ? 'silence' : 'sound'); break;
       case 'KeyH': hideUI = !hideUI; document.body.classList.toggle('noui', hideUI); break;
+      case 'KeyL': {   // where you stand and look, copied, so a view can be found again (for reporting what you see)
+        const p = player.pos, f = (v) => +v.toFixed(2);
+        const where = JSON.stringify({ x: f(p.x), z: f(p.z), yaw: f(player.yaw), pitch: f(player.pitch), dream: f(dream), res: [post.w, post.h], gpu: gpuName() });
+        console.log(where);
+        release(); window.prompt('Where you are (copy this):', where);   // (shown in a box, ready to copy)
+        break;
+      }
       case 'KeyZ':
         dreaming = !dreaming;
         flash(dreaming ? 'dreaming' : 'awake');
@@ -229,6 +236,7 @@ async function boot() {
     }
     capture(); // if the hold slipped, any key takes it back
   });
+  const gpuName = () => { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); };
   let flashTimer;
   function flash(text) {
     const el = $('flash'); el.textContent = text; el.classList.add('show');

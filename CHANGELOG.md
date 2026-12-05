@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- No more dark specks flickering inside some lit windows: each house's seed, size and brush direction now
+  reach its every pixel exactly, where blended across a triangle they came out a hair different from pixel
+  to pixel, so a window whose lot to be lit fell near the threshold was lit at some pixels and dark at others.
+- The roofs sit on their houses: each is laid on its walls' own corners, so a gable's tip no longer pokes
+  through the ridge, and from below the eaves show their dark undersides instead of vanishing.
+- The arch's blocks are closed: from beneath its span, or from above, you no longer see through them.
+- Faster, with nothing changed on screen: the sky is shaded only where nothing stands in front of it (it was
+  shaded across the whole screen, then mostly painted over), the brush skips strokes from other objects before
+  mixing their colour, the brush field is read once a step, and the crows are not drawn while they are away.
+  At 2000×1125 the scene pass drops from about 10.8 to 8 ms on an RTX 2070.
+- L shows where you stand and look (and the graphics chip), ready to copy, for reporting what you see.
 - The sky at the canvas's left is lighter, under a clearer pale arm arcing down from the top, as measured.
 - The band over the hills under the great spiral has the painting's deep blue strokes between its pale
   ones, and its pale ones are sage rather than cyan.

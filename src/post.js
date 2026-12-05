@@ -68,16 +68,19 @@ export class Post {
           // front or back); the sky's strokes take their direction from this smoothed field
           vec2 dd0 = dirAt(vUv); vec2 accD = vec2(dd0.x * dd0.x - dd0.y * dd0.y, 2.0 * dd0.x * dd0.y);
           for (int s = 0; s < 2; s++){
-            vec2 p = vUv; vec2 d = dirAt(vUv) * (s == 0 ? 1.0 : -1.0);
+            vec2 p = vUv; vec2 d = dd0 * (s == 0 ? 1.0 : -1.0);
+            vec2 nd = dd0;
             for (int i = 1; i <= N; i++){
-              vec2 nd = dirAt(p); if (dot(nd, d) < 0.0) nd = -nd;
+              if (dot(nd, d) < 0.0) nd = -nd;
               d = normalize(mix(d, nd, 0.75));
               p += d * stepUv;
               vec4 c = texture(tColor, p);
               float w = 1.0 - smoothstep(0.5, 1.0, float(i) / float(N));
               w *= abs(floor(c.a) - id0) < 0.5 ? 1.0 : 0.05;
-              acc += c.rgb * w; accA += texture(tFlow, p).z * w; wsum += w;
+              vec4 fp = texture(tFlow, p);                       // (read once: its seed for this step, its direction for the next)
+              acc += c.rgb * w; accA += fp.z * w; wsum += w;
               accD += vec2(nd.x * nd.x - nd.y * nd.y, 2.0 * nd.x * nd.y) * w;
+              float fl = length(fp.xy); nd = fl > 1e-4 ? fp.xy / fl : vec2(1.0, 0.0);
             }
           }
           float ang = 0.5 * atan(accD.y, accD.x);
@@ -180,6 +183,7 @@ export class Post {
               vec2 C = vec2(qi) + 0.5 + st.xy;                   // the stroke's centre, in pixels
               if (length(P - C) > st.w * wmul * (ii == 3 ? 6.5 : (ii == 7 ? 4.5 : 3.0))) continue;   // too far away to reach this pixel (the cypress's run long)
               vec4 lc = texture(tLic, C / uRes);
+              if (abs(lc.a - id0) > 0.5) continue;              // strokes stay on their own object
               // (its colour the average round its centre, of its own object only: a wall stroke next to a lit window
               // took a yellow cast from it)
               vec3 lsum = lc.rgb; float lw = 1.0;
@@ -189,7 +193,6 @@ export class Post {
                 if (abs(lt.a - lc.a) < 0.5){ lsum += lt.rgb; lw += 1.0; }
               }
               lc.rgb = lsum / lw;
-              if (abs(lc.a - id0) > 0.5) continue;              // strokes stay on their own object
               // sky strokes are repainted in turn: each repaint is a new stroke (new shape, the newer colour),
               // dragged in from its start, and the most recently painted lie on top
               float ord = prio, age = 1e3, sh = prio;

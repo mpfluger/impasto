@@ -39,9 +39,12 @@ function buildSky(S) {
       vec2 seeds = vec2(vnoise3(wd * uSkySeedF), vnoise3(wd * uSkySeedF + 31.7));
       seeds = clamp((seeds - 0.5) * 1.6 + 0.5, 0.0, 1.0);
       writeOut(col, gSkyId, 0.0, screenDir(wp, T), seeds);
-    }`, {}, { side: THREE.BackSide, depthWrite: false, depthTest: false }, true);
+    }`, {}, { side: THREE.BackSide, depthWrite: false }, true);
+  // Drawn after everything solid, and only where nothing stands in front (its depth lies just short of the
+  // far plane): the sky is the costliest thing to shade, and laid first, under the land, most of it was
+  // shaded only to be painted over.
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.renderOrder = -100;
+  mesh.renderOrder = 1000;
   mesh.frustumCulled = false;
   return mesh;
 }
@@ -683,7 +686,7 @@ function buildVillage(S, world) {
   };
   const quad = (a, b, c, d, uva, uvb, uvc, uvd, info, tan) => { tri(a, b, c, uva, uvb, uvc, info, tan); tri(a, c, d, uva, uvc, uvd, info, tan); };
 
-  const box = (xf, w, d, h, seed, part, ground = -2.5) => {
+  const box = (xf, w, d, h, seed, part, ground = -2.5, caps = false) => {
     const hw = w / 2, hd = d / 2;
     const c = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]];
     for (let k = 0; k < 4; k++) {
@@ -694,15 +697,37 @@ function buildVillage(S, world) {
       // wind so the outward face is front-facing
       quad(A, D, C, B, [0, ground], [0, h], [len, h], [len, ground], [seed, h, len, part], tan);
     }
+    // closed above, and below where it stands clear of the ground (the arch's vault, seen as you walk under it)
+    if (caps) {
+      const face = (y, up) => {
+        const q = c.map(([x, z]) => xf(x, y, z));
+        const n = new V3().crossVectors(new V3().subVectors(q[1], q[0]), new V3().subVectors(q[2], q[0]));
+        if ((n.y > 0) !== up) q.reverse();
+        quad(q[0], q[1], q[2], q[3], [0, 0], [w, 0], [w, d], [0, d], [seed, h, w, part], new V3().subVectors(q[1], q[0]).normalize());
+      };
+      face(h, true);
+      if (ground > -2.5) face(ground, false);
+    }
   };
   const gableRoof = (xf, w, d, h, rh, seed, wallPart, roofPart = 1) => {
-    const hw = w / 2 + 0.45, hd = d / 2 + 0.45;
-    const ridgeA = xf(-hw, h + rh, 0), ridgeB = xf(hw, h + rh, 0);
-    const eA1 = xf(-hw, h - 0.2, hd), eB1 = xf(hw, h - 0.2, hd), eA2 = xf(-hw, h - 0.2, -hd), eB2 = xf(hw, h - 0.2, -hd);
+    const hd = d / 2 + 0.45;
+    // The roof is laid on the walls' own corners (the gables' tips and the tops of the long walls, each
+    // already drawn a little off true), then carried out past them for the overhang, so it always sits on
+    // its house: the gable's tip never pokes through the ridge, nor a wall through the eaves.
+    const AA = xf(-w / 2, h + rh, 0), AB = xf(w / 2, h + rh, 0);
+    const TA1 = xf(-w / 2, h, d / 2), TB1 = xf(w / 2, h, d / 2), TA2 = xf(-w / 2, h, -d / 2), TB2 = xf(w / 2, h, -d / 2);
+    const ov = 0.45 / w, ex = 0.45 / (d / 2), lift = new V3(0, 0.06, 0);
+    const out = (p, a, b, k) => new V3().subVectors(a, b).multiplyScalar(k).add(p);
+    const ridgeA = out(AA, AA, AB, ov).add(lift), ridgeB = out(AB, AB, AA, ov).add(lift);
+    const eave = (T, Tother, apex) => out(out(T, T, apex, ex), T, Tother, ov).add(lift);
+    const eA1 = eave(TA1, TB1, AA), eB1 = eave(TB1, TA1, AB), eA2 = eave(TA2, TB2, AA), eB2 = eave(TB2, TA2, AB);
     const s1 = new V3().subVectors(eA1, ridgeA).normalize(), s2 = new V3().subVectors(eA2, ridgeA).normalize();
     const L = Math.hypot(hd, rh + 0.2);
     quad(ridgeA, eA1, eB1, ridgeB, [0, 0], [0, L], [w, L], [w, 0], [seed, h, w, roofPart], s1);
     quad(ridgeB, eB2, eA2, ridgeA, [0, 0], [0, L], [w, L], [w, 0], [seed, h, w, roofPart], s2);
+    // and their undersides, so from below the eaves still roof the house instead of vanishing
+    quad(ridgeA, ridgeB, eB1, eA1, [0, 0], [w, 0], [w, L], [0, L], [seed, h, w, roofPart], s1);
+    quad(ridgeB, ridgeA, eA2, eB2, [0, 0], [w, 0], [w, L], [0, L], [seed, h, w, roofPart], s2);
     // gable ends (wall)
     const g1 = [xf(-w / 2, h, -d / 2), xf(-w / 2, h, d / 2), xf(-w / 2, h + rh, 0)];
     const g2 = [xf(w / 2, h, d / 2), xf(w / 2, h, -d / 2), xf(w / 2, h + rh, 0)];
@@ -746,9 +771,9 @@ function buildVillage(S, world) {
       pyramid(xf, 3.9, 15.2, 2.8, 0.62);
     } else if (hs.kind === 'arch') {
       // the arch: two piers and the vault over them, its top long gone
-      box(mk(-4.4, 0), 3.7, hs.d, hs.h, 0.62, 2);
-      box(mk(4.4, 0), 3.7, hs.d, hs.h, 0.62, 2);
-      box(mk(0, 0), 5.1, hs.d, hs.h, 0.62, 2, 5.6);
+      box(mk(-4.4, 0), 3.7, hs.d, hs.h, 0.62, 2, -2.5, true);
+      box(mk(4.4, 0), 3.7, hs.d, hs.h, 0.62, 2, -2.5, true);
+      box(mk(0, 0), 5.1, hs.d, hs.h, 0.62, 2, 5.6, true);
     } else if (hs.church) {
       const xf = mk(0, 0);
       box(xf, hs.w, hs.d, hs.h, 0.62, 2);
@@ -773,12 +798,15 @@ function buildVillage(S, world) {
 
   const mat = makeMat(S, /* glsl */ `
     attribute vec2 aUV; attribute vec4 aInfo; attribute vec3 aTan;
-    varying vec2 vUV; varying vec4 vInfo; varying vec3 vTan; varying vec3 vW; varying vec3 vN;
+    varying vec2 vUV; flat varying vec4 vInfo; flat varying vec3 vTan; varying vec3 vW; varying vec3 vN;
     void main(){
       vUV = aUV; vInfo = aInfo; vTan = aTan; vW = position; vN = normal;
       gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
     }`, /* glsl */ `
-    varying vec2 vUV; varying vec4 vInfo; varying vec3 vTan; varying vec3 vW; varying vec3 vN;
+    // (each house's seed, size and part passed flat, exactly as given: blended across a triangle they came out a
+    // hair different at each pixel, and a window whose lot to be lit fell near the threshold was lit at some
+    // pixels and dark at others, strewn with specks that changed every frame)
+    varying vec2 vUV; flat varying vec4 vInfo; flat varying vec3 vTan; varying vec3 vW; varying vec3 vN;
     void main(){
       vec3 n = normalize(vN); float dist = length(cameraPosition - vW);
       vec2 seeds = strokeSeeds(vW, dist);
@@ -857,6 +885,7 @@ function buildVillage(S, world) {
       if (part > 2.5) col = mix(col, base * 0.85, uNight * 0.8);   // (and the church's pale needle too)
       else if (id > 6.5) col = mix(col, base * 0.9, uNight * 0.7);   // (and the roofs keep their stripes' colours, lit or not)
       col = nightShift(col);
+      if (id > 6.5 && n.y < 0.0) col *= 0.55;   // (the eaves' underside in shadow)
       // (no warm haze round them on the wall: the painting has none, and it read as light shining through the plaster)
       // (painted yellow, not lit from within: bright enough to read as lamplight but under the bloom's threshold, so
       // no halo of light spreads from a window over the houses in front of it, nor blinks as it slips between pixels)
@@ -1115,6 +1144,7 @@ function buildCrows(S) {
   const n = 14;
   const mesh = new THREE.InstancedMesh(geo, mat, n);
   mesh.frustumCulled = false;
+  mesh.renderOrder = 1001;   // (after the sky: leaving no depth, they would be painted over)
   const rng = mulberry32(31);
   const flocks = [{ x: 70, z: 10, r: 45 }, { x: 10, z: 70, r: 38 }, { x: -60, z: -90, r: 50 }];
   const birds = [];
@@ -1124,6 +1154,8 @@ function buildCrows(S) {
   }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new V3();
   mesh.userData.update = (t, amt) => {
+    mesh.visible = amt > 0.01;   // (not drawn at all while they are away)
+    if (!mesh.visible) return;
     birds.forEach((b, i) => {
       const a = b.ph + t * b.sp;
       const x = b.f.x + Math.cos(a) * b.rr + Math.sin(t * 0.3 + b.wob) * 6;
