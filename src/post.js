@@ -315,7 +315,7 @@ export class Post {
                 // (the lines a greyed umber, measured #39332b and #4e3c31: brown, not red)
                 if (umberS) pc = ru < 0.4 ? vec3(0.31, 0.22, 0.15) : (ru < 0.75 ? vec3(0.36, 0.25, 0.16) : vec3(0.25, 0.2, 0.15));
                 float lf = clamp(lum(lc.rgb) / 0.19, 0.8, 1.12);
-                base = mix(base, pc * lf, uNight);
+                base = mix(base, pc * lf * (umberS ? 1.0 : 1.22), uNight);   // (its greens measured again: #27342d, a little lighter)
               }
               vec4 A = vec4(mixPaint(base, r1, r2, streak, bristle, j), h);
               if (darkDash) A.rgb = mix(vec3(0.12, 0.2, 0.46), vec3(0.1, 0.19, 0.33), uNight) * (0.85 + 0.3 * bristle);

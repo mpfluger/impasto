@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The sky at the canvas's left is lighter, under a clearer pale arm arcing down from the top, as measured.
+- The band over the hills under the great spiral has the painting's deep blue strokes between its pale
+  ones, and its pale ones are sage rather than cyan.
+- The moon's dark side and crescent are a little less bright, the cypress's greens a little lighter, and the
+  wave's tail over the dark hill a little broader, all as measured on MoMA's photograph.
 - No more yellow flecks blinking beside the lit windows as you walk: a window's soft rim is part of its own dab,
   and the wall's strokes no longer take a yellow cast from a window next to them.
 - The great spiral is as large as painted and sits a little lower, so its lower right sweeps down into the

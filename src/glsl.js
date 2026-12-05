@@ -265,12 +265,12 @@ float gSkyId = 0.0;   // set by skyShade where the moon or a star lies: their pa
 // (as seen from the start). Its points are [u, v] on the canvas, with the band's half-width.
 // After a break (a point with no width), the second, fainter band that arcs down the upper left of the
 // canvas into the great spiral's outer arm.
-#define NWAVE 19
+#define NWAVE 20
 // (measured again: along the hills it hugs them, a thin blue gap between, from the dark hill at the right
 // down under the small spiral and on under the great star)
 const vec3 WAVE[NWAVE] = vec3[](vec3(-0.25, 0.5, 0.05), vec3(-0.02, 0.47, 0.05), vec3(0.12, 0.51, 0.045), vec3(0.27, 0.58, 0.04),
-  vec3(0.42, 0.625, 0.04), vec3(0.56, 0.608, 0.045), vec3(0.68, 0.58, 0.04), vec3(0.79, 0.53, 0.045), vec3(0.9, 0.46, 0.05), vec3(1.25, 0.38, 0.055),
-  vec3(0.0, 0.0, -1.0), vec3(-0.05, 0.08, 0.04), vec3(0.02, 0.16, 0.045), vec3(0.08, 0.25, 0.04), vec3(0.14, 0.31, 0.04), vec3(0.2, 0.31, 0.04), vec3(0.29, 0.25, 0.04), vec3(0.37, 0.2, 0.035), vec3(0.44, 0.175, 0.025));
+  vec3(0.42, 0.625, 0.04), vec3(0.56, 0.608, 0.045), vec3(0.68, 0.58, 0.04), vec3(0.79, 0.53, 0.045), vec3(0.9, 0.46, 0.058), vec3(1.25, 0.38, 0.075),
+  vec3(0.0, 0.0, -1.0), vec3(-0.05, 0.1, 0.04), vec3(0.0, 0.17, 0.045), vec3(0.05, 0.235, 0.045), vec3(0.11, 0.28, 0.045), vec3(0.17, 0.297, 0.04), vec3(0.24, 0.3, 0.04), vec3(0.31, 0.25, 0.04), vec3(0.38, 0.2, 0.035), vec3(0.44, 0.175, 0.025));
 // -> weight (0-1) of the band here, its direction along the canvas (u, v), and how far along it (u)
 vec4 waveAt(vec3 d){
   vec3 c = uCanvasM * d;
@@ -307,11 +307,12 @@ float skylineAt(float u){
 // (and haloW: how far above the ridge the glow reaches there, broad over the low hills at the left and
 // narrowing to the right, as painted)
 float haloW = 0.13;
+vec2 gCanvasUV = vec2(-9.0);   // (and where d lies on the canvas, set by ridgeAt)
 vec3 ridgeAt(vec3 d){
   vec3 c = uCanvasM * d;
-  if (c.z > -0.05) return vec3(9.0, 0.0, 0.0);
+  if (c.z > -0.05){ gCanvasUV = vec2(-9.0); return vec3(9.0, 0.0, 0.0); }
   vec2 uv = vec2(c.x / -c.z / uCanvasK.x + 0.5, uCanvasK.z - c.y / -c.z / uCanvasK.y);
-  haloW = mix(0.22, 0.12, smoothstep(0.35, 0.62, uv.x));
+  haloW = mix(0.22, 0.12, smoothstep(0.35, 0.62, uv.x)); gCanvasUV = uv;
   float sl = (skylineAt(uv.x + 0.012) - skylineAt(uv.x - 0.012)) / 0.024;
   return vec3(skylineAt(uv.x) - uv.y, sl, smoothstep(-0.2, -0.1, uv.x) * smoothstep(1.2, 1.1, uv.x));
 }
@@ -483,13 +484,17 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   vec3 hlight = mix(vec3(0.6, 0.66, 0.52), vec3(0.7, 0.72, 0.56), smoothstep(0.45, 0.8, n2 * 0.5 + 0.5));
   hlight = mix(hlight, vec3(0.62, 0.62, 0.5), smoothstep(0.15, 0.21, haloW) * 0.6);
   // (its ground a saturated teal-blue, measured #2c627c and #3a7284 between the pale strokes, not grey)
-  col = mix(col, mix(vec3(0.36, 0.5, 0.54), vec3(0.4, 0.52, 0.48), uNight), hglow * 0.35);   // (a grey sage, #6f8675 and #819483, not teal)
+  col = mix(col, mix(vec3(0.36, 0.5, 0.54), vec3(0.4, 0.52, 0.48), uNight), hglow * 0.2);   // (a grey sage, #6f8675 and #819483, not teal)
   float hq = s * 0.6 + 0.4 * (0.5 + 0.5 * snoise(d * 34.0));   // (stroke by stroke: about a third of them pale, as measured)
   col = mix(col, hlight, smoothstep(mix(0.42, 0.34, smoothstep(0.1, 0.2, haloW)), 0.6, hq) * hglow * 0.6);   // (more of them over the low hills at the left, warm cream-grey there, #999b81)
   // and, right along the ridges, a band of light strokes hugging each hill's outline (a few hundredths of the
   // canvas deep, over the hill's own dark contour), as Vincent painted the light over the hills
   float rim = smoothstep(0.004, 0.012, rg.x) * smoothstep(0.055, 0.025, rg.x) * rg.z * horizonFade * (1.0 - uCloudAmt);
-  col = mix(col, mix(vec3(0.5, 0.62, 0.64), vec3(0.66, 0.72, 0.6), smoothstep(0.45, 0.7, s)), rim * (0.3 + 0.35 * smoothstep(0.3, 0.6, s)) * uNight);
+  col = mix(col, mix(vec3(0.5, 0.62, 0.64), vec3(0.66, 0.72, 0.6), smoothstep(0.45, 0.7, s)), rim * (0.2 + 0.25 * smoothstep(0.3, 0.6, s)) * uNight);
+  // the sky at the canvas's left, under the pale arm that arcs down from its top, is a lighter blue than the
+  // middle (measured #567d91 beside the cypress's top)
+  float leftLift = smoothstep(0.22, 0.1, gCanvasUV.x) * smoothstep(0.16, 0.26, gCanvasUV.y) * smoothstep(0.5, 0.4, gCanvasUV.y) * step(-0.3, gCanvasUV.x);
+  col = mix(col, vec3(0.34, 0.49, 0.57), leftLift * 0.55 * uNight);
   vec4 wv = waveAt(d);
   if (wv.x > 0.0){
     float wb = wv.x * (0.75 + 0.25 * smoothstep(0.3, 0.7, s)) * horizonFade * (1.0 - uCloudAmt);
@@ -506,6 +511,13 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
     col = mix(col, wc * (1.1 - 0.1 * uNight), min(1.0, wb * (0.85 + 0.3 * wr)) * mix(smoothstep(0.22, 0.56, gq), smoothstep(0.24, 0.3, gq), wr));
     tang += normalize(canvasTangent(d, wv.yz)) * flowW(wv.x * 5.0);
   }
+
+  // and between the pale strokes over the hills, deep blue ones, as painted (measured a third of them #2e5b70,
+  // under the great spiral): the band over the hills is not a pale wash
+  float hz = smoothstep(0.17, 0.07, rg.x) * smoothstep(0.0, 0.015, rg.x) * rg.z * smoothstep(0.25, 0.38, gCanvasUV.x) * horizonFade * (1.0 - uCloudAmt);   // (not over the low hills at the left: those glow pale and warm)
+  float dk = smoothstep(0.52, 0.66, 0.5 + 0.5 * snoise(d * 31.0 + 17.0));
+  col = mix(col, vec3(0.16, 0.33, 0.42), hz * dk * 0.9 * uNight);
+  col = mix(col, col * vec3(1.12, 1.02, 0.86), hz * 0.6 * uNight);   // (and the rest warmer: sage and grey-green, #839984, not cyan)
 
   // swirling clouds by day
   float cl = smoothstep(0.48, 0.74, s + fbm3(wd * 1.6 + 3.0) * 0.3) * uCloudAmt * smoothstep(-0.02, 0.15, d.y);
@@ -580,9 +592,9 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
       hc = mix(hc, vec3(0.42, 0.58, 0.52), smoothstep(0.64, 0.92, x));
       hc = mix(hc, hc * 0.86, rings * 0.6);
       col = mix(col, hc, halo * 0.9 * uMoonAmt);
-      col = mix(col, vec3(0.84, 0.82, 0.56), disk * uMoonAmt);           // the dark side, filled with pale cream
+      col = mix(col, mix(vec3(0.84, 0.82, 0.56), vec3(0.72, 0.73, 0.47), uNight), disk * uMoonAmt);           // the dark side, filled with pale cream
       // (its crescent an ochre-yellow, as measured, #af932a: not orange)
-      col = mix(col, mix(vec3(0.78, 0.58, 0.12), vec3(0.86, 0.7, 0.2), smoothstep(mr * 0.9, mr * 0.7, a)), cres * uMoonAmt);
+      col = mix(col, mix(vec3(0.78, 0.58, 0.12), vec3(0.86, 0.7, 0.2), smoothstep(mr * 0.9, mr * 0.7, a)) * (1.0 - 0.1 * uNight), cres * uMoonAmt);
       col = mix(col, vec3(0.64, 0.42, 0.1), max(rim * 0.8, rimIn * 0.55) * uMoonAmt);
       // the halo's strokes run round the moon; inside it they run round the dark side, along the crescent
       // as Vincent laid it, so the smear that follows them keeps the crescent's inner edge sharp
