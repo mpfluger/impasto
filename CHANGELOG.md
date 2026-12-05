@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The lit windows are plain yellow dabs of paint, as in the painting: no warm haze spreading over the wall
+  round them (it looked like light shining through the plaster as you walked about), and no longer bright
+  enough to bloom over the houses in front of them; the same for the lamps by the lake.
 - Starting a dream no longer changes the whole sky at once: half its strokes, the ones never repainted, were
   being dragged in afresh the moment the dream began; now the dream comes on gradually.
 - The big dark hill at the right is a flat-topped block, as painted, with its dark foot running left

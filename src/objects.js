@@ -788,7 +788,7 @@ function buildVillage(S, world) {
       vec3 wall = k < 1.0 ? vec3(0.93, 0.84, 0.6) : k < 2.0 ? vec3(0.66, 0.77, 0.88) : k < 3.0 ? vec3(0.9, 0.7, 0.4) : vec3(0.95, 0.91, 0.82);
       float k2 = floor(fract(seed * 7.13) * 4.0);
       vec3 roof = k2 < 1.0 ? vec3(0.8, 0.36, 0.2) : k2 < 2.0 ? vec3(0.88, 0.52, 0.22) : k2 < 3.0 ? vec3(0.34, 0.42, 0.64) : vec3(0.28, 0.54, 0.46);
-      vec3 base; vec3 T = vTan; float id = 6.0; float glow = 0.0; float spill = 0.0;
+      vec3 base; vec3 T = vTan; float id = 6.0; float glow = 0.0;
       if (part > 0.5 && part < 1.5 || part > 2.5){
         base = part > 2.5 ? vec3(0.22, 0.26, 0.42) : roof;
         id = 7.0;
@@ -825,7 +825,6 @@ function buildVillage(S, world) {
           vec2 e = abs(uv - wc) / rw; near1 = min(near1, mix(length(e), max(e.x, e.y), 0.6));   // (squarish dabs)
         }
         glow = smoothstep(1.0, 0.75, near1) * uWindowAmt;
-        spill = smoothstep(2.0, 1.0, near1) * uWindowAmt;
       }
       T = normalize(T + vec3(1e-5));
       // At night, as measured on the painting: the walls blue-grey and teal, a little lighter than the
@@ -858,8 +857,10 @@ function buildVillage(S, world) {
       if (part > 2.5) col = mix(col, base * 0.85, uNight * 0.8);   // (and the church's pale needle too)
       else if (id > 6.5) col = mix(col, base * 0.9, uNight * 0.7);   // (and the roofs keep their stripes' colours, lit or not)
       col = nightShift(col);
-      col = mix(col, vec3(0.86, 0.66, 0.26), spill * 0.5 * (1.0 - glow));
-      col = mix(col, vec3(1.0, 0.78, 0.24) * 2.1, glow);
+      // (no warm haze round them on the wall: the painting has none, and it read as light shining through the plaster)
+      // (painted yellow, not lit from within: bright enough to read as lamplight but under the bloom's threshold, so
+      // no halo of light spreads from a window over the houses in front of it, nor blinks as it slips between pixels)
+      col = mix(col, vec3(1.0, 0.8, 0.28) * 1.05, glow);
       // the roofs in a few long strokes laid side by side down their slope, as Vincent painted them
       // and the walls in a few broad ones too, up or along them
       strokeCellAlong(vW, vW, dist * (id > 6.5 ? 1.3 : 2.2), T, id > 6.5 ? 6.0 : 3.0);   // (the roofs' strokes narrower than their stripes, so each lies within one)
@@ -938,7 +939,7 @@ function buildLamps(S, world) {
     varying vec3 vW; varying vec3 vN;
     void main(){
       float dist = length(cameraPosition - vW);
-      vec3 col = mix(vec3(0.5, 0.45, 0.3), uLampCol * 1.8 + 0.2, uLampAmt);
+      vec3 col = mix(vec3(0.5, 0.45, 0.3), uLampCol * 0.95 + 0.05, uLampAmt);   // (as the windows: no bloom shining through the houses)
       vec3 V = normalize(cameraPosition - vW);
       writeOut(col, 9.0, 0.0, screenDir(vW, cross(normalize(vN), V) + vec3(1e-4)), strokeSeeds(vW, dist));
     }`);
