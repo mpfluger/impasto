@@ -468,7 +468,7 @@ export class Post {
           // (the village's lines painted with a loaded brush, some five pixels wide and swelling and thinning along
           // their length, as in the painting)
           float lnz = vnoise2(vec2(az, el) * 24.0);
-          float wpx = (houseE ? 4.2 + 2.4 * vnoise2(vec2(az, el) * 9.0 + 5.0) : (cypE ? 5.0 : 1.2 + 1.4 * P.a)) * uRes.y / 1080.0;   // (and the cypress's flames bold)
+          float wpx = (houseE ? 4.2 + 2.4 * vnoise2(vec2(az, el) * 9.0 + 5.0) : (cypE ? 5.0 : mix(1.2 + 1.4 * P.a, 3.4, abs(idE - 1.0) < 0.5 ? smoothstep(350.0, 480.0, d0) * smoothstep(-0.01, 0.02, el) : 0.0))) * uRes.y / 1080.0;   // (the cypress's flames bold, and the ranges of hills drawn round boldly, each against the one behind)
           // (each way looked three times, at the line's full width and nearer in, so the line's edge is
           // shaded over a pixel or two rather than cut: a hard edge would flicker as the view creeps)
           float edge = 0.0, skyline = 0.0;

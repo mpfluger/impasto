@@ -170,6 +170,18 @@ function buildTerrain(S, world) {
       mcol = mix(mcol, mix(vec3(0.55, 0.64, 0.88), vec3(0.5, 0.62, 0.6), uNight), smoothstep(0.5, 0.9, ridge) * smoothstep(0.6, 0.9, sy) * 0.5);
       // and, as in the painting, light blue strokes running along them, so they roll rather than lie flat
       mcol = mix(mcol, mix(vec3(0.5, 0.64, 0.95), vec3(0.48, 0.66, 0.78), uNight), smoothstep(0.72, 0.95, sy) * smoothstep(0.1, 0.5, ridge + 0.4) * 0.7);
+      // Each range in its own colour, as painted (measured on MoMA's photograph): the far hills at the left a
+      // lighter teal-blue (#356079), the hill left of the spire indigo (#293255) with strong blue, the rounded
+      // hill right of it mid blue, the long ridge in front at the right a dark navy (#283148); the big hill
+      // behind that ridge near black (below)
+      vec2 relH = vW.xz - START_XZ; float fH = dot(relH, VIEW_FWD);
+      float bH = atan(relH.y * VIEW_FWD.x - relH.x * VIEW_FWD.y, fH);
+      float farL = smoothstep(-0.2, -0.3, bH) * inView;
+      mcol = mix(mcol, mix(vec3(0.27, 0.4, 0.58), vec3(0.46, 0.68, 0.72), smoothstep(0.7, 0.92, sx)), farL * 0.8 * uNight);
+      float indigo = smoothstep(-0.3, -0.2, bH) * smoothstep(0.02, -0.06, bH) * inView;
+      mcol = mix(mcol, mix(vec3(0.27, 0.3, 0.55), vec3(0.12, 0.3, 0.58), smoothstep(0.6, 0.85, sx)), indigo * 0.7 * uNight);
+      float front = smoothstep(0.2, 0.3, bH) * smoothstep(450.0, 425.0, fH) * inView;
+      mcol = mix(mcol, mix(vec3(0.17, 0.2, 0.34), vec3(0.34, 0.48, 0.66), smoothstep(0.8, 0.97, sx)), front * 0.9 * uNight);
       base = mix(base, mcol * (1.0 - 0.4 * uNight), mt);   // the hills stand darker than the night sky
       // and the high hill under the moon is nearly black-blue, as Vincent painted it
       // (only the big hill on the painting's right, behind the long ridge in front of it)
@@ -837,7 +849,7 @@ function buildVillage(S, world) {
       vec3 col = shadeLit(base, n, 1.0) + lampLight(vW, base);
       // (the painting's walls are pale whichever way they face: mid blue-grey, some near white, in the village;
       // the houses at the canvas's foot darker, a deep blue-grey)
-      if (id < 6.5) col = mix(col, base * mix(0.58, 0.8, smoothstep(75.0, 105.0, dist)), uNight * 0.7);
+      if (id < 6.5) col = mix(col, base * mix(0.47, 0.8, smoothstep(75.0, 105.0, dist)), uNight * 0.7);
       if (part > 2.5) col = mix(col, base * 0.85, uNight * 0.8);   // (and the church's pale needle too)
       else if (id > 6.5) col = mix(col, base * 0.9, uNight * 0.7);   // (and the roofs keep their stripes' colours, lit or not)
       col = nightShift(col);

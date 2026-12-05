@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- The great spiral is one broad, loose swirl, as painted: barely a turn and a half from its outer ring to an
+  eye drawn out on the diagonal, instead of tightly wound rings.
+- Each range of hills has its own colour, as measured on the photograph: a lighter teal-blue far off at the
+  left, indigo left of the spire, dark navy for the long ridge in front at the right; and each range is drawn
+  round boldly against the one behind it.
+- The glow over the hills reaches higher over the low hills at the left and narrows to the right, as painted,
+  in a grey sage rather than teal; the wave's tail over the right is narrower, with more of its deep teal.
+- The stars' discs are an olive and straw yellow by night, as measured, not a bright orange-yellow, and the
+  great star by the cypress has a small disc inside its white rings.
+- The houses at the canvas's foot are darker.
 - The great spiral is one big swirl, as painted: a single coil winding in to its eye, painted whole out to
   its outer ring and stopping there, round and as large as the painting's, instead of a small double-armed
   eye with the sky's streaks curling loosely round it.

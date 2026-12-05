@@ -236,9 +236,15 @@ uniform vec4 uStars[NS];
 const vec4 STAR_LOOK[11] = vec4[11](
   vec4(0.365, 0.0, 1.0, 0.087), vec4(0.261, 1.0, 3.0, 0.122), vec4(0.261, 0.0, 0.0, 0.070), vec4(0.296, 1.0, 4.0, 0.139),
   vec4(0.209, 2.0, 1.0, 0.061), vec4(0.391, 1.0, 2.0, 0.087), vec4(0.174, 3.0, 1.0, 0.061), vec4(0.209, 3.0, 2.0, 0.000),
-  vec4(0.261, 2.0, 3.0, 0.070), vec4(0.296, 0.0, 2.0, 0.087), vec4(0.330, 0.0, 1.0, 0.104));
+  vec4(0.261, 2.0, 3.0, 0.070), vec4(0.22, 0.0, 2.0, 0.07), vec4(0.2, 0.0, 1.0, 0.07));
 // (measured again: the discs a deep ochre-yellow by night, not near white)
-vec3 starCore(float k){ return (k < 0.5 ? vec3(0.96, 0.83, 0.3) : (k < 1.5 ? vec3(0.95, 0.64, 0.18) : (k < 2.5 ? vec3(0.95, 0.92, 0.5) : vec3(0.97, 0.95, 0.8)))) * (1.0 - 0.18 * uNight); }
+// (and measured once more, disc by disc: by night an olive or straw yellow, #b6ae5c, #919f5f, #b29c3b, not a
+// bright or orange yellow)
+vec3 starCore(float k){
+  vec3 day = k < 0.5 ? vec3(0.96, 0.83, 0.3) : (k < 1.5 ? vec3(0.95, 0.64, 0.18) : (k < 2.5 ? vec3(0.95, 0.92, 0.5) : vec3(0.97, 0.95, 0.8)));
+  vec3 night = k < 0.5 ? vec3(0.74, 0.71, 0.38) : (k < 1.5 ? vec3(0.7, 0.6, 0.25) : (k < 2.5 ? vec3(0.66, 0.68, 0.4) : vec3(0.78, 0.78, 0.6)));
+  return mix(day, night, uNight);
+}
 // the halo's two paints, the cool one between its rings and the pale one in them: blue and white, yellow-
 // green, cream, teal, and a warm yellow
 void starHalo(float k, out vec3 a, out vec3 b){
@@ -263,7 +269,7 @@ float gSkyId = 0.0;   // set by skyShade where the moon or a star lies: their pa
 // (measured again: along the hills it hugs them, a thin blue gap between, from the dark hill at the right
 // down under the small spiral and on under the great star)
 const vec3 WAVE[NWAVE] = vec3[](vec3(-0.25, 0.5, 0.05), vec3(-0.02, 0.47, 0.05), vec3(0.12, 0.51, 0.045), vec3(0.27, 0.58, 0.04),
-  vec3(0.42, 0.625, 0.04), vec3(0.56, 0.608, 0.045), vec3(0.68, 0.58, 0.055), vec3(0.79, 0.53, 0.07), vec3(0.9, 0.46, 0.075), vec3(1.25, 0.38, 0.08),
+  vec3(0.42, 0.625, 0.04), vec3(0.56, 0.608, 0.045), vec3(0.68, 0.58, 0.04), vec3(0.79, 0.53, 0.045), vec3(0.9, 0.46, 0.05), vec3(1.25, 0.38, 0.055),
   vec3(0.0, 0.0, -1.0), vec3(-0.05, 0.08, 0.04), vec3(0.02, 0.16, 0.045), vec3(0.08, 0.25, 0.04), vec3(0.14, 0.31, 0.04), vec3(0.2, 0.31, 0.04), vec3(0.29, 0.25, 0.04), vec3(0.37, 0.2, 0.035), vec3(0.44, 0.175, 0.025));
 // -> weight (0-1) of the band here, its direction along the canvas (u, v), and how far along it (u)
 vec4 waveAt(vec3 d){
@@ -298,10 +304,14 @@ float skylineAt(float u){
 }
 // -> how far above the skyline d lies (in canvas heights), the slope of the skyline there (dv/du), and how
 // far inside the canvas's view (1 in it, fading out past its sides)
+// (and haloW: how far above the ridge the glow reaches there, broad over the low hills at the left and
+// narrowing to the right, as painted)
+float haloW = 0.13;
 vec3 ridgeAt(vec3 d){
   vec3 c = uCanvasM * d;
   if (c.z > -0.05) return vec3(9.0, 0.0, 0.0);
   vec2 uv = vec2(c.x / -c.z / uCanvasK.x + 0.5, uCanvasK.z - c.y / -c.z / uCanvasK.y);
+  haloW = mix(0.22, 0.12, smoothstep(0.35, 0.62, uv.x));
   float sl = (skylineAt(uv.x + 0.012) - skylineAt(uv.x - 0.012)) / 0.024;
   return vec3(skylineAt(uv.x) - uv.y, sl, smoothstep(-0.2, -0.1, uv.x) * smoothstep(1.2, 1.1, uv.x));
 }
@@ -316,7 +326,7 @@ float flowW(float w){ return w * w * w; }
 // The great spiral is drawn out into an oval along a tilt, as painted, its eye a short run of strokes
 // along the oval's length rather than rings narrowing to a point. Offsets from a vortex's centre are
 // taken in its oval's frame (x along its length), in radians scaled so the oval comes out round.
-const float EYE_E = 1.0, EYE_T = 0.2, EYE_R = 0.2;   // the oval's aspect, its tilt, and its eye (of the vortex's radius)
+const float EYE_E = 1.1, EYE_T = -0.785, EYE_R = 0.3;   // the oval's aspect, its tilt, and its eye (of the vortex's radius)
 float ovalE(int i){ return i == 0 ? EYE_E : 1.0; }
 vec2 ovalA(int i){ return i == 0 ? vec2(cos(EYE_T), sin(EYE_T)) : vec2(1.0, 0.0); }
 vec2 ovalQ(int i, vec3 d){
@@ -364,7 +374,7 @@ int skySource(vec3 d){
   }
   float w = 0.45 + max(0.0, 1.0 - vsum); if (w > bw){ bw = w; src = -1; }
   vec3 rg = ridgeAt(d);
-  w = smoothstep(0.1, 0.03, rg.x) * 4.0 * rg.z; if (w > bw){ bw = w; src = 102; }   // (the courses over the hills follow them)
+  w = smoothstep(haloW * 0.75, 0.03, rg.x) * 4.0 * rg.z; if (w > bw){ bw = w; src = 102; }   // (the courses over the hills follow them)
   w = waveAt(d).x * 5.0; if (w > bw){ bw = w; src = 100; }
   vec3 cvd = uCanvasM * d;
   if (uStarAmt > 0.01) for (int j = 0; j < NS; j++){
@@ -411,7 +421,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
     if (i == 0) rr = ro / P.x;   // (the great spiral's bands follow its oval)
     // the bands turn slowly, at about the pace of the courses of strokes (see strokeCellSky),
     // so the strokes carry their colour round instead of colour sliding beneath them
-    float ph = rr * (i == 0 ? 3.0 : 3.4) + phi / 6.2831 * P.z - t * P.w * 0.007 * P.z / 6.2831;   // slow, so strokes laid minutes apart still agree
+    float ph = rr * (i == 0 ? 1.6 : 3.4) + phi / 6.2831 * P.z - t * P.w * 0.007 * P.z / 6.2831;   // slow, so strokes laid minutes apart still agree
     float band = 0.5 + 0.5 * cos(6.2831 * ph + snoise(d * 5.0 + float(i) * 3.7) * 1.4);
     bands += (i == 0 ? smoothstep(0.95, 0.78, rr) : fall) * smoothstep(0.05, 0.4, rr) * band;   // (the great spiral's coil stops at its outer ring)
     // the great spiral in the middle of the canvas: one coil winding in, painted whole out to its outer ring
@@ -468,11 +478,11 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   vec3 rg = ridgeAt(d);
   // (on the canvas it hugs the hills' outline, a band of pale strokes laid along the ridges, as painted;
   // elsewhere it lies level round the horizon)
-  float hglow = mix(smoothstep(0.32, 0.06, d.y), smoothstep(0.15, 0.02, rg.x), rg.z) * horizonFade * (1.0 - uCloudAmt);
-  tang += normalize(canvasTangent(d, vec2(1.0, rg.y)) + vec3(1e-6)) * flowW(smoothstep(0.1, 0.02, rg.x) * 2.2 * rg.z);
+  float hglow = mix(smoothstep(0.32, 0.06, d.y), smoothstep(haloW, 0.02, rg.x), rg.z) * horizonFade * (1.0 - uCloudAmt);
+  tang += normalize(canvasTangent(d, vec2(1.0, rg.y)) + vec3(1e-6)) * flowW(smoothstep(haloW * 0.75, 0.02, rg.x) * 2.2 * rg.z);
   vec3 hlight = mix(vec3(0.6, 0.66, 0.52), vec3(0.7, 0.72, 0.56), smoothstep(0.45, 0.8, n2 * 0.5 + 0.5));
   // (its ground a saturated teal-blue, measured #2c627c and #3a7284 between the pale strokes, not grey)
-  col = mix(col, mix(vec3(0.36, 0.5, 0.54), vec3(0.2, 0.42, 0.52), uNight), hglow * 0.4);
+  col = mix(col, mix(vec3(0.36, 0.5, 0.54), vec3(0.4, 0.52, 0.48), uNight), hglow * 0.5);   // (a grey sage, #6f8675 and #819483, not teal)
   col = mix(col, hlight, smoothstep(0.4, 0.66, s) * hglow * 0.85);
   vec4 wv = waveAt(d);
   if (wv.x > 0.0){
@@ -481,13 +491,13 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
     // pale teal-white and cream, broken by the blue between its strokes (as measured: about half the
     // wave in the painting is pale, the rest light and middle blue)
     vec3 wc = mix(uSwirlA, uSwirlB, smoothstep(0.55, 0.9, n2 * 0.5 + 0.5 + (s - 0.5) * 0.6) * 0.7);
-    wc = mix(wc, vec3(0.64, 0.7, 0.5), 0.75 * uNight);   // (by night sage and cream, as measured (#789681, #94a994, #a39e80), not cyan)
-    wc = mix(wc, mix(mix(vec3(0.86, 0.85, 0.58), vec3(0.8, 0.81, 0.66), uNight), mix(vec3(0.7, 0.78, 0.52), vec3(0.68, 0.73, 0.6), uNight), smoothstep(0.4, 0.7, s)), wr * 0.7);
+    wc = mix(wc, vec3(0.6, 0.66, 0.54), 0.9 * uNight);   // (by night sage and cream, as measured (#789681, #94a994, #a39e80), not cyan)
+    wc = mix(wc, mix(mix(vec3(0.86, 0.85, 0.58), vec3(0.8, 0.81, 0.66), uNight), mix(vec3(0.7, 0.78, 0.52), vec3(0.68, 0.73, 0.6), uNight), smoothstep(0.4, 0.7, s)), wr * 0.9);
     // (measured: pale in some two strokes of five along it; at its tail each stroke either pale sage or a
     // saturated teal-blue, #2c627c and #43798f, little between them)
     float gq = s + 0.25 * n1 + snoise(d * 38.0) * 0.25 * wr;
-    col = mix(col, vec3(0.2, 0.42, 0.53), min(1.0, wb) * wr * 0.6 * uNight);
-    col = mix(col, wc * (1.1 - 0.1 * uNight), min(1.0, wb * (0.85 + 0.3 * wr)) * mix(smoothstep(0.12, 0.46, gq), smoothstep(0.2, 0.26, gq), wr));
+    col = mix(col, vec3(0.18, 0.4, 0.5), min(1.0, wb) * wr * 0.85 * uNight);
+    col = mix(col, wc * (1.1 - 0.1 * uNight), min(1.0, wb * (0.85 + 0.3 * wr)) * mix(smoothstep(0.22, 0.56, gq), smoothstep(0.24, 0.3, gq), wr));
     tang += normalize(canvasTangent(d, wv.yz)) * flowW(wv.x * 5.0);
   }
 
@@ -526,10 +536,10 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
         hc = mix(hc, hb, smoothstep(L.x + 0.2, L.x + 0.05, x) * 0.6);   // brightest close round the disc
         hc = mix(hc, vec3(0.68, 0.8, 0.9), smoothstep(0.5, 0.8, x) * rings * 0.75);   // its outer rings pale sky blue and white, as measured
         hc = mix(hc, col, smoothstep(L.x + 0.3, 1.15, x) * 0.4);          // cooling into the sky's own colours
-        hc *= 1.0 - 0.12 * uNight;                                        // (greyed a little by night, as painted)
+        hc *= 1.0 - 0.18 * uNight;                                        // (greyed a little by night, as painted)
         col = mix(col, hc, halo * uStarAmt);
         col = mix(col, starCore(L.y), smoothstep(L.x + 0.02, L.x - 0.02, x) * uStarAmt);
-        col = mix(col, vec3(0.92, 0.5, 0.12), smoothstep(L.w, L.w - 0.04, x) * uStarAmt);
+        col = mix(col, mix(vec3(0.92, 0.5, 0.12), vec3(0.7, 0.54, 0.22), uNight), smoothstep(L.w, L.w - 0.04, x) * uStarAmt);
         vec3 ct = cross(S.xyz, d); float cl2 = length(ct);
         if (cl2 > 1e-5) tang += ct / cl2 * flowW(smoothstep(1.2, 0.55, x) * 8.0 * uStarAmt);
       }
