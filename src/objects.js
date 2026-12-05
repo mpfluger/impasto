@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { NOISE, UNIFORMS, FRAG, SKY } from './glsl.js';
-import { heightAt, heightParts, MAP_N, WATER_Y, LAKE, START, VIEW, mulberry32, snoise2 } from './world.js';
+import { CYP_TREES, heightAt, heightParts, MAP_N, WATER_Y, LAKE, START, VIEW, mulberry32, snoise2 } from './world.js';
 
 const V3 = THREE.Vector3;
 
@@ -298,7 +298,7 @@ function cypressGeometry(seed) {
 // by its foot (below the canvas) and its tip, where MoMA's photograph has them, and stands at its own
 // depth, so it keeps that outline on the canvas. A broad foot of flames, most of them to the right, the
 // tall spire swaying in an S to its point, and every tongue waving as it rises and hooking at its tip.
-const CYPRESS_TONGUES = [ // foot u, tip u, tip v, half width at the foot (of the canvas's width), depth (m), phase, hook (+ right)
+const CYPRESS_TONGUES = [ // foot u, tip u, tip v, half width at the foot (of the canvas's width), depth (m, for the spire's tree), phase, hook (+ right)
   [0.17, 0.152, 0.316, 0.03, 16.7, 0.8, -0.6],   // the long tongue down the left side
   [0.31, 0.335, 0.585, 0.05, 16.8, -1.42, -1.7],  // the big round flame on the right of the spire, its tip leaning in
   [0.42, 0.41, 0.775, 0.05, 16.2, 0.4, -0.6],     // the one below it at the right, leaning in too (sky between the two, as painted)
@@ -312,6 +312,10 @@ const CYPRESS_TONGUES = [ // foot u, tip u, tip v, half width at the foot (of th
   [0.27, 0.28, 0.8, 0.05, 15.9, 2.0, 1, 1],        // filling the foot, as the painting's flames do
   [0.15, 0.16, 0.9, 0.04, 15.2, 2.7, -1, 1],
 ];
+// which of the three trees each flame belongs to (see CYP_TREES): the left ones and those in front of the
+// spire to its tree, the round flame at the right and those round it to the nearer tree, the low one at
+// the right and its curl to the small far one
+const CYPRESS_TREE = [0, 1, 2, 2, 1, 0, 0, 0, 1, 0, 1, 0];
 // the spire and trunk: [v, centre u, half width], measured from the photograph
 const CYPRESS_SPIRE = [[1.06, 0.2, 0.05], [0.6, 0.199, 0.048], [0.5, 0.197, 0.045], [0.4, 0.199, 0.035], [0.33, 0.206, 0.022],
   [0.3, 0.209, 0.016], [0.25, 0.202, 0.011], [0.2, 0.193, 0.008], [0.14, 0.19, 0.006], [0.1, 0.194, 0.004], [0.07, 0.199, 0.0]];
@@ -332,14 +336,22 @@ const cypBody = (v) => {
   return [l0 + (l1 - l0) * f, r0 + (r1 - r0) * f];
 };
 const CYP_VF = 1.06;   // (the canvas's foot, a little below its edge, where the tongues stand)
-// the tongues: the spire first, then the body (a little behind everything, and just inside the outline, so the
-// flames' own edges draw the tree's contour), then the flames; the first two take their depth from the tree
-const cypTongues = (D) => [[0.2, 0.199, 0.07, 0.05, D, 0, 0], [0.29, 0.207, 0.32, 0, D + 0.9, 0, 0], ...CYPRESS_TONGUES];
+// the tongues: the spire first, then the two trees' bodies (a little behind their flames, and just inside the
+// outline, so the flames' own edges draw the contour; the spire's tree to the left of the seam between them,
+// the nearer tree's to its right), then the flames, each at its own tree's depth: [..., tree]
+const CYP_SEAM = 0.25, CYP_B_RIGHT = 0.4;
+const cypTongues = (D) => [[0.2, 0.199, 0.07, 0.05, D, 0, 0, 0, 0], [0.29, 0.2, 0.32, 0, D + 0.9, 0, 0, 0, 0],
+  [0.32, 0.3, 0.6, 0, D + CYP_TREES[1].dd + 0.9, 0, 0, 0, 1],
+  ...CYPRESS_TONGUES.map((tg, i) => { const tr = CYPRESS_TREE[i], o = tg.slice(); o[4] += CYP_TREES[tr].dd; o[7] = o[7] || 0; o[8] = tr; return o; })];
 // tongue k at t (0 at its foot, 1 at its tip) -> [u, v, half width] on the canvas
 function cypAlong([uf, ut, vt, hw, , ph, hook, inside = 0], k, t) {
   const v = CYP_VF + (vt - CYP_VF) * t;
   if (k === 0) { const [u, w] = cypSpire(v); return [u, v, w]; }
-  if (k === 1) { const [l, r] = cypBody(v); return [(l + r) / 2, v, ((r - l) / 2) * 0.94 * Math.min(1, (1 - t) * 6)]; }
+  if (k === 1 || k === 2) {
+    let [l, r] = cypBody(v);
+    if (k === 1) r = Math.min(r, CYP_SEAM + 0.005); else { l = CYP_SEAM - 0.005; r = Math.max(l, Math.min(r, CYP_B_RIGHT)); }
+    return [(l + r) / 2, v, ((r - l) / 2) * 0.94 * Math.min(1, (1 - t) * 6)];
+  }
   const sw = Math.sin(t * 4.6 + ph) * 0.026 * Math.sin(Math.PI * Math.min(1, t * 1.1));   // a broad S, as a flame sways
   const hk = Math.pow(Math.max(0, t - 0.5) / 0.5, 2) * 0.025 * hook;   // and curls over at its tip
   // a flame's shape: full to half way up, then rounding in to its point (convex like a candle's flame,
@@ -357,7 +369,32 @@ function cypAlong([uf, ut, vt, hw, , ph, hook, inside = 0], k, t) {
 // outline, nor the body's), [u, v, half width]
 // at NE heights evenly spaced from its foot to its tip, for the shader.
 const CYP_NE = 17;
-const CYP_EDGES = cypTongues(0).flatMap((tg, k) => (k < 2 ? [] : Array.from({ length: CYP_NE }, (_, i) => cypAlong(tg, k, i / (CYP_NE - 1)))));
+// And the painting's other umber lines, traced on a grid over MoMA's photograph: the long ones running up
+// the trees' lower bodies between the flames (each from its foot up, [u, v]), drawn as lines of no width
+const CYPRESS_LINES = [
+  [[0.208, 0.994], [0.197, 0.93], [0.185, 0.877], [0.172, 0.824], [0.163, 0.749], [0.156, 0.674], [0.152, 0.61]],
+  [[0.259, 0.994], [0.249, 0.941], [0.229, 0.888], [0.21, 0.834], [0.197, 0.781], [0.191, 0.717], [0.189, 0.664]],
+  [[0.281, 0.952], [0.268, 0.909], [0.249, 0.872], [0.227, 0.845], [0.217, 0.824]],
+  [[0.336, 0.984], [0.332, 0.93], [0.319, 0.877], [0.306, 0.824], [0.298, 0.77], [0.294, 0.69], [0.296, 0.61]],
+  [[0.375, 0.984], [0.379, 0.93], [0.388, 0.888], [0.405, 0.834], [0.422, 0.797], [0.435, 0.776]],
+  [[0.311, 0.962], [0.302, 0.92], [0.285, 0.877], [0.272, 0.834], [0.264, 0.792], [0.262, 0.749], [0.264, 0.701]],
+  [[0.144, 0.984], [0.135, 0.93], [0.14, 0.877], [0.153, 0.824], [0.161, 0.77]],
+  [[0.234, 0.984], [0.225, 0.952], [0.208, 0.92], [0.187, 0.888], [0.174, 0.856]],
+  [[0.353, 0.957], [0.358, 0.914], [0.371, 0.877], [0.379, 0.856]],
+  // up the spire: the two lines either side of its middle, and its own edges, brown to its point
+  [[0.1644, 0.603], [0.172, 0.529], [0.1758, 0.481], [0.1777, 0.433], [0.1815, 0.385], [0.1835, 0.317]],
+  [[0.2333, 0.531], [0.2314, 0.459], [0.2276, 0.416], [0.2238, 0.363], [0.22, 0.32]],
+  ...[-1, 1].map((s) => Array.from({ length: 12 }, (_, i) => { const v = 0.6 - (0.6 - 0.09) * (i / 11), [u, w] = cypSpire(v); return [u + s * w * 0.85, v]; })),
+];
+const lineAt = (L, t) => {   // -> [u, v, 0] at t of the way up the line (by v)
+  const v = L[0][1] + (L[L.length - 1][1] - L[0][1]) * t;
+  let k = 0; while (k < L.length - 2 && L[k + 1][1] > v) k++;
+  const f = (v - L[k][1]) / (L[k + 1][1] - L[k][1]);
+  return [L[k][0] + (L[k + 1][0] - L[k][0]) * f, v, 0];
+};
+// (the flames hidden inside the outline draw none: drawn whole, their edges crossed the others in a tangle)
+const CYP_EDGES = [...cypTongues(0).flatMap((tg, k) => (k < 3 || tg[7] ? [] : Array.from({ length: CYP_NE }, (_, i) => cypAlong(tg, k, i / (CYP_NE - 1))))),
+  ...CYPRESS_LINES.flatMap((L) => Array.from({ length: CYP_NE }, (_, i) => lineAt(L, i / (CYP_NE - 1))))];
 const CYP_NT = CYP_EDGES.length / CYP_NE;
 function paintedCypressGeometry(c) {
   const tf = Math.tan((VIEW.vfov * Math.PI) / 360), K = 2 * tf * VIEW.aspect;
@@ -370,8 +407,8 @@ function paintedCypressGeometry(c) {
   const SEG = 12, VF = CYP_VF;
   let base = 0;
   tongues.forEach((tg, k) => {
-    const [uf, , vt, hw, d] = tg;
-    const main = k === 0, mass = k === 1, RINGS = main ? 64 : 36;
+    const [uf, , vt, hw, d, , , , tree] = tg;
+    const main = k === 0, mass = k === 1 || k === 2, RINGS = main ? 64 : 36;
     const along = (t) => cypAlong(tg, k, t);   // -> [u, v, half width] along the tongue, t from foot to tip
     // below the canvas each tongue goes straight on down into the ground (wherever the slope has it)
     const cy = Math.cos(c.rot), sy = Math.sin(c.rot);
@@ -397,7 +434,7 @@ function paintedCypressGeometry(c) {
         nor.push(ca / nl, ny / nl, sa / nl);
         tan.push(tx, ty / H, tz);   // (in the tree's frame, whose height the instance scales by H)
         flame.push(u + ca * w, v, d);
-        round.push(K * d, -2 * tf * d, 0);
+        round.push(K * d, -2 * tf * d, tree);   // (and which tree, so each sways on its own)
         info.push(tr, t, main ? 1 : (mass ? 2 : 0));   // (2: the body, which draws no lines of its own)
       }
     }
@@ -428,7 +465,7 @@ function buildCypresses(S, world) {
       vec3 ip = instanceMatrix[3].xyz;
       mat3 M = mat3(instanceMatrix);   // each tree turned its own way (set on the instance), so no two show the same flames
       float sx = length(instanceMatrix[0].xyz), sy = length(instanceMatrix[1].xyz);
-      float rnd = hash12(ip.xz);
+      float rnd = hash12(ip.xz + aRound.z * 3.7);
       float h = position.y;
       vec3 w = ip + M * position;
       vRest = w;
@@ -458,6 +495,7 @@ function buildCypresses(S, world) {
     void main(){
       vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
       float umberS = 0.0;   // (1 where this pixel's stroke is one of the umber lines)
+      float lineM = 0.0;    // (1 on one of the painting's umber lines, drawn whole)
       float dist = length(cameraPosition - vW);
       vec2 seeds = strokeSeeds(vRest, dist);
       if (vFlame.z > 0.0){
@@ -479,7 +517,12 @@ function buildCypresses(S, world) {
         vec3 cw = vRest + vRound * (uC - vFlame.x) + vRoundV * (vC - vFlame.y);
         // a stroke whose centre lies on a flame's edge is umber, the whole stroke: so the lines run on up
         // the flames, a stroke at a time
-        umberS = step(flameEdge(vec2(uC, vC)), su * 0.4);
+        // The painting outlines every flame in long unbroken umber lines, each one stroke of a loaded brush,
+        // swelling and thinning: drawn here as lines of their own paint, over the green strokes (built of
+        // strokes, a stroke at a time, they came out as broken dashes)
+        float le = flameEdge(vFlame.xy);
+        float lw = 0.0022 * (0.7 + 0.6 * (0.5 + 0.5 * snoise(vec3(vFlame.xy * vec2(40.0, 9.0), 3.0))));
+        lineM = step(le, lw);
         strokeFromCentre(cw + (vW - vRest), fract(hj * 3.71 + hi * 1.37), length(vRound) * su, vW);
       } else strokeCellAlong(vRest, vW, dist, vT, 5.0);   // long strokes up the flames
       vec3 V = normalize(cameraPosition - vW);
@@ -507,9 +550,13 @@ function buildCypresses(S, world) {
       col += lampLight(vW, base) * 0.6;
       col = mix(col, nightShift(col), 0.15);                // keep its greens and browns at night
       col = mix(col, base * 1.2, edgeLine * 0.45);
+      // (the lines a warm umber, measured #4e3c31 and #39332b on the painting; a little lighter in the swell)
+      vec3 lineCol = mix(vec3(0.36, 0.25, 0.16), vec3(0.27, 0.2, 0.14), uNight) * (0.9 + 0.2 * seeds.x);
+      col = mix(col, lineCol, lineM);
       col = applyFog(col, dist);
-      // strokes run up each tongue along its own spine
-      writeOut(col, 3.0, 1.0, screenDir(vW, vT), seeds);
+      // strokes run up each tongue along its own spine (and each line is a dab of its own paint, not swept
+      // into the green strokes beside it)
+      writeOut(col, lineM > 0.5 ? 9.0 : 3.0, 1.0, screenDir(vW, vT), seeds);
     }`, {}, { side: THREE.DoubleSide });
   const list = world.cypresses.filter((c) => !c.painted);
   const group = new THREE.Group();
@@ -1236,11 +1283,15 @@ export function buildScene(S, world) {
   const scene = new THREE.Scene();
   const sky = buildSky(S);
   scene.add(sky);
+  // Nearer things first, so the land hidden behind the trees and houses is never shaded (the GPU skips what
+  // lies behind what is drawn already); left to itself three.js draws in the order the materials were made,
+  // the land first, and shades all of it before the trees cover it. (Order changes nothing on screen.)
+  const first = (o, k) => { o.traverse((m) => { m.renderOrder = k; }); return o; };
   scene.add(buildTerrain(S, world));
   scene.add(buildWater(S));
-  scene.add(buildVillage(S, world));
-  scene.add(buildCypresses(S, world));
-  scene.add(buildOlives(S, world));
+  scene.add(first(buildVillage(S, world), -2));
+  scene.add(first(buildCypresses(S, world), -3));
+  scene.add(first(buildOlives(S, world), -1));
   scene.add(buildLamps(S, world));
   scene.add(buildFlowers(S, world));
   const fireflies = buildFireflies(S); // drawn by Post as a glowing overlay, not into the painted scene

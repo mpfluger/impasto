@@ -38,6 +38,10 @@ export function canvasOf(x, y, z, eyeY) {
   return [x1 / -z2 / (2 * t * VIEW.aspect) + 0.5, 0.5 + VIEW.shift / 2 - y2 / -z2 / (2 * t), -z2];
 }
 export const OLIVE = { x: -128, z: -40, r: 72 };
+// The painting's cypress as three trees: the spire's, the round flames' at its right (nearer you), and the
+// small one low at the right (farther off): where each stands on the canvas (u), how much nearer or
+// farther than the spire (metres), and its girth (for walking into it)
+export const CYP_TREES = [{ u: 0.19, dd: 0, r: 3.3 }, { u: 0.3, dd: -3, r: 3.0 }, { u: 0.415, dd: 3.5, r: 2.4 }];
 export const BOUNDS = 360;
 
 // ---------- seeded random + noise ----------
@@ -489,6 +493,14 @@ export function buildWorld() {
     const top = eyeY + ((0.5 - 0.07) * 2 + VIEW.shift) * t * D;   // the spire's point, at the canvas's top
     return { x, z, h: top - (heightAt(x, z) - 0.6), r: 3.3, painted: true, rot: VIEW.yaw, D, u, eyeY };
   })();
+  // (the painting's cypress is three trees standing together: the spire with its flames at the left, a
+  // tree of round flames nearer you at its right, and a small one farther off, low at the right; each
+  // has its own trunk, so you walk round it, not into a wall of flames)
+  big.trees = CYP_TREES.map(({ u, dd, r }) => {
+    const D = big.D + dd, t = Math.tan((VIEW.vfov * Math.PI) / 360), xo = (u - 0.5) * 2 * t * VIEW.aspect * D;
+    const cy = Math.cos(VIEW.yaw), sy = Math.sin(VIEW.yaw);
+    return { x: START.x + xo * cy - D * sy, z: START.z - xo * sy - D * cy, r };
+  });
   const cypresses = [big, { x: -15, z: -9, h: 30, r: 3.6 }];
   const addCyp = (x, z, h, r) => { cypresses.push({ x, z, h, r }); };
   // a few by the old big one, down the south road
@@ -547,8 +559,10 @@ export function buildWorld() {
   }
   for (const c of cypresses) {
     c.y = heightAt(c.x, c.z) - 0.6;
-    obstacles.push({ x: c.x, z: c.z, r: c.r * 0.45 });
-    splatAO(c.x, c.z, c.r * 2.2, 0.55);
+    for (const t of c.trees || [c]) {
+      obstacles.push({ x: t.x, z: t.z, r: t.r * 0.45 });
+      splatAO(t.x, t.z, t.r * 2.2, 0.55);
+    }
   }
 
   // ---- olive grove ----

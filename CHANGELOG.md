@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- The painting's cypress is three trees standing together, as Vincent painted it: the spire with its flames,
+  a tree of round flames just nearer you at its right, and a small one farther off, low at the right. Each has
+  its own trunk, so you walk round them rather than into one wall of flames; from the start the outline on
+  the canvas is unchanged.
+- Its flames outlined in long unbroken umber lines, as painted (drawn whole, where they were broken dashes of
+  strokes), up the spire and between the flames, traced on MoMA's photograph; and its greens from the
+  painting's measured palette, with no teal or pale olive strokes, and closer in value.
+- A little faster again, with nothing changed on screen: the trees, houses and cypress are drawn before the
+  land, so the land hidden behind them is never shaded (the scene pass at the start about 7.2 to 6.4 ms at
+  2000×1125 on an RTX 2070).
 - Hills all round, in the painting's manner: beyond its view, three ranges of rounded hills stand one behind
   the other, their outlines crossing as they do in the painting: low humps in front, higher ones behind, and
   the high far range at the back, highest to the south (the Alpilles) and lowest to the north, each range in

@@ -228,8 +228,8 @@ export class Post {
               bool umberS = false;
               if (ii == 3){
                 // (the tree is painted umber under every stroke that lies on a flame's edge)
-                umberS = lc.r - lc.g > 0.04 || fract(sh * 8.91 + 0.47) < 0.03;
-                if (umberS){ W *= 0.45; Ls *= 2.2; }   // (thin and long, so they join into lines; half its length still within the reach of the search)
+                umberS = lc.r - lc.g > 0.04 || fract(sh * 8.91 + 0.47) < 0.01;
+                if (umberS){ W *= 0.36; Ls *= 2.2; }   // (thin and long, so they join into lines; half its length still within the reach of the search)
               }
               vec2 v = P - C;
               float y = dot(v, dc), x = dot(v, vec2(-dc.y, dc.x));
@@ -307,20 +307,22 @@ export class Post {
                 vec3 tilt = mix(vec3(1.0), rh < 0.5 ? coolT : warmT, (house ? 0.25 : (ii == 3 ? 0.45 : 0.55)) * abs(rh - 0.5) * 2.0);
                 base *= val * tilt;
               }
-              // By night the cypress is painted stroke by stroke from the paints measured on MoMA's photograph:
-              // deep green, a dull grey-green, a near-black green, now and then an olive or a light olive or
-              // teal, and umber, which gathers along the flames' edges (where the tree's own colour turns
-              // brown): long strokes, each its own paint, all one width.
+              // By night the cypress is painted stroke by stroke from the paints measured on MoMA's photograph
+              // (k-means over the tree): a deep green #1d362f, a green #253f36, a dull grey #32352f, a grey
+              // blue-green #344640, a near-black green #1c2824 and a light grey-green #4d564b, and umber, which
+              // gathers along the flames' edges (where the tree's own colour turns brown): long strokes, each its
+              // own paint, all one width. (No teal, no light olive: the painting's cypress has neither.)
               if (ii == 3){
                 float rc = fract(sh * 5.37 + 0.21), ru = fract(sh * 17.9 + 0.33);
-                vec3 pc = rc < 0.36 ? vec3(0.07, 0.21, 0.16) : (rc < 0.61 ? vec3(0.16, 0.22, 0.18) : (rc < 0.85 ? vec3(0.14, 0.17, 0.16)
-                        : (rc < 0.95 ? vec3(0.21, 0.25, 0.21) : (rc < 0.98 ? vec3(0.33, 0.32, 0.255) : vec3(0.2, 0.36, 0.38)))));
+                vec3 pc = rc < 0.3 ? vec3(0.09, 0.175, 0.15) : (rc < 0.55 ? vec3(0.12, 0.205, 0.17) : (rc < 0.72 ? vec3(0.165, 0.17, 0.15)
+                        : (rc < 0.86 ? vec3(0.165, 0.22, 0.205) : (rc < 0.93 ? vec3(0.09, 0.13, 0.115) : vec3(0.245, 0.28, 0.24)))));
                 // (the lines a greyed umber, measured #39332b and #4e3c31: brown, not red)
                 if (umberS) pc = ru < 0.4 ? vec3(0.31, 0.22, 0.15) : (ru < 0.75 ? vec3(0.36, 0.25, 0.16) : vec3(0.25, 0.2, 0.15));
                 float lf = clamp(lum(lc.rgb) / 0.19, 0.8, 1.12);
-                base = mix(base, pc * lf * (umberS ? 1.0 : 1.22), uNight);   // (its greens measured again: #27342d, a little lighter)
+                base = mix(base, pc * lf * (umberS ? 1.0 : 1.3), uNight);   // (its greens measured again: #27342d, a little lighter)
               }
-              vec4 A = vec4(mixPaint(base, r1, r2, streak, bristle, j), h);
+              // (the cypress's greens by night close in value, as painted: its strokes vary half as much)
+              vec4 A = vec4(mixPaint(base, r1, r2, streak, bristle, ii == 3 ? j * (1.0 - 0.5 * uNight) : j), h);
               if (darkDash) A.rgb = mix(vec3(0.12, 0.2, 0.46), vec3(0.1, 0.19, 0.33), uNight) * (0.85 + 0.3 * bristle);
               // the night sky's deep strokes are Prussian and cobalt blues, not grey (as measured: its darks a
               // fifth richer in green and blue than ours were)
