@@ -260,8 +260,10 @@ float gSkyId = 0.0;   // set by skyShade where the moon or a star lies: their pa
 // After a break (a point with no width), the second, fainter band that arcs down the upper left of the
 // canvas into the great spiral's outer arm.
 #define NWAVE 19
-const vec3 WAVE[NWAVE] = vec3[](vec3(-0.25, 0.5, 0.05), vec3(-0.02, 0.47, 0.05), vec3(0.12, 0.51, 0.045), vec3(0.27, 0.56, 0.04),
-  vec3(0.42, 0.58, 0.045), vec3(0.56, 0.59, 0.045), vec3(0.68, 0.6, 0.045), vec3(0.79, 0.51, 0.06), vec3(0.9, 0.45, 0.08), vec3(1.25, 0.38, 0.08),
+// (measured again: along the hills it hugs them, a thin blue gap between, from the dark hill at the right
+// down under the small spiral and on under the great star)
+const vec3 WAVE[NWAVE] = vec3[](vec3(-0.25, 0.5, 0.05), vec3(-0.02, 0.47, 0.05), vec3(0.12, 0.51, 0.045), vec3(0.27, 0.58, 0.04),
+  vec3(0.42, 0.625, 0.04), vec3(0.56, 0.608, 0.045), vec3(0.68, 0.58, 0.055), vec3(0.79, 0.53, 0.07), vec3(0.9, 0.46, 0.075), vec3(1.25, 0.38, 0.08),
   vec3(0.0, 0.0, -1.0), vec3(-0.05, 0.08, 0.04), vec3(0.02, 0.16, 0.045), vec3(0.08, 0.25, 0.04), vec3(0.14, 0.31, 0.04), vec3(0.2, 0.31, 0.04), vec3(0.29, 0.25, 0.04), vec3(0.37, 0.2, 0.035), vec3(0.44, 0.175, 0.025));
 // -> weight (0-1) of the band here, its direction along the canvas (u, v), and how far along it (u)
 vec4 waveAt(vec3 d){
@@ -287,6 +289,22 @@ vec3 canvasTangent(vec3 d, vec2 duv){
   return transpose(uCanvasM) * t;
 }
 
+// The hills' skyline on the canvas (see skylineV in world.js): v at u, sampled from u -0.2 to 1.2. The
+// glow over the hills follows it, as painted: a band of pale strokes hugging the ridges, laid along them.
+uniform float uSkyline[48];
+float skylineAt(float u){
+  float x = clamp((u + 0.2) / 1.4, 0.0, 1.0) * 47.0, i = min(floor(x), 46.0);
+  return mix(uSkyline[int(i)], uSkyline[int(i) + 1], x - i);
+}
+// -> how far above the skyline d lies (in canvas heights), the slope of the skyline there (dv/du), and how
+// far inside the canvas's view (1 in it, fading out past its sides)
+vec3 ridgeAt(vec3 d){
+  vec3 c = uCanvasM * d;
+  if (c.z > -0.05) return vec3(9.0, 0.0, 0.0);
+  vec2 uv = vec2(c.x / -c.z / uCanvasK.x + 0.5, uCanvasK.z - c.y / -c.z / uCanvasK.y);
+  float sl = (skylineAt(uv.x + 0.012) - skylineAt(uv.x - 0.012)) / 0.024;
+  return vec3(skylineAt(uv.x) - uv.y, sl, smoothstep(-0.2, -0.1, uv.x) * smoothstep(1.2, 1.1, uv.x));
+}
 vec3 rotAxis(vec3 v, vec3 k, float a){ float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }
 
 // The sky's strokes are laid by whichever painted feature turns them at d: a vortex (0 to NV-1), the
@@ -298,7 +316,7 @@ float flowW(float w){ return w * w * w; }
 // The great spiral is drawn out into an oval along a tilt, as painted, its eye a short run of strokes
 // along the oval's length rather than rings narrowing to a point. Offsets from a vortex's centre are
 // taken in its oval's frame (x along its length), in radians scaled so the oval comes out round.
-const float EYE_E = 1.08, EYE_T = 0.2, EYE_R = 0.2;   // the oval's aspect, its tilt, and its eye (of the vortex's radius)
+const float EYE_E = 1.0, EYE_T = 0.2, EYE_R = 0.2;   // the oval's aspect, its tilt, and its eye (of the vortex's radius)
 float ovalE(int i){ return i == 0 ? EYE_E : 1.0; }
 vec2 ovalA(int i){ return i == 0 ? vec2(cos(EYE_T), sin(EYE_T)) : vec2(1.0, 0.0); }
 vec2 ovalQ(int i, vec3 d){
@@ -342,8 +360,11 @@ int skySource(vec3 d){
     if (rr > 3.2) continue;
     float fall = exp(-rr * rr); vsum += fall;
     if (fall * 3.0 > bw){ bw = fall * 3.0; src = i; }
+    if (i == 0 && length(ovalQ(0, d)) / uVP[0].x < 0.92 && bw < 3.0){ bw = 3.0; src = 0; }   // (its rings run out to its outer coil)
   }
   float w = 0.45 + max(0.0, 1.0 - vsum); if (w > bw){ bw = w; src = -1; }
+  vec3 rg = ridgeAt(d);
+  w = smoothstep(0.1, 0.03, rg.x) * 4.0 * rg.z; if (w > bw){ bw = w; src = 102; }   // (the courses over the hills follow them)
   w = waveAt(d).x * 5.0; if (w > bw){ bw = w; src = 100; }
   vec3 cvd = uCanvasM * d;
   if (uStarAmt > 0.01) for (int j = 0; j < NS; j++){
@@ -383,17 +404,18 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
     if (rr > 3.2) continue;   // (too far to turn anything here)
     float fall = exp(-rr * rr);
     // (the painting's two spirals twist the sky only close round them: beyond their outer coil its strokes run level)
-    wd = rotAxis(wd, c, (P.y + t * P.w * 0.003) * (i < 2 ? fall * fall : fall));
+    wd = rotAxis(wd, c, (P.y + t * P.w * 0.003) * (i == 0 ? fall * fall * fall : (i == 1 ? fall * fall : fall)));
     vec3 q = d - c * ca; float ql = length(q);
     vec2 o = ovalQ(i, d); float ro = length(o);
     float phi = atan(o.y, o.x);
     if (i == 0) rr = ro / P.x;   // (the great spiral's bands follow its oval)
     // the bands turn slowly, at about the pace of the courses of strokes (see strokeCellSky),
     // so the strokes carry their colour round instead of colour sliding beneath them
-    float ph = rr * (i == 0 ? 2.5 : 3.4) + phi / 6.2831 * P.z - t * P.w * 0.007 * P.z / 6.2831;   // slow, so strokes laid minutes apart still agree
+    float ph = rr * (i == 0 ? 3.0 : 3.4) + phi / 6.2831 * P.z - t * P.w * 0.007 * P.z / 6.2831;   // slow, so strokes laid minutes apart still agree
     float band = 0.5 + 0.5 * cos(6.2831 * ph + snoise(d * 5.0 + float(i) * 3.7) * 1.4);
-    bands += fall * smoothstep(0.05, 0.4, rr) * band;
-    if (i == 0){ big = fall; bigBand = band; }   // the great spiral in the middle of the canvas
+    bands += (i == 0 ? smoothstep(0.95, 0.78, rr) : fall) * smoothstep(0.05, 0.4, rr) * band;   // (the great spiral's coil stops at its outer ring)
+    // the great spiral in the middle of the canvas: one coil winding in, painted whole out to its outer ring
+    if (i == 0){ big = smoothstep(0.95, 0.78, rr); bigBand = band; }
     if (i == 1){ small = fall; smallBand = band; }   // and the smaller one curling below it, to the right
     vec3 rot = cross(c, d); float rl = length(rot);
     vec3 rad = ql > 1e-4 ? -q / ql : vec3(0.0);
@@ -426,7 +448,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   // The two spirals of the painting are painted in their own bands: pale arms of light greyed blue
   // winding in round the eye, with deep cobalt between them (measured on MoMA's photograph: a sixth of
   // the great spiral deep blue, half middle blues, a third pale), not the sky's scattered strands.
-  float spW = max(smoothstep(0.22, 0.6, big), smoothstep(0.2, 0.55, small));
+  float spW = max(big, smoothstep(0.2, 0.55, small));
   if (spW > 0.0){
     // (and stroke by stroke, pale beside dark, as painted: a fine grain the strokes each take one value of)
     float x = clamp((big > small ? bigBand : smallBand) * 0.75 + (n2 * 0.5) * 0.25 + snoise(d * 38.0) * 0.32 + 0.08, 0.0, 1.0);
@@ -443,7 +465,11 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   // (measured on the photograph: a warm grey-green, #6d8e87, with cream and pale sage strokes in it, not cyan)
   // (and, measured again: its ground stays the sky's blue, lightened a little, with a third of it pale
   // grey-cream and sage strokes laid over it)
-  float hglow = smoothstep(0.32, 0.06, d.y) * horizonFade * (1.0 - uCloudAmt);
+  vec3 rg = ridgeAt(d);
+  // (on the canvas it hugs the hills' outline, a band of pale strokes laid along the ridges, as painted;
+  // elsewhere it lies level round the horizon)
+  float hglow = mix(smoothstep(0.32, 0.06, d.y), smoothstep(0.15, 0.02, rg.x), rg.z) * horizonFade * (1.0 - uCloudAmt);
+  tang += normalize(canvasTangent(d, vec2(1.0, rg.y)) + vec3(1e-6)) * flowW(smoothstep(0.1, 0.02, rg.x) * 2.2 * rg.z);
   vec3 hlight = mix(vec3(0.6, 0.66, 0.52), vec3(0.7, 0.72, 0.56), smoothstep(0.45, 0.8, n2 * 0.5 + 0.5));
   // (its ground a saturated teal-blue, measured #2c627c and #3a7284 between the pale strokes, not grey)
   col = mix(col, mix(vec3(0.36, 0.5, 0.54), vec3(0.2, 0.42, 0.52), uNight), hglow * 0.4);
@@ -615,6 +641,22 @@ void waveStroke(vec3 d, float F){
   vec3 vc = (viewMatrix * vec4(cen, 0.0)).xyz, vp = (viewMatrix * vec4(d, 0.0)).xyz;
   gS = vec4(toScreen(vc) - toScreen(vp), floor(fract(hj * 7.31 + k * 0.137 + 0.77) * 1024.0) / 1024.0, uPxScale / F);
 }
+// Over the hills the courses run along the skyline, one brush wide each, stacked up from the ridge.
+void ridgeStroke(vec3 d, float F){
+  vec3 c = uCanvasM * d;
+  vec2 uv = vec2(c.x / -c.z / uCanvasK.x + 0.5, uCanvasK.z - c.y / -c.z / uCanvasK.y);
+  float asp = uCanvasK.x / uCanvasK.y;
+  float w = 1.0 / F / uCanvasK.y, ab = skylineAt(uv.x) - uv.y;
+  float k = floor(ab / w), Lc = w * 3.6;
+  float hk = hash12(vec2(k, 83.5));
+  float j = floor(uv.x * asp / Lc + hk * 3.0);
+  float hj = hash12(vec2(k * 13.1 + j, 307.0));
+  float sc = (j + 0.5 + (hj - 0.5) * 0.3 - hk * 3.0) * Lc / asp, ac = (k + 0.5 + (hj - 0.5) * 0.25) * w;
+  vec2 pc = vec2(sc, skylineAt(sc) - ac);
+  vec3 cen = transpose(uCanvasM) * normalize(vec3((pc.x - 0.5) * uCanvasK.x, (uCanvasK.z - pc.y) * uCanvasK.y, -1.0));
+  vec3 vc = (viewMatrix * vec4(cen, 0.0)).xyz, vp = (viewMatrix * vec4(d, 0.0)).xyz;
+  gS = vec4(toScreen(vc) - toScreen(vp), floor(fract(hj * 7.31 + k * 0.137 + 0.53) * 1024.0) / 1024.0, uPxScale / F);
+}
 // the great spiral's courses: ovals round its eye, and in the eye straight courses along its length
 void ovalStroke(vec3 d, int vi, float F){
   float ringW = 1.0 / F, salt = float(vi);
@@ -648,6 +690,7 @@ void strokeCellSky(vec3 d, float F){
     ringStroke(d, uMoonDir, U, cross(uMoonDir, U), F, 40.0); return;
   }
   if (src == 100){ waveStroke(d, F); return; }
+  if (src == 102){ ridgeStroke(d, F); return; }
   if (src < 0){ ringStroke(d, vec3(0.0, 1.0, 0.0), vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0), F, 11.0); return; }
   if (src == 0){ ovalStroke(d, 0, F); return; }
   if (acos(clamp(dot(d, uVC[src]), -1.0, 1.0)) < 0.7 / F){ strokeCellDir(d, F); return; }   // the very eye of a vortex

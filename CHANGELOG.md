@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The great spiral is one big swirl, as painted: a single coil winding in to its eye, painted whole out to
+  its outer ring and stopping there, round and as large as the painting's, instead of a small double-armed
+  eye with the sky's streaks curling loosely round it.
+- The glow over the hills follows their outline, as in the painting: the pale wave runs along just above the
+  ridges, with a thin blue gap, and the strokes between it and the hills are laid along the skyline.
 - The fields across the valley left of the cypress are a deep slate blue and dark grey by night, as
   measured, rather than a pale grey-teal haze.
 - The village is mostly houses, as painted, with fewer trees between them and more houses; their walls are

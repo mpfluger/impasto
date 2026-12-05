@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { NV, NS, NLAMPS } from './glsl.js';
-import { mulberry32, canvasDir, VIEW } from './world.js';
+import { mulberry32, canvasDir, VIEW, skylineV, SKYLINE_N, SKYLINE_U0, SKYLINE_U1 } from './world.js';
 
 const V3 = THREE.Vector3;
 
@@ -57,6 +57,7 @@ export function createUniforms(world) {
     uSunCol: u(new THREE.Color()), uStarCore: u(new THREE.Color()), uStarHalo: u(new THREE.Color()), uCloudCol: u(new THREE.Color()), uCloudShade: u(new THREE.Color()),
     uSunDir: u(new V3()), uMoonDir: u(new V3()), uSunSize: u(0.08), uStarAmt: u(1), uCloudAmt: u(0), uMoonAmt: u(1), uSunAmt: u(0), uSkySeedF: u(100),
     // the painting's view (world to camera) and the canvas size in it, so the sky can follow the canvas
+    uSkyline: u(Array.from({ length: SKYLINE_N }, (_, i) => skylineV(SKYLINE_U0 + ((SKYLINE_U1 - SKYLINE_U0) * i) / (SKYLINE_N - 1)))),
     uCanvasM: u(new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(VIEW.pitch, VIEW.yaw, 0, 'YXZ'))).transpose()),
     uCanvasK: u(new THREE.Vector3(2 * Math.tan((VIEW.vfov * Math.PI) / 360) * VIEW.aspect, 2 * Math.tan((VIEW.vfov * Math.PI) / 360), 0.5 + VIEW.shift / 2)),
   };
@@ -84,7 +85,7 @@ export function createUniforms(world) {
   // middle and the smaller one curling into it lower right, the two together making the wave (and no
   // other: the painting has one great swirl). Elsewhere, spirals of the same sizes turning either way,
   // kept well clear of the canvas.
-  const CANVAS_VORT = [[0.51, 0.335, 0.2, 2.4, 2, 1.0], [0.68, 0.475, 0.15, -2.2, 1, -1.3]];
+  const CANVAS_VORT = [[0.505, 0.345, 0.22, 2.4, 1, 1.0], [0.68, 0.475, 0.15, -2.2, 1, -1.3]];
   const VORT = CANVAS_VORT.map(([u, v, r, sp, arms, spd]) => [new V3(...canvasDir(u, v)), r, sp, arms, spd]);
   while (VORT.length < NV) {
     const [, , r, sp, arms, spd] = CANVAS_VORT[VORT.length % CANVAS_VORT.length], f = rng() < 0.5 ? -1 : 1;

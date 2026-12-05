@@ -97,6 +97,20 @@ const HILLS = [ // u, crest v, reach left, reach right, distance, roundness (1: 
   return { x: (u - 0.5) * K * D, D, top, p, wl: wl * K * D, wr: wr * K * D, rd: 0.55 * (wl + wr) * 0.5 * K * D };
 });
 const HILL_BASE = 3;
+// The skyline the hills draw on the canvas: where (v) the highest crest stands at u (from their crests, as
+// the painting has them; the sky's glow over the hills follows it)
+export const SKYLINE_N = 48, SKYLINE_U0 = -0.2, SKYLINE_U1 = 1.2;
+export function skylineV(u) {
+  const t = Math.tan((VIEW.vfov * Math.PI) / 360), K = 2 * t * VIEW.aspect;
+  let best = 0.5 + VIEW.shift / 2 - (HILL_BASE + 3 - LOOK_H - 1.65) / (2 * t * 350);   // (the plain, where no hill stands)
+  for (const H of HILLS) {
+    const lat = (u - 0.5) * K * H.D - H.x, r2 = (lat / (lat < 0 ? H.wl : H.wr)) ** 2;
+    if (r2 >= 1) continue;
+    const h = HILL_BASE + (H.top - HILL_BASE) * Math.pow(1 - r2, H.p);
+    best = Math.min(best, 0.5 + VIEW.shift / 2 - (h - LOOK_H - 1.65) / (2 * t * H.D));
+  }
+  return best;
+}
 // -> the height of the hills here (or 0), from x right and depth ahead in the painting's view
 function hillsAt(cx, cd) {
   let h = 0;
