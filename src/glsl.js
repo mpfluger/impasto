@@ -108,12 +108,23 @@ vec4 nearestCentre(vec3 q){
 // Stroke centres live on a world-space grid whose size follows distance, so strokes keep
 // roughly the same size on screen; between two sizes the choice is dithered cell by cell,
 // so strokes are swapped one at a time rather than in a visible band.
-vec4 strokeCentre(vec3 wp, float dist, out float s){
+// Each cell makes that choice once, from how far its middle lies, never pixel by pixel: decided at
+// each pixel's own distance, the line between the two sizes ran through the cells and swept over a
+// near wall as you walked toward it, breaking its strokes into flickering fragments.
+// (rest: where the point lies on the grid; wp: where it is now; dist: its distance, times the caller's factor)
+float strokeScale(vec3 rest, vec3 wp, float dist){
   float lod = log2(max(dist * uStrokeWorld, 1e-4));
-  float l0 = floor(lod), t = lod - l0;
-  s = exp2(l0);
-  if (hash13(floor(wp / s) + 0.37) < t) s *= 2.0;
-  vec4 c = nearestCentre(wp / s);
+  float l0 = floor(lod);
+  float s = exp2(l0);
+  vec3 cell = floor(rest / s);
+  float k = dist / max(length(cameraPosition - wp), 1e-4);
+  vec3 mid = (cell + 0.5) * s + (wp - rest);
+  float t = clamp(log2(max(length(cameraPosition - mid) * k * uStrokeWorld, 1e-4)) - l0, 0.0, 1.0);
+  return hash13(cell + 0.37) < t ? s * 2.0 : s;
+}
+vec4 strokeCentre(vec3 rest, vec3 wp, float dist, out float s){
+  s = strokeScale(rest, wp, dist);
+  vec4 c = nearestCentre(rest / s);
   return vec4(c.xyz * s, fract(c.w + s * 0.137));
 }
 `;
@@ -142,13 +153,13 @@ void strokeFromCentre(vec3 cw, float h, float s, vec3 wp){
   gS = vec4(toScreen(vc) - toScreen(vp), h, s * uPxScale / max(-vp.z, 1e-3));
 }
 void strokeCell(vec3 wp, float dist){
-  float s; vec4 c = strokeCentre(wp, dist, s);
+  float s; vec4 c = strokeCentre(wp, wp, dist, s);
   strokeFromCentre(c.xyz, c.w, s, wp);
 }
 // For things that move (trees swaying, hills heaving in a dream): strokes are chosen on the resting
 // shape and carried along with it, so they sway with the tree instead of crawling over it.
 void strokeCellMoved(vec3 rest, vec3 wp, float dist){
-  float s; vec4 c = strokeCentre(rest, dist, s);
+  float s; vec4 c = strokeCentre(rest, wp, dist, s);
   strokeFromCentre(c.xyz + (wp - rest), c.w, s, wp);
 }
 // Long strokes laid side by side, as in the painting: the centres' lattice is stretched k times along the
@@ -156,10 +167,7 @@ void strokeCellMoved(vec3 rest, vec3 wp, float dist){
 // others (when they did, only scraps of each showed, like dabs). T is taken to the nearest of a few fixed
 // directions, so the lattice never swims as T turns; strokes break off where it changes, as a painter's do.
 void strokeCellAlong(vec3 rest, vec3 wp, float dist, vec3 T, float k){
-  float lod = log2(max(dist * uStrokeWorld, 1e-4));
-  float l0 = floor(lod), t = lod - l0;
-  float s = exp2(l0);
-  if (hash13(floor(rest / s) + 0.37) < t) s *= 2.0;
+  float s = strokeScale(rest, wp, dist);
   vec3 Tq = normalize(floor(T * 1.5 + 0.5) + vec3(1e-4, 0.0, 0.0));
   vec3 p = rest / s;
   vec4 c = nearestCentre(p - Tq * dot(p, Tq) * (1.0 - 1.0 / k));

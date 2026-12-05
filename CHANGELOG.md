@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Walking up to a wall, its strokes change size a whole stroke at a time: each stroke's cell now chooses
+  between the near and the far size once, from how far its middle lies, where each pixel chose by its own
+  distance and the line between the sizes swept across the wall, breaking strokes into flickering pieces.
 - No more dark specks flickering inside some lit windows: each house's seed, size and brush direction now
   reach its every pixel exactly, where blended across a triangle they came out a hair different from pixel
   to pixel, so a window whose lot to be lit fell near the threshold was lit at some pixels and dark at others.
