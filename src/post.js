@@ -11,7 +11,7 @@ float vnoise2(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 
 // Per material id. LEN: how far the brush drags colour (fraction of screen height).
 // WID: brush width relative to the spacing of stroke centres. JIT: how differently each stroke is mixed.
 //            sky   land  (2)   cyp   olive trunk wall  roof  water glow  crow  flower
-const LEN = [0.085, 0.06, 0.034, 0.05, 0.042, 0.03, 0.036, 0.034, 0.07, 0.012, 0.004, 0.008, 0.03, 0.03, 0.03, 0.03];
+const LEN = [0.085, 0.06, 0.034, 0.05, 0.042, 0.03, 0.036, 0.034, 0.07, 0.012, 0.004, 0.008, 0.012, 0.03, 0.03, 0.03];
 const WID = [1.45, 1.35, 1.0, 1.2, 1.15, 1.05, 1.05, 1.05, 1.3, 1.0, 1.0, 1.0, 1.1, 1.1, 1.1, 1.1]; // overlapping, so the canvas is always covered
 const JIT = [0.85, 1.0, 1.0, 1.0, 1.0, 0.8, 0.5, 0.7, 0.9, 0.25, 0.15, 0.35, 0.8, 0.8, 0.8, 0.8];
 
@@ -149,6 +149,7 @@ export class Post {
           // flowers are single blobs of paint; glows and crows are thin, flat touches
           if (ii == 11){ gl_FragColor = vec4(c0.rgb, 0.3 + 0.7 * sqrt(clamp(s0.x / 0.96, 0.0, 1.0))); return; }
           if (ii == 9 || ii == 10){ gl_FragColor = vec4(c0.rgb, 0.3); return; }
+          if (ii == 12){ gl_FragColor = vec4(c0.rgb, clamp(s0.x, 0.2, 0.9)); return; }   // the cypress's umber lines, each one stroke, its relief its own
 
           dirMode = ii == 0 ? 0 : 1;
           paleK = ii == 0 ? 1.0 - 0.55 * uNight : (ii == 3 ? 0.15 : 1.0);   // the cypress takes almost no white
@@ -478,7 +479,7 @@ export class Post {
           // the line where its wall meets its roof
           float idE = floor(c0.a);
           bool houseE = idE > 5.5 && idE < 7.5;
-          bool cypE = abs(idE - 3.0) < 0.5;
+          bool cypE = abs(idE - 3.0) < 0.5 || abs(idE - 12.0) < 0.5;   // (and its umber lines)
           // (the village's lines painted with a loaded brush, some five pixels wide and swelling and thinning along
           // their length, as in the painting)
           float lnz = vnoise2(vec2(az, el) * 24.0);

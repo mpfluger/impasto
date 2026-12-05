@@ -6,9 +6,12 @@
   a tree of round flames just nearer you at its right, and a small one farther off, low at the right. Each has
   its own trunk, so you walk round them rather than into one wall of flames; from the start the outline on
   the canvas is unchanged.
-- Its flames outlined in long unbroken umber lines, as painted (drawn whole, where they were broken dashes of
-  strokes), up the spire and between the flames, traced on MoMA's photograph; and its greens from the
-  painting's measured palette, with no teal or pale olive strokes, and closer in value.
+- Its umber lines are the painting's own: some thirty broad S-curves up the flames and a few up the spire,
+  traced from MoMA's photograph with their widths, where a lattice of thin lines along every flame's edge
+  crossed the tree. Each is one long stroke of greyed umber, mottled and streaked by the brush's hairs, with
+  its own relief, a ridge along each edge; as you come close it parts into strokes laid side by side, as
+  fine as the green ones beside it. Its greens are from the painting's measured palette, with no teal or
+  pale olive strokes, and closer in value.
 - A little faster again, with nothing changed on screen: the trees, houses and cypress are drawn before the
   land, so the land hidden behind them is never shaded (the scene pass at the start about 7.2 to 6.4 ms at
   2000×1125 on an RTX 2070).

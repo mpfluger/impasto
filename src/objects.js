@@ -364,38 +364,71 @@ function cypAlong([uf, ut, vt, hw, , ph, hook, inside = 0], k, t) {
   if (inside) u = Math.min(u, cypBody(v)[1] - w * 0.6);
   return [u, v, w];
 }
-// The painting's umber lines run along every flame's edges, the hidden ones too, so they cross the
-// flames in front as they do in the painting: each flame's edges (not the spire's, which is the tree's
-// outline, nor the body's), [u, v, half width]
-// at NE heights evenly spaced from its foot to its tip, for the shader.
-const CYP_NE = 17;
-// And the painting's other umber lines, traced on a grid over MoMA's photograph: the long ones running up
-// the trees' lower bodies between the flames (each from its foot up, [u, v]), drawn as lines of no width
+// The painting's umber lines, traced from MoMA's photograph (scripts in tools: the photograph's brown
+// over the cypress, thinned to its middle lines, each the longest run through its piece): some thirty
+// long strokes, broad S-curves up the flames and a few short ones up the spire, each [u, v, half width
+// in canvas widths] from its foot up. (Drawn along every flame's edge they made a lattice the painting
+// hasn't: its lines are fewer, broader, and seldom cross.)
 const CYPRESS_LINES = [
-  [[0.208, 0.994], [0.197, 0.93], [0.185, 0.877], [0.172, 0.824], [0.163, 0.749], [0.156, 0.674], [0.152, 0.61]],
-  [[0.259, 0.994], [0.249, 0.941], [0.229, 0.888], [0.21, 0.834], [0.197, 0.781], [0.191, 0.717], [0.189, 0.664]],
-  [[0.281, 0.952], [0.268, 0.909], [0.249, 0.872], [0.227, 0.845], [0.217, 0.824]],
-  [[0.336, 0.984], [0.332, 0.93], [0.319, 0.877], [0.306, 0.824], [0.298, 0.77], [0.294, 0.69], [0.296, 0.61]],
-  [[0.375, 0.984], [0.379, 0.93], [0.388, 0.888], [0.405, 0.834], [0.422, 0.797], [0.435, 0.776]],
-  [[0.311, 0.962], [0.302, 0.92], [0.285, 0.877], [0.272, 0.834], [0.264, 0.792], [0.262, 0.749], [0.264, 0.701]],
-  [[0.144, 0.984], [0.135, 0.93], [0.14, 0.877], [0.153, 0.824], [0.161, 0.77]],
-  [[0.234, 0.984], [0.225, 0.952], [0.208, 0.92], [0.187, 0.888], [0.174, 0.856]],
-  [[0.353, 0.957], [0.358, 0.914], [0.371, 0.877], [0.379, 0.856]],
-  // up the spire: the two lines either side of its middle, and its own edges, brown to its point
-  [[0.1644, 0.603], [0.172, 0.529], [0.1758, 0.481], [0.1777, 0.433], [0.1815, 0.385], [0.1835, 0.317]],
-  [[0.2333, 0.531], [0.2314, 0.459], [0.2276, 0.416], [0.2238, 0.363], [0.22, 0.32]],
-  ...[-1, 1].map((s) => Array.from({ length: 12 }, (_, i) => { const v = 0.6 - (0.6 - 0.09) * (i / 11), [u, w] = cypSpire(v); return [u + s * w * 0.85, v]; })),
+  [[0.1933,0.3877,0.0025],[0.1922,0.3804,0.0027],[0.1928,0.3701,0.0033],[0.1909,0.3501,0.003],[0.1938,0.3191,0.0029],[0.1929,0.3163,0.0027],[0.1899,0.3155,0.0026]],
+  [[0.1745,0.3974,0.0019],[0.1762,0.3962,0.0019],[0.1776,0.3931,0.002],[0.1801,0.3774,0.0023],[0.1808,0.3652,0.0022],[0.1803,0.3367,0.0022]],
+  [[0.2025,0.532,0.0029],[0.203,0.5035,0.0024],[0.2019,0.4756,0.0025],[0.2011,0.4708,0.0028],[0.1982,0.4652,0.0032],[0.1975,0.4617,0.0034],[0.1924,0.398,0.0021]],
+  [[0.1769,0.4829,0.0021],[0.1769,0.4186,0.0017]],
+  [[0.2383,0.5144,0.0025],[0.2388,0.5012,0.0031],[0.2357,0.492,0.0037],[0.2363,0.4841,0.0038],[0.2359,0.4611,0.0036],[0.2368,0.4514,0.003],[0.2368,0.4319,0.0028],[0.2359,0.4253,0.0027]],
+  [[0.1924,0.6291,0.0043],[0.194,0.6254,0.0043],[0.1943,0.617,0.0042],[0.1924,0.5946,0.0044],[0.1908,0.5921,0.0045],[0.1861,0.5911,0.0047],[0.1841,0.589,0.0048],[0.1798,0.5733,0.0044],[0.176,0.5654,0.0039],[0.1702,0.5478,0.0035],[0.166,0.5302,0.0039],[0.1624,0.5243,0.005],[0.1595,0.5234,0.0053],[0.1571,0.526,0.0052],[0.1549,0.5337,0.0043],[0.1505,0.5405,0.0033],[0.1484,0.5502,0.0029]],
+  [[0.1692,0.5969,0.0024],[0.1663,0.5812,0.0028],[0.1613,0.5605,0.0027],[0.1614,0.5545,0.0025]],
+  [[0.2479,0.6218,0.0016],[0.2475,0.6139,0.0016],[0.2486,0.5818,0.0016],[0.2465,0.5618,0.0016]],
+  [[0.2465,0.6922,0.0022],[0.2455,0.6837,0.0025],[0.2455,0.6388,0.0029],[0.2475,0.6248,0.0018]],
+  [[0.2272,0.7607,0.0034],[0.2259,0.7589,0.0034],[0.2229,0.7486,0.0033],[0.2196,0.731,0.0034],[0.2187,0.7116,0.0043],[0.2208,0.6984,0.0037],[0.2224,0.6966,0.0039],[0.225,0.6956,0.0043],[0.2261,0.6938,0.0042],[0.2264,0.6703,0.0036],[0.2294,0.6612,0.0036],[0.2342,0.6394,0.0028],[0.2383,0.6254,0.0028]],
+  [[0.3054,0.7201,0.0024],[0.3024,0.7098,0.0023],[0.3011,0.7013,0.0018],[0.3018,0.6988,0.0019],[0.3056,0.6955,0.0023],[0.3057,0.6903,0.0025],[0.3006,0.6715,0.0021],[0.2984,0.654,0.0027],[0.2925,0.6345,0.0028],[0.2929,0.6273,0.0024]],
+  [[0.3557,0.714,0.0022],[0.3581,0.7182,0.0024],[0.3602,0.7273,0.0032],[0.3603,0.7294,0.0033],[0.359,0.7308,0.0033],[0.3552,0.7304,0.003],[0.3524,0.7289,0.003],[0.3309,0.7061,0.0034],[0.317,0.6831,0.0029],[0.3142,0.6752,0.003],[0.3122,0.6649,0.003],[0.3077,0.657,0.0027],[0.3056,0.6503,0.0024],[0.3035,0.6467,0.0024]],
+  [[0.2658,0.7231,0.0024],[0.267,0.6994,0.0028],[0.2663,0.6964,0.0026],[0.2626,0.6891,0.0023],[0.2624,0.6867,0.0022]],
+  [[0.2856,0.7971,0.0016],[0.2855,0.7856,0.0016],[0.2825,0.7753,0.0022],[0.2808,0.7619,0.0016]],
+  [[0.4118,0.9979,0.0031],[0.413,0.9969,0.0031],[0.4139,0.9942,0.0031],[0.4149,0.9845,0.0041],[0.4171,0.9779,0.0053],[0.4175,0.9718,0.0055],[0.4168,0.9688,0.0052],[0.4133,0.9627,0.0043],[0.4118,0.9549,0.004],[0.4099,0.951,0.0041],[0.4016,0.9409,0.0043],[0.3929,0.9337,0.0041],[0.3818,0.9285,0.0038],[0.3659,0.9191,0.004],[0.3568,0.9127,0.0045],[0.3528,0.9083,0.0045],[0.3485,0.9057,0.0047],[0.3471,0.9033,0.0048],[0.3515,0.8796,0.0038],[0.3602,0.8602,0.0038],[0.3688,0.8522,0.0051],[0.3762,0.8329,0.0047],[0.377,0.8135,0.0046],[0.3797,0.8007,0.0037],[0.3779,0.7662,0.0029]],
+  [[0.2489,0.9651,0.0026],[0.2475,0.9475,0.0027],[0.2482,0.9354,0.0032],[0.2504,0.9251,0.0038],[0.2589,0.9093,0.0034],[0.2656,0.9002,0.003],[0.2728,0.8857,0.0035],[0.2808,0.8789,0.0029],[0.293,0.863,0.0042],[0.2944,0.8596,0.0044],[0.2955,0.8517,0.0041],[0.2924,0.8311,0.0034],[0.2882,0.8214,0.0043],[0.2863,0.8138,0.0037],[0.2809,0.8103,0.0036],[0.2755,0.8045,0.0042],[0.258,0.7935,0.005],[0.2542,0.7949,0.0042],[0.2493,0.8005,0.0031],[0.2442,0.8024,0.0029],[0.2431,0.8074,0.0027],[0.2433,0.8159,0.0031],[0.2406,0.8256,0.0043],[0.2369,0.8353,0.0044],[0.2239,0.8603,0.0036],[0.2208,0.8729,0.0034],[0.2156,0.8796,0.0038],[0.2127,0.8857,0.0035],[0.2112,0.8966,0.0025]],
+  [[0.1522,0.825,0.0018],[0.1581,0.8038,0.0023],[0.1627,0.7971,0.0032],[0.1672,0.785,0.003],[0.1711,0.7686,0.0022]],
+  [[0.3422,0.8468,0.0024],[0.3458,0.8141,0.0023],[0.3456,0.7874,0.002],[0.3447,0.7783,0.0019],[0.3431,0.7728,0.0019]],
+  [[0.2156,0.8408,0.0024],[0.2152,0.8195,0.0033],[0.2164,0.8074,0.0026],[0.2142,0.7838,0.0026],[0.2127,0.7759,0.0027]],
+  [[0.3016,0.8814,0.0019],[0.313,0.8553,0.0018],[0.3161,0.8414,0.002],[0.316,0.8335,0.0028],[0.3133,0.8189,0.0033],[0.3132,0.8068,0.0025],[0.3123,0.7983,0.0021],[0.3083,0.7825,0.0019]],
+  [[0.3557,0.8377,0.0016],[0.3572,0.828,0.0017],[0.3562,0.802,0.0018]],
+  [[0.1933,0.8917,0.0028],[0.1811,0.8783,0.0031],[0.1732,0.8602,0.0031],[0.1696,0.8456,0.003],[0.1648,0.8171,0.0029]],
+  [[0.2533,0.8826,0.0024],[0.259,0.8717,0.0029],[0.2624,0.8584,0.0033],[0.2634,0.8432,0.0033],[0.2634,0.8189,0.0031]],
+  [[0.1416,0.8317,0.003],[0.1411,0.8414,0.0034],[0.1443,0.8844,0.0037],[0.1454,0.8905,0.0038],[0.1509,0.9051,0.0045],[0.1522,0.9105,0.0043],[0.1508,0.9144,0.0038],[0.1469,0.9162,0.0034],[0.1437,0.9153,0.0032],[0.1415,0.9124,0.0033],[0.134,0.8935,0.0034],[0.1334,0.8851,0.0029],[0.1296,0.8669,0.0031],[0.1284,0.8547,0.0034],[0.1277,0.839,0.0033],[0.1281,0.8208,0.0025]],
+  [[0.4079,0.8572,0.0021],[0.4051,0.8546,0.0021],[0.4031,0.8505,0.0022],[0.4012,0.8341,0.0028],[0.4028,0.8318,0.0027],[0.4074,0.8334,0.0021],[0.4113,0.8335,0.0017]],
+  [[0.3069,0.9979,0.0022],[0.3118,0.9926,0.0026],[0.3171,0.9932,0.0034],[0.317,0.9797,0.0033],[0.3162,0.9761,0.0031],[0.3092,0.9627,0.0031],[0.3064,0.9548,0.0028],[0.3003,0.9491,0.0034],[0.2916,0.9342,0.0041],[0.2896,0.9287,0.0038],[0.2885,0.9087,0.0035],[0.2888,0.9008,0.0033],[0.2911,0.8887,0.0031],[0.2934,0.8826,0.0033]],
+  [[0.433,0.9985,0.0025],[0.4408,0.9961,0.003],[0.4521,0.9897,0.0047],[0.4595,0.9712,0.0051],[0.4609,0.9536,0.0047],[0.4601,0.9457,0.0042],[0.4602,0.9324,0.0043],[0.4578,0.9209,0.0041],[0.4533,0.9109,0.004],[0.448,0.9028,0.0037],[0.4321,0.8875,0.0032]],
+  [[0.2083,0.9663,0.0029],[0.2093,0.9597,0.0029],[0.2091,0.95,0.0031],[0.201,0.9324,0.0024],[0.1919,0.9198,0.0024],[0.173,0.9069,0.0021]],
+  [[0.2146,0.6903,0.0018],[0.2139,0.6758,0.0019],[0.2093,0.6521,0.0016]],
+  [[0.3185,0.9609,0.0021],[0.3167,0.9427,0.0028],[0.3173,0.9324,0.0029],[0.3238,0.9081,0.0036],[0.328,0.8996,0.0035],[0.3441,0.8772,0.0027]],
+  [[0.3654,0.9724,0.0037],[0.3571,0.9603,0.0047],[0.3508,0.9529,0.0047],[0.3481,0.9475,0.0048],[0.3445,0.9366,0.0043],[0.3428,0.9251,0.004],[0.3427,0.9178,0.0037]]
 ];
-const lineAt = (L, t) => {   // -> [u, v, 0] at t of the way up the line (by v)
-  const v = L[0][1] + (L[L.length - 1][1] - L[0][1]) * t;
-  let k = 0; while (k < L.length - 2 && L[k + 1][1] > v) k++;
-  const f = (v - L[k][1]) / (L[k + 1][1] - L[k][1]);
-  return [L[k][0] + (L[k + 1][0] - L[k][0]) * f, v, 0];
-};
-// (the flames hidden inside the outline draw none: drawn whole, their edges crossed the others in a tangle)
-const CYP_EDGES = [...cypTongues(0).flatMap((tg, k) => (k < 3 || tg[7] ? [] : Array.from({ length: CYP_NE }, (_, i) => cypAlong(tg, k, i / (CYP_NE - 1))))),
-  ...CYPRESS_LINES.flatMap((L) => Array.from({ length: CYP_NE }, (_, i) => lineAt(L, i / (CYP_NE - 1))))];
-const CYP_NT = CYP_EDGES.length / CYP_NE;
+// for the shader: every segment (its ends, in canvas widths: v scaled by the canvas's height), its half
+// widths and how far along its line each end lies (0 at the foot, 1 at the tip); the segments in runs of
+// four, each run's box and segments; and each line's box, runs and length. (A pixel looks only in the
+// boxes it lies in: tested against every segment of every line near it, the tree took a millisecond more.)
+const CYP_SEG = [], CYP_SEGW = [], CYP_LBOX = [], CYP_LINF = [], CYP_CBOX = [], CYP_CINF = [];
+const boxOf = (Q, m) => [Math.min(...Q.map((q) => q[0])) - m, Math.min(...Q.map((q) => q[1])) - m, Math.max(...Q.map((q) => q[0])) + m, Math.max(...Q.map((q) => q[1])) + m];
+for (const L of CYPRESS_LINES) {
+  // (its corners cut once, so it runs on in a curve)
+  const P0 = L.map(([u, v, w]) => [u, v / VIEW.aspect, w]);
+  const P = [P0[0], ...P0.slice(1).flatMap((q, i) => { const o = P0[i]; return [o.map((x, k) => 0.75 * x + 0.25 * q[k]), o.map((x, k) => 0.25 * x + 0.75 * q[k])]; }), P0[P0.length - 1]];
+  const len = [0]; for (let i = 1; i < P.length; i++) len.push(len[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  const tot = len[len.length - 1], mw = (Q) => 1.25 * Math.max(...Q.map((q) => q[2])) + 0.0005;   // (as far as a line is ever looked at: 1.2 half widths)
+  CYP_LINF.push([CYP_CINF.length, Math.ceil((P.length - 1) / 4), tot]);
+  CYP_LBOX.push(boxOf(P, mw(P)));
+  for (let c = 0; c < P.length - 1; c += 4) { const Q = P.slice(c, Math.min(c + 5, P.length)); CYP_CINF.push([CYP_SEG.length + c, Q.length - 1]); CYP_CBOX.push(boxOf(Q, mw(Q))); }
+  for (let i = 1; i < P.length; i++) { CYP_SEG.push([P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]]); CYP_SEGW.push([P[i - 1][2], P[i][2], len[i - 1] / tot, len[i] / tot]); }
+}
+// (all of it in a small float texture, a row each: as constant arrays the shader copied them in for every
+// pixel, at more cost than the search)
+function cypLineTex() {
+  const rows = [CYP_SEG, CYP_SEGW, CYP_CBOX, CYP_CINF, CYP_LBOX, CYP_LINF], W = Math.max(...rows.map((r) => r.length));
+  const d = new Float32Array(W * rows.length * 4);
+  rows.forEach((r, y) => r.forEach((q, x) => q.forEach((v, k) => { d[(y * W + x) * 4 + k] = v; })));
+  const t = new THREE.DataTexture(d, W, rows.length, THREE.RGBAFormat, THREE.FloatType);
+  t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true;
+  return t;
+}
 function paintedCypressGeometry(c) {
   const tf = Math.tan((VIEW.vfov * Math.PI) / 360), K = 2 * tf * VIEW.aspect;
   const xs = (u) => (u - 0.5) * K, ys = (v) => ((0.5 - v) * 2 + VIEW.shift) * tf;
@@ -478,24 +511,41 @@ function buildCypresses(S, world) {
     }`, /* glsl */ `
     varying vec3 vW; varying vec3 vN; varying vec3 vT; varying float vH; varying float vRnd; varying vec3 vInfo; varying vec3 vRest;
     varying vec3 vFlame; varying vec3 vRound; varying vec3 vRoundV;
-    const int NE = ${CYP_NE}, NT = ${CYP_NT};
-    const vec3 EDGE[${CYP_EDGES.length}] = vec3[](${CYP_EDGES.map(([u, v, w]) => `vec3(${u.toFixed(4)}, ${v.toFixed(4)}, ${w.toFixed(4)})`).join(', ')});
-    // how far (in canvas widths) the canvas point uv lies from the nearest edge of any flame
-    float flameEdge(vec2 uv){
-      float best = 1e3;
-      for (int k = 0; k < NT; k++){
-        float v0 = EDGE[k * NE].y, v1 = EDGE[k * NE + NE - 1].y;
-        if (uv.y > v0 || uv.y < v1) continue;
-        float t = (v0 - uv.y) / (v0 - v1) * float(NE - 1); int i0 = min(int(t), NE - 2);
-        vec3 e = mix(EDGE[k * NE + i0], EDGE[k * NE + i0 + 1], t - float(i0));
-        best = min(best, min(abs(uv.x - e.x + e.z), abs(uv.x - e.x - e.z)));
+    const int NL = ${CYP_LINF.length};
+    uniform highp sampler2D tLines;
+    vec4 LD(int x, int row){ return texelFetch(tLines, ivec2(x, row), 0); }
+    // the painted line nearest the canvas point uv: x its distance over its half width there (narrowed at
+    // its ends, where the brush landed and lifted), y which side, z how far along it in canvas widths, w
+    // which line; and that half width
+    vec4 umberLine(vec2 uv, out float hw){
+      vec2 p = vec2(uv.x, uv.y / ${VIEW.aspect.toFixed(4)});
+      vec4 best = vec4(1e3, 0.0, 0.0, 0.0); hw = 1.0;
+      for (int k = 0; k < NL; k++){
+        vec4 bx = LD(k, 4);
+        if (p.x < bx.x || p.y < bx.y || p.x > bx.z || p.y > bx.w) continue;
+        vec3 li = LD(k, 5).xyz;
+        for (int c = int(li.x); c < int(li.x + li.y); c++){
+         vec4 cb = LD(c, 2);
+         if (p.x < cb.x || p.y < cb.y || p.x > cb.z || p.y > cb.w) continue;
+         vec2 ci = LD(c, 3).xy;
+         for (int i = int(ci.x); i < int(ci.x + ci.y); i++){
+          vec4 sg = LD(i, 0), sw = LD(i, 1);
+          vec2 a = sg.xy, ab = sg.zw - sg.xy;
+          float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-9), 0.0, 1.0);
+          vec2 q = p - a - ab * t;
+          float at = mix(sw.z, sw.w, t);
+          float w = mix(sw.x, sw.y, t) * mix(0.65, 1.0, smoothstep(0.0, 0.05, at)) * mix(0.3, 1.0, smoothstep(1.0, 0.88, at));
+          float f = length(q) / w;
+          if (f < best.x){ best = vec4(f, sign(ab.x * q.y - ab.y * q.x), at * li.z, float(k)); hw = w; }
+         }
+        }
       }
       return best;
     }
     void main(){
       vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
-      float umberS = 0.0;   // (1 where this pixel's stroke is one of the umber lines)
       float lineM = 0.0;    // (1 on one of the painting's umber lines, drawn whole)
+      vec4 ln = vec4(1e3, 0.0, 0.0, 0.0); float lineHair = 0.5, lineRim = 0.0, lineSeg = -1.0;
       float dist = length(cameraPosition - vW);
       vec2 seeds = strokeSeeds(vRest, dist);
       if (vFlame.z > 0.0){
@@ -515,14 +565,47 @@ function buildCypresses(S, world) {
         float uC = (i + 0.5 + (hj - 0.5) * 0.3) * su;
         float vC = (jj + 0.5 - hi + (fract(hj * 13.7) - 0.5) * 0.3) * Lk;
         vec3 cw = vRest + vRound * (uC - vFlame.x) + vRoundV * (vC - vFlame.y);
-        // a stroke whose centre lies on a flame's edge is umber, the whole stroke: so the lines run on up
-        // the flames, a stroke at a time
-        // The painting outlines every flame in long unbroken umber lines, each one stroke of a loaded brush,
-        // swelling and thinning: drawn here as lines of their own paint, over the green strokes (built of
-        // strokes, a stroke at a time, they came out as broken dashes)
-        float le = flameEdge(vFlame.xy);
-        float lw = 0.0022 * (0.7 + 0.6 * (0.5 + 0.5 * snoise(vec3(vFlame.xy * vec2(40.0, 9.0), 3.0))));
-        lineM = step(le, lw);
+        // The painting's umber lines, each one long stroke of a loaded brush, swelling and thinning: laid
+        // whole, as paint of their own (built of the tree's short strokes they came out as broken dashes).
+        // Each is dragged: streaked along its length by the brush's hairs, the hairs running dry and
+        // ragged at its edges, so the green beside it shows through, and some carrying a little of the
+        // wet green they were dragged through.
+        float lw; ln = umberLine(vFlame.xy, lw);
+        if (ln.x < 1.2){
+          float acr = ln.x * ln.y * 0.5 + 0.5;                         // across the line, 0 to 1
+          float nh = 5.0, hb = acr * nh, hf = floor(hb);
+          float alongN = ln.z / 0.004;                                    // (in hair lengths)
+          // each hair's paint varies along it, and the whole line is mottled where the brush's load ran
+          // thick and thin
+          lineHair = clamp(hash12(vec2(hf, ln.w * 13.1)) + 0.35 * snoise(vec3(hf * 1.7 + ln.w * 3.0, alongN * 0.25, 6.0))
+                         + 0.3 * snoise(vec3(acr * 2.0, alongN * 0.5, ln.w * 2.3)), 0.0, 1.0);
+          // and, near, the single hairs' furrows (three to a broad stroke-hair), shown only where they are a
+          // few pixels across, so they never shimmer
+          float fh = acr * nh * 3.0, fine = 1.0 - smoothstep(0.25, 0.5, fwidth(fh));
+          lineHair = clamp(lineHair + fine * 0.35 * (hash12(vec2(floor(fh), ln.w * 7.7 + floor(alongN * 0.08))) - 0.5), 0.0, 1.0);
+          float dryE = 0.5 + 0.5 * snoise(vec3(hf * 3.1 + ln.w * 7.0, alongN * 0.35, 2.0));
+          float edgeAt = 1.0 - 0.22 * smoothstep(0.4, 0.85, dryE);
+          lineM = step(ln.x, edgeAt);
+          lineRim = 1.0 - ln.x;
+          // Near, a line parts into strokes of its own paint laid side by side, each some seven times as long
+          // as it is wide, about as broad as the tree's green strokes there: so close up it is brushwork like
+          // the rest, not a band cut out of paper. (By octaves, as the green strokes: each stroke of the
+          // coarser deciding by itself when it parts, so none is ever left in pieces.)
+          float lb = log2(2.0 * lw / (0.0144 * exp2(lod + 1.0) / ${VIEW.aspect.toFixed(4)}));
+          float nb = exp2(max(floor(lb), 0.0)), bi = floor(acr * nb);
+          if (lb >= 0.0 && hash12(vec2(bi + nb * 3.1, ln.w * 5.7)) < fract(lb)){ nb *= 2.0; bi = floor(acr * nb); }
+          if (nb > 1.5){
+            float Lb = 2.0 * lw / nb * 7.0, ob = hash12(vec2(bi, nb * 1.7 + ln.w));
+            float sj = floor(ln.z / Lb + ob), fa = fract(ln.z / Lb + ob);
+            lineSeg = hash12(vec2(bi * 13.1 + sj, nb + ln.w * 3.3));
+            float g = 0.06 + 0.1 * fract(lineSeg * 7.3);                  // (a little of the green between them)
+            vec2 e = vec2((fract(acr * nb) - 0.5) * 2.0 / (1.0 - 2.0 * g), max(abs(fa - 0.5) * 2.0 - 0.75, 0.0) / 0.25);
+            float r = length(e);
+            lineM *= step(r, 1.0) * step(0.1, lineSeg);                   // (and now and then one left out)
+            lineRim = min(lineRim, 1.0 - r);
+            lineHair = mix(lineHair, fract(lineSeg * 3.9), 0.5);
+          }
+        }
         strokeFromCentre(cw + (vW - vRest), fract(hj * 3.71 + hi * 1.37), length(vRound) * su, vW);
       } else strokeCellAlong(vRest, vW, dist, vT, 5.0);   // long strokes up the flames
       vec3 V = normalize(cameraPosition - vW);
@@ -544,20 +627,27 @@ function buildCypresses(S, world) {
       float edgeLine = smoothstep(0.52, 0.8, rim) * (0.8 + 0.2 * vInfo.x) * step(vInfo.z, 1.5);   // each tongue drawn round in umber
       edgeLine *= 1.0 - uNight;   // (by night no rim of its own: the umber lines are strokes)
       base = mix(base, umber, edgeLine * 0.85);
-      base = mix(base, vec3(0.4, 0.2, 0.09), umberS * uNight);   // (read by the stroke pass, which paints the stroke umber)
       vec3 col = shadeLit(base * mix(1.35, 1.15, uNight), n, mix(0.6, 1.0, smoothstep(0.0, 0.3, vH)));
       col = mix(col, base, uNight * 0.6);   // by night the painting keeps its colours, not the moon's
       col += lampLight(vW, base) * 0.6;
       col = mix(col, nightShift(col), 0.15);                // keep its greens and browns at night
       col = mix(col, base * 1.2, edgeLine * 0.45);
-      // (the lines a warm umber, measured #4e3c31 and #39332b on the painting; a little lighter in the swell)
-      vec3 lineCol = mix(vec3(0.36, 0.25, 0.16), vec3(0.27, 0.2, 0.14), uNight) * (0.9 + 0.2 * seeds.x);
+      // (the lines a greyed umber, as measured on MoMA's photograph: #4e3c31, #473f32 and #39332b, each
+      // line its own mix of them; by day warmer)
+      float lp = lineSeg >= 0.0 ? fract(lineSeg * 11.7) : hash12(vec2(ln.w, 5.3));   // (each line, or near each of its strokes, its own)
+      vec3 lineCol = lp < 0.4 ? vec3(0.33, 0.25, 0.185) : (lp < 0.75 ? vec3(0.3, 0.255, 0.195) : vec3(0.25, 0.215, 0.17));
+      lineCol = mix(lineCol * vec3(1.25, 1.1, 0.9), lineCol, uNight);
+      lineCol *= 0.84 + 0.32 * lineHair;                                   // streaked along by the hairs
+      lineCol = mix(lineCol, mix(col, base, uNight * 0.6), step(0.8, lineHair) * 0.45);   // (some hairs dragging the wet green)
       col = mix(col, lineCol, lineM);
       col = applyFog(col, dist);
-      // strokes run up each tongue along its own spine (and each line is a dab of its own paint, not swept
-      // into the green strokes beside it)
-      writeOut(col, lineM > 0.5 ? 9.0 : 3.0, 1.0, screenDir(vW, vT), seeds);
-    }`, {}, { side: THREE.DoubleSide });
+      // strokes run up each tongue along its own spine; each line is a stroke of its own paint (id 12), not
+      // swept into the green strokes beside it, its relief carried in the seed: a ridge along each edge,
+      // furrowed by the hairs, as the stroke pass moulds its strokes
+      float lr = smoothstep(0.0, 0.2, lineRim) * (1.0 - smoothstep(0.2, 0.62, lineRim));
+      float lh = (0.46 + 0.1 * smoothstep(0.0, 0.1, lineRim) + 0.22 * lr) * (0.8 + 0.2 * lineHair);
+      writeOut(col, lineM > 0.5 ? 12.0 : 3.0, 1.0, screenDir(vW, vT), lineM > 0.5 ? vec2(0.5 + lh / 2.4, seeds.y) : seeds);
+    }`, { tLines: { value: cypLineTex() } }, { side: THREE.DoubleSide });
   const list = world.cypresses.filter((c) => !c.painted);
   const group = new THREE.Group();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new V3(0, 1, 0);
