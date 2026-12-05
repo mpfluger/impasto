@@ -90,7 +90,7 @@ const LOOK_H = 17; // the knoll's top, some 15 m above the village
 // as in the painting.
 const HILLS = [ // u, crest v, reach left, reach right, distance, roundness (1: a dome; less: flatter on top)
   [-0.32, 0.69, 0.14, 0.14, 560, 1], [0.0, 0.706, 0.18, 0.13, 430, 1], [0.04, 0.735, 0.16, 0.12, 260, 0.8], [0.25, 0.703, 0.18, 0.17, 660, 1], [0.445, 0.688, 0.09, 0.075, 520, 0.6],
-  [0.665, 0.627, 0.23, 0.16, 470, 1], [0.9, 0.618, 0.22, 0.22, 400, 0.5], [0.96, 0.508, 0.09, 0.2, 610, 0.3], [1.27, 0.64, 0.14, 0.15, 520, 1],
+  [0.655, 0.627, 0.17, 0.12, 470, 1], [0.9, 0.618, 0.22, 0.22, 400, 0.5], [0.935, 0.512, 0.075, 0.2, 610, 0.3], [0.835, 0.61, 0.16, 0.07, 600, 0.9], [1.27, 0.64, 0.14, 0.15, 520, 1],
 ].map(([u, v, wl, wr, D, p]) => {
   const t = Math.tan((VIEW.vfov * Math.PI) / 360), K = 2 * t * VIEW.aspect;
   const top = LOOK_H + 1.65 + (0.5 + VIEW.shift / 2 - v) * 2 * t * D;
@@ -591,7 +591,7 @@ export function buildWorld() {
     }
     // (none of them standing where it would hide a house from the start: the painting shows its village
     // between its trees)
-    place(120, 0.42, 1.25, 0.69, 0.8, 1.5, 2.1, 1.5);    // the band below the hills, between them and the village
+    place(120, 0.42, 1.25, 0.735, 0.82, 1.5, 2.1, 1.5);    // the band below the hills, between them and the village
     place(26, 0.35, 1.15, 0.75, 1.0, 0.7, 1.1, 2.2, false, 14, true);     // among the houses (a few: the painting's village is mostly roofs and walls)
     place(30, 0.45, 1.02, 0.8, 0.97, 1.0, 1.6, 1.2, false, 14, true);   // and some in between them, never hiding one
     // bushes at the lower left, yellow-green as painted, broad (each some 0.07-0.1 of the canvas's width) and

@@ -172,7 +172,7 @@ function buildTerrain(S, world) {
       mcol = mix(mcol, mix(vec3(0.5, 0.64, 0.95), vec3(0.48, 0.66, 0.78), uNight), smoothstep(0.72, 0.95, sy) * smoothstep(0.1, 0.5, ridge + 0.4) * 0.7);
       // Each range in its own colour, as painted (measured on MoMA's photograph): the far hills at the left a
       // lighter teal-blue (#356079), the hill left of the spire indigo (#293255) with strong blue, the rounded
-      // hill right of it mid blue, the long ridge in front at the right a dark navy (#283148); the big hill
+      // hill right of it mid blue, the long ridge in front at the right a cobalt (#2d4b75, #46647a); the big hill
       // behind that ridge near black (below)
       vec2 relH = vW.xz - START_XZ; float fH = dot(relH, VIEW_FWD);
       float bH = atan(relH.y * VIEW_FWD.x - relH.x * VIEW_FWD.y, fH);
@@ -181,13 +181,13 @@ function buildTerrain(S, world) {
       float indigo = smoothstep(-0.3, -0.2, bH) * smoothstep(0.02, -0.06, bH) * inView;
       mcol = mix(mcol, mix(vec3(0.27, 0.3, 0.55), vec3(0.12, 0.3, 0.58), smoothstep(0.6, 0.85, sx)), indigo * 0.7 * uNight);
       float front = smoothstep(0.2, 0.3, bH) * smoothstep(450.0, 425.0, fH) * inView;
-      mcol = mix(mcol, mix(vec3(0.17, 0.2, 0.34), vec3(0.34, 0.48, 0.66), smoothstep(0.8, 0.97, sx)), front * 0.9 * uNight);
+      mcol = mix(mcol, mix(vec3(0.2, 0.33, 0.66), vec3(0.34, 0.5, 0.66), smoothstep(0.75, 0.95, sx)), front * 0.9 * uNight);
       base = mix(base, mcol * (1.0 - 0.4 * uNight), mt);   // the hills stand darker than the night sky
       // and the high hill under the moon is nearly black-blue, as Vincent painted it
       // (only the big hill on the painting's right, behind the long ridge in front of it)
       vec2 rel = vW.xz - START_XZ;
       float bRight = atan(rel.y * VIEW_FWD.x - rel.x * VIEW_FWD.y, dot(rel, VIEW_FWD));
-      base = mix(base, vec3(0.06, 0.08, 0.14), smoothstep(0.38, 0.46, bRight) * smoothstep(480.0, 530.0, dot(rel, VIEW_FWD)) * smoothstep(25.0, 50.0, vW.y) * inView * mt * uNight * 0.8);
+      base = mix(base, vec3(0.06, 0.08, 0.14), smoothstep(0.22, 0.3, bRight) * smoothstep(480.0, 530.0, dot(rel, VIEW_FWD)) * smoothstep(25.0, 50.0, vW.y) * inView * mt * uNight * 0.8);
       T = normalize(mix(T, sl > 0.03 ? contour / sl : T, mt));
       // across the valley, as in the painting, the hills' strokes slant up to the right
       vec3 rightW = vec3(-VIEW_FWD.y, 0.0, VIEW_FWD.x);
@@ -840,8 +840,13 @@ function buildVillage(S, world) {
       // ochre-grey and now and then a dark line (measured: #5a5e5b, #53453c, #343e4f, #6b726b); each stripe a stroke's width across, held to the roof so it stays put as you move
       if (id > 6.5 && part < 2.5){
         float sr = hash12(vec2(floor(vUV.x / 0.8), seed * 53.0 + step(0.0, dot(n, T)) * 7.0));   // (across the roof, along its ridge)
-        vec3 stripe = sr < 0.28 ? vec3(0.3, 0.47, 0.36) : (sr < 0.48 ? vec3(0.44, 0.32, 0.26) : (sr < 0.7 ? vec3(0.3, 0.37, 0.5) : (sr < 0.88 ? vec3(0.52, 0.5, 0.38) : vec3(0.12, 0.14, 0.26))));
-        nRoof = stripe;   // (red-brown only as stripes among the others: no roof all red)
+        // each roof in its own colour, as painted (one red-brown, the next green, slate blue, ochre or teal), its
+        // stripes lighter and darker of that colour, now and then one of another, and a dark line here and there
+        float kr = fract(seed * 7.31 + 0.17);
+        vec3 dom = kr < 0.24 ? vec3(0.58, 0.28, 0.18) : (kr < 0.46 ? vec3(0.26, 0.5, 0.32) : (kr < 0.68 ? vec3(0.24, 0.32, 0.6) : (kr < 0.84 ? vec3(0.6, 0.52, 0.3) : vec3(0.16, 0.42, 0.44))));
+        vec3 alt = kr < 0.46 ? vec3(0.3, 0.37, 0.5) : vec3(0.44, 0.32, 0.26);
+        vec3 stripe = sr < 0.1 ? vec3(0.12, 0.14, 0.26) : (sr < 0.2 ? alt : dom * (0.8 + 0.4 * fract(sr * 13.7)));
+        nRoof = stripe;
       }
       vec3 nb = (id > 6.5 ? nRoof : nWall) * (base / max(lum(base), 0.05)) * 0.2 + (id > 6.5 ? nRoof : nWall) * 0.8;
       base = mix(base, nb, uNight * 0.9);   // (little of the day's colour left: no lilac walls)

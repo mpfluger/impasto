@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Starting a dream no longer changes the whole sky at once: half its strokes, the ones never repainted, were
+  being dragged in afresh the moment the dream began; now the dream comes on gradually.
+- The big dark hill at the right is a flat-topped block, as painted, with its dark foot running left
+  below it, and the glow over the hills follows that outline, with a band of light strokes hugging every
+  ridge; over the low hills at the left it is fuller and a warm cream-grey.
+- The olive trees below the hills start lower, so the hills show down to their foot as in the painting; the
+  long ridge in front at the right is cobalt.
+- Each roof in the village has its own colour (red-brown, green, slate blue, ochre or teal), striped lighter
+  and darker, instead of every roof mixing all of them.
 - The great spiral is one broad, loose swirl, as painted: barely a turn and a half from its outer ring to an
   eye drawn out on the diagonal, instead of tightly wound rings.
 - Each range of hills has its own colour, as measured on the photograph: a lighter teal-blue far off at the

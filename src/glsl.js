@@ -394,7 +394,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   col = mix(col, uSkyTop, smoothstep(0.34, 0.85, hc));   // (as measured: deep ultramarine only high up, teal in the middle)
   // by night, the ground of the sky in the blues measured on MoMA's photograph: a greyed cobalt, a little
   // deeper and more ultramarine high up
-  col = mix(col, mix(vec3(0.2, 0.4, 0.52), vec3(0.24, 0.35, 0.5), smoothstep(0.34, 0.85, hc)), uNight);
+  col = mix(col, mix(vec3(0.2, 0.4, 0.49), vec3(0.24, 0.35, 0.48), smoothstep(0.34, 0.85, hc)), uNight);
   vec2 dxz = normalize(d.xz + vec2(1e-5));
   float sunAz = max(0.0, dot(dxz, normalize(uSunDir.xz + vec2(1e-5))));
   col = mix(col, uSunCol, pow(sunAz, 5.0) * (1.0 - smoothstep(0.0, 0.45, hc)) * uSunAmt * 0.45);
@@ -481,9 +481,15 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   float hglow = mix(smoothstep(0.32, 0.06, d.y), smoothstep(haloW, 0.02, rg.x), rg.z) * horizonFade * (1.0 - uCloudAmt);
   tang += normalize(canvasTangent(d, vec2(1.0, rg.y)) + vec3(1e-6)) * flowW(smoothstep(haloW * 0.75, 0.02, rg.x) * 2.2 * rg.z);
   vec3 hlight = mix(vec3(0.6, 0.66, 0.52), vec3(0.7, 0.72, 0.56), smoothstep(0.45, 0.8, n2 * 0.5 + 0.5));
+  hlight = mix(hlight, vec3(0.62, 0.62, 0.5), smoothstep(0.15, 0.21, haloW) * 0.6);
   // (its ground a saturated teal-blue, measured #2c627c and #3a7284 between the pale strokes, not grey)
-  col = mix(col, mix(vec3(0.36, 0.5, 0.54), vec3(0.4, 0.52, 0.48), uNight), hglow * 0.5);   // (a grey sage, #6f8675 and #819483, not teal)
-  col = mix(col, hlight, smoothstep(0.4, 0.66, s) * hglow * 0.85);
+  col = mix(col, mix(vec3(0.36, 0.5, 0.54), vec3(0.4, 0.52, 0.48), uNight), hglow * 0.35);   // (a grey sage, #6f8675 and #819483, not teal)
+  float hq = s * 0.6 + 0.4 * (0.5 + 0.5 * snoise(d * 34.0));   // (stroke by stroke: about a third of them pale, as measured)
+  col = mix(col, hlight, smoothstep(mix(0.42, 0.34, smoothstep(0.1, 0.2, haloW)), 0.6, hq) * hglow * 0.6);   // (more of them over the low hills at the left, warm cream-grey there, #999b81)
+  // and, right along the ridges, a band of light strokes hugging each hill's outline (a few hundredths of the
+  // canvas deep, over the hill's own dark contour), as Vincent painted the light over the hills
+  float rim = smoothstep(0.004, 0.012, rg.x) * smoothstep(0.055, 0.025, rg.x) * rg.z * horizonFade * (1.0 - uCloudAmt);
+  col = mix(col, mix(vec3(0.5, 0.62, 0.64), vec3(0.66, 0.72, 0.6), smoothstep(0.45, 0.7, s)), rim * (0.3 + 0.35 * smoothstep(0.3, 0.6, s)) * uNight);
   vec4 wv = waveAt(d);
   if (wv.x > 0.0){
     float wb = wv.x * (0.75 + 0.25 * smoothstep(0.3, 0.7, s)) * horizonFade * (1.0 - uCloudAmt);

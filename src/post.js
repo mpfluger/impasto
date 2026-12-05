@@ -190,6 +190,8 @@ export class Post {
                 float e = repaintEpoch(prio, uSwirlT), t0 = repaintStart(prio, e);
                 age = uSwirlT - t0; ord = t0 + prio * 0.01; sh = fract(prio + e * 0.6180339);
                 if (uDream <= 0.0) age = 1e3;   // awake the sky's clock stands still: no stroke is left half-laid
+                if (repaintPeriod(prio) > 1e5) age = 1e3;   // (and the half that are never repainted were laid long ago: when the dream
+                                                             // starts they must not all be dragged in afresh at once)
               }
               float r1 = sh, r2 = fract(sh * 7.13 + 0.31), r3 = fract(sh * 13.7 + 0.71), r4 = fract(sh * 29.3 + 0.17);
               float W = st.w * wmul * (0.82 + 0.3 * r3);
