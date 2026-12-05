@@ -267,9 +267,10 @@ function cypressGeometry(seed) {
 // tall spire swaying in an S to its point, and every tongue waving as it rises and hooking at its tip.
 const CYPRESS_TONGUES = [ // foot u, tip u, tip v, half width at the foot (of the canvas's width), depth (m), phase, hook (+ right)
   [0.17, 0.152, 0.316, 0.03, 16.7, 0.8, -0.6],   // the long tongue down the left side
-  [0.32, 0.32, 0.585, 0.06, 16.8, -1.42, -1.7],  // the big round flame on the right of the spire, its tip leaning in
-  [0.415, 0.4, 0.81, 0.05, 16.2, 0.4, -0.6],      // the one below it at the right, leaning in too
+  [0.3, 0.312, 0.585, 0.05, 16.8, -1.42, -1.7],  // the big round flame on the right of the spire, its tip leaning in
+  [0.42, 0.41, 0.775, 0.05, 16.2, 0.4, -0.6],     // the one below it at the right, leaning in too (sky between the two, as painted)
   [0.405, 0.43, 0.785, 0.012, 16.0, 3.0, 1.4],    // and the thin curl off its tip
+  [0.25, 0.266, 0.613, 0.022, 16.4, 0.5, 0.4],    // the thin flame between the spire and the big one, closing the gap
   [0.136, 0.124, 0.78, 0.036, 16.0, 2.2, -1],    // low on the left
   [0.205, 0.226, 0.44, 0.03, 16.0, 1.4, 1, 1],      // and in front, inside the outline, so their edges draw
   [0.168, 0.186, 0.55, 0.03, 15.6, 2.9, -1, 1],     // lines (kept inside it: no spikes of them against the sky)
@@ -610,11 +611,12 @@ function buildOlives(S, world) {
         vec3 pr = vRest - (vCrown - vec3(0.0, 1.4 * vScl, 0.0)); pr -= Vc * dot(pr, Vc);
         float ar = length(pr) / bw, band = floor(ar), bf = ar - band;
         float bh = hash13(vec3(floor(vCrown.xz), band));
-        vec3 arc = bh < 0.3 ? vec3(0.08, 0.15, 0.42) : (bh < 0.58 ? vec3(0.11, 0.31, 0.32) : (bh < 0.82 ? vec3(0.15, 0.34, 0.22) : vec3(0.33, 0.47, 0.41)));   // (its pale arcs grey-green, as measured, not cyan)
+        // (measured on the band below the hills: teal, dark green-teal, olive #526153 and sage #68817c, little ultramarine)
+        vec3 arc = bh < 0.16 ? vec3(0.1, 0.19, 0.4) : (bh < 0.48 ? vec3(0.13, 0.3, 0.33) : (bh < 0.76 ? vec3(0.38, 0.39, 0.18) : vec3(0.43, 0.5, 0.4)));   // (its pale arcs grey-green, as measured, not cyan)
         // the bushes at the painting's lower left: olive and yellow-green arcs between deep blue ones, and some teal
         vec3 warmArc = bh < 0.24 ? vec3(0.08, 0.16, 0.44) : (bh < 0.55 ? vec3(0.56, 0.54, 0.1) : (bh < 0.88 ? vec3(0.72, 0.7, 0.18) : vec3(0.14, 0.34, 0.3)));   // (strong, as the strokes cool them)
         arc = mix(arc, warmArc, step(0.5, vWarm));
-        arc *= 1.0 - 0.45 * smoothstep(0.8, 0.97, bf);
+        arc *= 1.0 - 0.35 * smoothstep(0.8, 0.97, bf);
         nb = mix(nb, arc, 0.8);
         vec3 ringV = cross(Vc, pr);
         T = normalize(mix(T, normalize(ringV + vec3(1e-4)), uNight));
@@ -804,7 +806,7 @@ function buildVillage(S, world) {
           vec2 c = cell + vec2(float(dx), float(dy));
           vec2 wc = vec2(0.7 + (c.x + 0.435) * 2.3, 0.9 + (c.y + 0.33) * 2.4);
           if (c.x < 0.0 || c.y < 0.0 || wc.x > L - 0.5 || wc.y > H - 0.35) continue;   // (windows on the wall only)
-          if (hash12(c + seed * 91.0) < 0.45) continue;   // (over half of them lit, as in the painting)
+          if (hash12(c + seed * 91.0) < 0.7) continue;   // (a third of them lit: counted on the painting, some ten in the village)
           vec2 e = abs(uv - wc) / rw; near1 = min(near1, mix(length(e), max(e.x, e.y), 0.6));   // (squarish dabs)
         }
         glow = smoothstep(1.0, 0.75, near1) * uWindowAmt;

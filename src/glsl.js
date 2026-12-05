@@ -259,10 +259,10 @@ float gSkyId = 0.0;   // set by skyShade where the moon or a star lies: their pa
 // (as seen from the start). Its points are [u, v] on the canvas, with the band's half-width.
 // After a break (a point with no width), the second, fainter band that arcs down the upper left of the
 // canvas into the great spiral's outer arm.
-#define NWAVE 16
+#define NWAVE 19
 const vec3 WAVE[NWAVE] = vec3[](vec3(-0.25, 0.5, 0.05), vec3(-0.02, 0.47, 0.05), vec3(0.12, 0.51, 0.045), vec3(0.27, 0.56, 0.04),
   vec3(0.42, 0.58, 0.045), vec3(0.56, 0.59, 0.045), vec3(0.68, 0.6, 0.045), vec3(0.79, 0.51, 0.06), vec3(0.9, 0.45, 0.08), vec3(1.25, 0.38, 0.08),
-  vec3(0.0, 0.0, -1.0), vec3(-0.25, 0.08, 0.05), vec3(0.0, 0.15, 0.05), vec3(0.1, 0.22, 0.045), vec3(0.2, 0.27, 0.035), vec3(0.32, 0.27, 0.025));
+  vec3(0.0, 0.0, -1.0), vec3(-0.05, 0.08, 0.04), vec3(0.02, 0.16, 0.045), vec3(0.08, 0.25, 0.04), vec3(0.14, 0.31, 0.04), vec3(0.2, 0.31, 0.04), vec3(0.29, 0.25, 0.04), vec3(0.37, 0.2, 0.035), vec3(0.44, 0.175, 0.025));
 // -> weight (0-1) of the band here, its direction along the canvas (u, v), and how far along it (u)
 vec4 waveAt(vec3 d){
   vec3 c = uCanvasM * d;
@@ -298,7 +298,7 @@ float flowW(float w){ return w * w * w; }
 // The great spiral is drawn out into an oval along a tilt, as painted, its eye a short run of strokes
 // along the oval's length rather than rings narrowing to a point. Offsets from a vortex's centre are
 // taken in its oval's frame (x along its length), in radians scaled so the oval comes out round.
-const float EYE_E = 1.2, EYE_T = 2.1, EYE_R = 0.2;   // the oval's aspect, its tilt, and its eye (of the vortex's radius)
+const float EYE_E = 1.08, EYE_T = 0.2, EYE_R = 0.2;   // the oval's aspect, its tilt, and its eye (of the vortex's radius)
 float ovalE(int i){ return i == 0 ? EYE_E : 1.0; }
 vec2 ovalA(int i){ return i == 0 ? vec2(cos(EYE_T), sin(EYE_T)) : vec2(1.0, 0.0); }
 vec2 ovalQ(int i, vec3 d){
@@ -382,7 +382,8 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
     float rr = ang / P.x;
     if (rr > 3.2) continue;   // (too far to turn anything here)
     float fall = exp(-rr * rr);
-    wd = rotAxis(wd, c, (P.y + t * P.w * 0.003) * fall);
+    // (the painting's two spirals twist the sky only close round them: beyond their outer coil its strokes run level)
+    wd = rotAxis(wd, c, (P.y + t * P.w * 0.003) * (i < 2 ? fall * fall : fall));
     vec3 q = d - c * ca; float ql = length(q);
     vec2 o = ovalQ(i, d); float ro = length(o);
     float phi = atan(o.y, o.x);
@@ -442,8 +443,9 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   // (and, measured again: its ground stays the sky's blue, lightened a little, with a third of it pale
   // grey-cream and sage strokes laid over it)
   float hglow = smoothstep(0.32, 0.06, d.y) * horizonFade * (1.0 - uCloudAmt);
-  vec3 hlight = mix(vec3(0.62, 0.66, 0.55), vec3(0.72, 0.76, 0.68), smoothstep(0.45, 0.8, n2 * 0.5 + 0.5));
-  col = mix(col, vec3(0.36, 0.5, 0.54), hglow * 0.4);
+  vec3 hlight = mix(vec3(0.6, 0.66, 0.52), vec3(0.7, 0.72, 0.56), smoothstep(0.45, 0.8, n2 * 0.5 + 0.5));
+  // (its ground a saturated teal-blue, measured #2c627c and #3a7284 between the pale strokes, not grey)
+  col = mix(col, mix(vec3(0.36, 0.5, 0.54), vec3(0.2, 0.42, 0.52), uNight), hglow * 0.4);
   col = mix(col, hlight, smoothstep(0.4, 0.66, s) * hglow * 0.85);
   vec4 wv = waveAt(d);
   if (wv.x > 0.0){
@@ -452,9 +454,9 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
     // pale teal-white and cream, broken by the blue between its strokes (as measured: about half the
     // wave in the painting is pale, the rest light and middle blue)
     vec3 wc = mix(uSwirlA, uSwirlB, smoothstep(0.55, 0.9, n2 * 0.5 + 0.5 + (s - 0.5) * 0.6) * 0.7);
-    wc = mix(wc, vec3(0.68, 0.72, 0.6), 0.5 * uNight);   // (by night sage and cream, as measured, not cyan)
+    wc = mix(wc, vec3(0.64, 0.7, 0.5), 0.75 * uNight);   // (by night sage and cream, as measured (#789681, #94a994, #a39e80), not cyan)
     wc = mix(wc, mix(mix(vec3(0.86, 0.85, 0.58), vec3(0.8, 0.81, 0.66), uNight), mix(vec3(0.7, 0.78, 0.52), vec3(0.68, 0.73, 0.6), uNight), smoothstep(0.4, 0.7, s)), wr * 0.7);
-    col = mix(col, wc * (1.1 - 0.1 * uNight), min(1.0, wb * (0.85 + 0.3 * wr)) * smoothstep(0.22 - 0.2 * wr, 0.56 - 0.2 * wr, s + 0.25 * n1));
+    col = mix(col, wc * (1.1 - 0.1 * uNight), min(1.0, wb * (0.85 + 0.3 * wr)) * smoothstep(0.12 + 0.03 * wr, 0.46 - 0.02 * wr, s + 0.25 * n1));   // (measured: pale in some two strokes of five along it, at its tail too)
     tang += normalize(canvasTangent(d, wv.yz)) * flowW(wv.x * 5.0);
   }
 

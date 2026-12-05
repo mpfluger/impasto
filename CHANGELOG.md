@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- The great spiral redrawn to the painting's measure: a broad coil nearly as wide as it is tall, standing a
+  little higher and to the right, where before it was a tall tilted oval half again too high. The sky beyond
+  its outer coil now runs level instead of twisting round it, and a pale arm sweeps in from the upper left,
+  down past the cypress and up into the top of the coil, as painted.
+- The wave under the spirals is sage and cream between saturated teal-blue strokes, as measured on MoMA's
+  photograph, rather than cyan and grey; the glow over the hills likewise.
+- The roofs at the canvas's foot are smaller and further off (under a tenth of the canvas wide each, as
+  painted), and a third of the village's windows are lit rather than over half.
+- The trees between the hills and the village take olive and sage arcs among the teal, with little
+  ultramarine, as measured.
+- The cypress's right side is two flames with sky between them, as painted, rather than one broad flame with
+  a straight edge, with a thin flame closing the gap beside the spire; its umber is a greyed brown, not red,
+  and its cool strokes stay dark blue-green rather than slate.
 - The village's roofs are painted as in the painting: long stripes down each slope side by side, in grey-green,
   red-brown, slate blue and ochre-grey with now and then a dark line, laid by strokes narrower than the stripes
   so each stripe stays whole. Before, they were near-black navy patches. No roof is all red any more, and the

@@ -367,17 +367,17 @@ export function buildWorld() {
     }
   }
   // and lower down, at the canvas's foot, a few low roofs close below you, seen from above as the painting
-  // has them (each a tenth or so of the canvas's width)
+  // has them (each under a tenth of the canvas's width, as measured)
   {
     const eye = heightAt(START.x, START.z) + 1.65;
     // (they stand on the slope below you: each on the highest ground under it, so none is sunk into the
     // hill, its walls running on down into the slope on the lower side)
     for (let k = 0, made = 0; k < 400 && made < 6; k++) {
-      const d = canvasDir(0.46 + R() * 0.36, 0.95 + R() * 0.1);
+      const d = canvasDir(0.52 + R() * 0.3, 0.97 + R() * 0.08);
       let t = 8; while (t < 90 && eye + d[1] * t > heightAt(START.x + d[0] * t, START.z + d[2] * t)) t += 1;
-      if (t < 34 || t >= 90) continue;
+      if (t < 38 || t >= 90) continue;   // (not too close: the painting's are under a tenth of the canvas wide)
       const x = START.x + d[0] * t, z = START.z + d[2] * t;
-      const w = 3.6 + R() * 1.6, dd = 3.6 + R() * 1.6, h = 2.7 + R() * 0.8, rad = Math.hypot(w, dd) * 0.5;
+      const w = 3.2 + R() * 1.2, dd = 3.2 + R() * 1.2, h = 2.5 + R() * 0.7, rad = Math.hypot(w, dd) * 0.5;
       if (lakeField(x, z) < 1.25 || roadDistance(x, z) < rad + 1.5 || nearHouse(x, z, rad + 0.6)) continue;
       let y = -1e9, lo = 1e9;
       for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) { const g = heightAt(x + a * rad * 0.75, z + b * rad * 0.75); y = Math.max(y, g); lo = Math.min(lo, g); }

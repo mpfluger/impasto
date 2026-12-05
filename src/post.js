@@ -290,7 +290,7 @@ export class Post {
                 // the land and the trees closer in value too: with strokes a fifth lighter or darker than the
                 // next, one that shifts as you move flashes, and the ground reads as gravel
                 if (ii == 1 || ii == 2 || ii == 4) val = mix(1.0, val, 0.35);
-                vec3 coolT = ii == 3 ? vec3(0.75, 1.0, 1.15) : vec3(0.72, 0.9, 1.35);
+                vec3 coolT = ii == 3 ? vec3(0.86, 1.0, 1.04) : vec3(0.72, 0.9, 1.35);   // (the cypress's cool strokes a dark blue-green, never slate)
                 vec3 warmT = ii == 3 ? vec3(1.0, 1.15, 0.85) : (ii == 1 ? vec3(0.95, 1.15, 0.85) : vec3(0.85, 1.25, 0.85));
                 vec3 tilt = mix(vec3(1.0), rh < 0.5 ? coolT : warmT, (house ? 0.25 : (ii == 3 ? 0.45 : 0.55)) * abs(rh - 0.5) * 2.0);
                 base *= val * tilt;
@@ -301,10 +301,11 @@ export class Post {
               // brown): long strokes, each its own paint, all one width.
               if (ii == 3){
                 float rc = fract(sh * 5.37 + 0.21), ru = fract(sh * 17.9 + 0.33);
-                vec3 pc = rc < 0.36 ? vec3(0.06, 0.22, 0.15) : (rc < 0.61 ? vec3(0.15, 0.21, 0.17) : (rc < 0.85 ? vec3(0.11, 0.18, 0.15)
-                        : (rc < 0.95 ? vec3(0.21, 0.25, 0.21) : (rc < 0.98 ? vec3(0.33, 0.32, 0.255) : vec3(0.21, 0.41, 0.45)))));
-                if (umberS) pc = ru < 0.4 ? vec3(0.3, 0.18, 0.11) : (ru < 0.75 ? vec3(0.35, 0.2, 0.11) : vec3(0.25, 0.16, 0.1));   // (a warm red-brown, as the lines are painted)
-                float lf = clamp(lum(lc.rgb) / 0.19, 0.8, 1.25);
+                vec3 pc = rc < 0.36 ? vec3(0.07, 0.21, 0.16) : (rc < 0.61 ? vec3(0.16, 0.22, 0.18) : (rc < 0.85 ? vec3(0.14, 0.17, 0.16)
+                        : (rc < 0.95 ? vec3(0.21, 0.25, 0.21) : (rc < 0.98 ? vec3(0.33, 0.32, 0.255) : vec3(0.2, 0.36, 0.38)))));
+                // (the lines a greyed umber, measured #39332b and #4e3c31: brown, not red)
+                if (umberS) pc = ru < 0.4 ? vec3(0.27, 0.21, 0.16) : (ru < 0.75 ? vec3(0.32, 0.24, 0.18) : vec3(0.22, 0.19, 0.16));
+                float lf = clamp(lum(lc.rgb) / 0.19, 0.8, 1.12);
                 base = mix(base, pc * lf, uNight);
               }
               vec4 A = vec4(mixPaint(base, r1, r2, streak, bristle, j), h);
@@ -497,9 +498,9 @@ export class Post {
           vec3 lineCol = lnz < 0.45 ? vec3(0.05, 0.07, 0.16) : (lnz < 0.7 ? vec3(0.18, 0.1, 0.06) : vec3(0.06, 0.11, 0.3));
           // the village's in deep Prussian and ultramarine blues, and a dark slate, not black (as in the painting)
           vec3 houseLine = lnz < 0.4 ? vec3(0.1, 0.16, 0.32) : (lnz < 0.75 ? vec3(0.09, 0.2, 0.3) : vec3(0.15, 0.16, 0.2));
-          vec3 oc = abs(idE - 3.0) < 0.5 ? vec3(0.34, 0.17, 0.07) : (houseE ? houseLine : mix(uOutline, lineCol, 0.75));
-          // (the cypress's lines a warm, fairly light brown laid on boldly, as measured on the painting)
-          col = mix(col, cypE ? vec3(0.46, 0.25, 0.12) * (0.85 + 0.3 * lnz) : oc * (houseE ? 0.9 + 0.25 * lum(col) : 0.55 + 0.7 * lum(col)), edge * (cypE ? 0.92 : (houseE ? 0.92 : 0.8)) * uPaintOn);
+          vec3 oc = abs(idE - 3.0) < 0.5 ? vec3(0.3, 0.21, 0.14) : (houseE ? houseLine : mix(uOutline, lineCol, 0.75));
+          // (the cypress's lines a greyed umber, #4e3c31 as measured on the painting, not red)
+          col = mix(col, cypE ? vec3(0.4, 0.28, 0.18) * (0.85 + 0.3 * lnz) : oc * (houseE ? 0.9 + 0.25 * lum(col) : 0.55 + 0.7 * lum(col)), edge * (cypE ? 0.92 : (houseE ? 0.92 : 0.8)) * uPaintOn);
 
           col += texture(tBloom, vUv).rgb * uBloom;
           col += texture(tGlow, vUv).rgb;                      // fireflies, glowing over the paint
