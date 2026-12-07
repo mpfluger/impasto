@@ -524,7 +524,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   col = mix(col, mix(vec3(0.54, 0.66, 0.63), vec3(0.74, 0.8, 0.68), smoothstep(0.4, 0.68, hq)), rim * (0.4 + 0.35 * smoothstep(0.3, 0.6, hq)) * uNight);
   // the sky at the canvas's left, under the pale arm that arcs down from its top, is a lighter blue than the
   // middle (measured #567d91 beside the cypress's top)
-  float leftLift = smoothstep(0.22, 0.1, gCanvasUV.x) * smoothstep(0.16, 0.26, gCanvasUV.y) * smoothstep(0.5, 0.4, gCanvasUV.y) * step(-0.3, gCanvasUV.x);
+  float leftLift = smoothstep(0.22, 0.1, gCanvasUV.x) * smoothstep(0.16, 0.26, gCanvasUV.y) * smoothstep(0.5, 0.4, gCanvasUV.y) * smoothstep(-0.5, -0.3, gCanvasUV.x);
   col = mix(col, vec3(0.34, 0.49, 0.57), leftLift * 0.55 * uNight);
   vec4 wv = waveAt(d);
   if (wv.x > 0.0){
@@ -545,7 +545,8 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
 
   // and between the pale strokes over the hills, deep blue ones, as painted (measured a third of them #2e5b70,
   // under the great spiral): the band over the hills is not a pale wash
-  float hz = smoothstep(0.17, 0.07, rg.x) * smoothstep(0.0, 0.015, rg.x) * rg.z * smoothstep(0.25, 0.38, gCanvasUV.x) * horizonFade * (1.0 - uCloudAmt);   // (not over the low hills at the left: those glow pale and warm)
+  float hz = smoothstep(0.17, 0.07, rg.x) * smoothstep(0.0, 0.015, rg.x) * rg.z * (1.0 - smoothstep(0.38, 0.25, gCanvasUV.x) * smoothstep(-0.9, -0.5, gCanvasUV.x)) * horizonFade * (1.0 - uCloudAmt);   // (not over the low hills at the canvas's left: those glow pale and warm; but all round beyond it, fading in
+  // well away from the canvas, where gCanvasUV, unset, jumps: cut off there, the band ran on flat with a seam)
   float dk = smoothstep(0.52, 0.66, 0.5 + 0.5 * snoise(d * 31.0 + 17.0));
   col = mix(col, vec3(0.16, 0.33, 0.42), hz * dk * 0.9 * uNight);
   col = mix(col, col * vec3(1.12, 1.02, 0.86), hz * 0.6 * uNight);   // (and the rest warmer: sage and grey-green, #839984, not cyan)
@@ -700,19 +701,20 @@ void waveStroke(vec3 d, float F){
   vec3 vc = (viewMatrix * vec4(cen, 0.0)).xyz, vp = (viewMatrix * vec4(d, 0.0)).xyz;
   gS = vec4(toScreen(vc) - toScreen(vp), floor(fract(hj * 7.31 + k * 0.137 + 0.77) * 1024.0) / 1024.0, uPxScale / F);
 }
-// Over the hills the courses run along the skyline, one brush wide each, stacked up from the ridge.
+// Over the hills the courses run along the skyline, one brush wide each, stacked up from the ridge: the
+// skyline where you stand, all round (see horizonAt), in angles. (Laid on the canvas's plane along the
+// painting's own skyline, beyond its frame their centres fell far from the ridge and none were drawn: the
+// band there was a smear, with a seam where it met the strokes.)
 void ridgeStroke(vec3 d, float F){
-  vec3 c = uCanvasM * d;
-  vec2 uv = vec2(c.x / -c.z / uCanvasK.x + 0.5, uCanvasK.z - c.y / -c.z / uCanvasK.y);
-  float asp = uCanvasK.x / uCanvasK.y;
-  float w = 1.0 / F / uCanvasK.y, ab = skylineAt(uv.x) - uv.y;
-  float k = floor(ab / w), Lc = w * 3.6;
+  float a = atan(d.x, d.z), e = asin(clamp(d.y, -1.0, 1.0));
+  float w = 1.0 / F, ab = e - horizonAt(a, vec4(1, 0, 0, 0));
+  float k = floor(ab / w), n = floor(6.2831853 / (w * 3.6)), Lc = 6.2831853 / n;   // (a whole number of strokes round)
   float hk = hash12(vec2(k, 83.5));
-  float j = floor(uv.x * asp / Lc + hk * 3.0);
-  float hj = hash12(vec2(k * 13.1 + j, 307.0));
-  float sc = (j + 0.5 + (hj - 0.5) * 0.3 - hk * 3.0) * Lc / asp, ac = (k + 0.5 + (hj - 0.5) * 0.25) * w;
-  vec2 pc = vec2(sc, skylineAt(sc) - ac);
-  vec3 cen = transpose(uCanvasM) * normalize(vec3((pc.x - 0.5) * uCanvasK.x, (uCanvasK.z - pc.y) * uCanvasK.y, -1.0));
+  float j = floor((a + 3.1415927) / Lc + hk * 3.0);
+  float hj = hash12(vec2(k * 13.1 + mod(j, n), 307.0));
+  float sc = (j + 0.5 + (hj - 0.5) * 0.3 - hk * 3.0) * Lc - 3.1415927, ac = (k + 0.5 + (hj - 0.5) * 0.25) * w;
+  float el = horizonAt(sc, vec4(1, 0, 0, 0)) + ac;
+  vec3 cen = vec3(sin(sc) * cos(el), sin(el), cos(sc) * cos(el));
   vec3 vc = (viewMatrix * vec4(cen, 0.0)).xyz, vp = (viewMatrix * vec4(d, 0.0)).xyz;
   gS = vec4(toScreen(vc) - toScreen(vp), floor(fract(hj * 7.31 + k * 0.137 + 0.53) * 1024.0) / 1024.0, uPxScale / F);
 }
