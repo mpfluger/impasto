@@ -4,6 +4,7 @@
 //   location 2: the stroke this pixel belongs to: offset to its centre in pixels (xy), a hash (z),
 //               and the brush width in pixels (w). Stroke centres are scattered in world space,
 //               so every stroke stays put on the surface it was painted on.
+import { HORIZON_N, VIEW } from './world.js';
 
 export const NLAMPS = 10;
 export const NV = 13;  // sky vortices: the painting's three, and more scattered over the rest of the sky
@@ -77,6 +78,23 @@ uniform vec3 uShadowTint;
 uniform vec3 uFogCol;
 uniform float uStrokeWorld;
 uniform vec3 uPlayer;
+// The skyline all round where you stand (see horizonAt in world.js): at bearing a (looking along (sin a,
+// cos a)), the land's height as an angle (ch 0), or one range of hills' alone (ch 1 to 3)
+uniform highp sampler2D tHorizon;
+// (the channel picked by a one-hot vec4, not a dynamic index: indexed by a variable, ANGLE's code for it
+// cost the land some 7 ms a frame)
+float horizonAt(float a, vec4 ch){
+  float x = fract(a / 6.2831853 + 0.5) * ${HORIZON_N}.0 - 0.5, i = floor(x);
+  int i0 = (int(i) + ${HORIZON_N}) % ${HORIZON_N}, i1 = (i0 + 1) % ${HORIZON_N};
+  return dot(mix(texelFetch(tHorizon, ivec2(i0, 0), 0), texelFetch(tHorizon, ivec2(i1, 0), 0), x - i), ch);
+}
+// the way along that skyline at direction d (from where you stand), rising and falling with it
+vec3 skylineTangent(vec3 d, vec4 ch){
+  float a = atan(d.x, d.z), e = asin(clamp(d.y, -1.0, 1.0));
+  float slope = (horizonAt(a + 0.012, ch) - horizonAt(a - 0.012, ch)) / 0.024;
+  vec3 east = vec3(cos(a), 0.0, -sin(a)), up = vec3(-sin(e) * sin(a), cos(e), -sin(e) * cos(a));
+  return normalize(east * cos(e) + up * slope);
+}
 uniform vec2 uWind;
 uniform vec3 uLamps[NLAMPS];
 uniform float uLampAmt;
@@ -310,19 +328,23 @@ float skylineAt(float u){
   float x = clamp((u + 0.2) / 1.4, 0.0, 1.0) * 47.0, i = min(floor(x), 46.0);
   return mix(uSkyline[int(i)], uSkyline[int(i) + 1], x - i);
 }
-// -> how far above the skyline d lies (in canvas heights), the slope of the skyline there (dv/du), and how
-// far inside the canvas's view (1 in it, fading out past its sides)
-// (and haloW: how far above the ridge the glow reaches there, broad over the low hills at the left and
-// narrowing to the right, as painted)
+// -> how far above the skyline d lies (in canvas heights), the skyline's slope there (its rise in angle per
+// angle round), and 1 (it is everywhere: the glow over the hills follows them all round, as across the canvas)
+// (and haloW: how far above the ridge the glow reaches there, broad over the low hills at the canvas's left
+// and narrowing to its right, as painted)
 float haloW = 0.13;
 vec2 gCanvasUV = vec2(-9.0);   // (and where d lies on the canvas, set by ridgeAt)
 vec3 ridgeAt(vec3 d){
   vec3 c = uCanvasM * d;
-  if (c.z > -0.05){ gCanvasUV = vec2(-9.0); return vec3(9.0, 0.0, 0.0); }
-  vec2 uv = vec2(c.x / -c.z / uCanvasK.x + 0.5, uCanvasK.z - c.y / -c.z / uCanvasK.y);
-  haloW = mix(0.22, 0.12, smoothstep(0.35, 0.62, uv.x)); gCanvasUV = uv;
-  float sl = (skylineAt(uv.x + 0.012) - skylineAt(uv.x - 0.012)) / 0.024;
-  return vec3(skylineAt(uv.x) - uv.y, sl, smoothstep(-0.2, -0.1, uv.x) * smoothstep(1.2, 1.1, uv.x));
+  haloW = 0.14; gCanvasUV = vec2(-9.0);
+  if (c.z < -0.05){
+    vec2 uv = vec2(c.x / -c.z / uCanvasK.x + 0.5, uCanvasK.z - c.y / -c.z / uCanvasK.y);
+    haloW = mix(0.14, mix(0.22, 0.12, smoothstep(0.35, 0.62, uv.x)), smoothstep(-0.4, -0.15, uv.x) * smoothstep(1.4, 1.15, uv.x));
+    gCanvasUV = uv;
+  }
+  float a = atan(d.x, d.z), e = asin(clamp(d.y, -1.0, 1.0));
+  float sl = (horizonAt(a + 0.012, vec4(1, 0, 0, 0)) - horizonAt(a - 0.012, vec4(1, 0, 0, 0))) / 0.024;
+  return vec3((e - horizonAt(a, vec4(1, 0, 0, 0))) / ${(VIEW.vfov * Math.PI / 180).toFixed(4)}, sl, 1.0);
 }
 vec3 rotAxis(vec3 v, vec3 k, float a){ float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }
 
@@ -403,7 +425,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   col = mix(col, uSkyTop, smoothstep(0.34, 0.85, hc));   // (as measured: deep ultramarine only high up, teal in the middle)
   // by night, the ground of the sky in the blues measured on MoMA's photograph: a greyed cobalt, a little
   // deeper and more ultramarine high up
-  col = mix(col, mix(vec3(0.2, 0.4, 0.49), vec3(0.24, 0.35, 0.48), smoothstep(0.34, 0.85, hc)), uNight);
+  col = mix(col, mix(vec3(0.15, 0.42, 0.55), vec3(0.13, 0.32, 0.58), smoothstep(0.34, 0.85, hc)), uNight);
   vec2 dxz = normalize(d.xz + vec2(1e-5));
   float sunAz = max(0.0, dot(dxz, normalize(uSunDir.xz + vec2(1e-5))));
   col = mix(col, uSunCol, pow(sunAz, 5.0) * (1.0 - smoothstep(0.0, 0.45, hc)) * uSunAmt * 0.45);
@@ -485,20 +507,21 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   // (and, measured again: its ground stays the sky's blue, lightened a little, with a third of it pale
   // grey-cream and sage strokes laid over it)
   vec3 rg = ridgeAt(d);
-  // (on the canvas it hugs the hills' outline, a band of pale strokes laid along the ridges, as painted;
-  // elsewhere it lies level round the horizon)
-  float hglow = mix(smoothstep(0.32, 0.06, d.y), smoothstep(haloW, 0.02, rg.x), rg.z) * horizonFade * (1.0 - uCloudAmt);
-  tang += normalize(canvasTangent(d, vec2(1.0, rg.y)) + vec3(1e-6)) * flowW(smoothstep(haloW * 0.75, 0.02, rg.x) * 2.2 * rg.z);
+  // (it hugs the hills' outline all round, a band of pale strokes laid along the ridges, as painted)
+  float hglow = smoothstep(haloW, 0.02, rg.x) * horizonFade * (1.0 - uCloudAmt);
+  tang += skylineTangent(d, vec4(1, 0, 0, 0)) * flowW(smoothstep(haloW * 0.75, 0.02, rg.x) * 4.0 * rg.z);
   vec3 hlight = mix(vec3(0.6, 0.66, 0.52), vec3(0.7, 0.72, 0.56), smoothstep(0.45, 0.8, n2 * 0.5 + 0.5));
   hlight = mix(hlight, vec3(0.62, 0.62, 0.5), smoothstep(0.15, 0.21, haloW) * 0.6);
   // (its ground a saturated teal-blue, measured #2c627c and #3a7284 between the pale strokes, not grey)
-  col = mix(col, mix(vec3(0.36, 0.5, 0.54), vec3(0.4, 0.52, 0.48), uNight), hglow * 0.2);   // (a grey sage, #6f8675 and #819483, not teal)
+  col = mix(col, mix(vec3(0.36, 0.5, 0.54), vec3(0.42, 0.56, 0.53), uNight), hglow * 0.45);   // (a grey sage, #6f8675 and #819483, not teal)
   float hq = s * 0.6 + 0.4 * (0.5 + 0.5 * snoise(d * 34.0));   // (stroke by stroke: about a third of them pale, as measured)
-  col = mix(col, hlight, smoothstep(mix(0.42, 0.34, smoothstep(0.1, 0.2, haloW)), 0.6, hq) * hglow * 0.6);   // (more of them over the low hills at the left, warm cream-grey there, #999b81)
+  col = mix(col, hlight, smoothstep(mix(0.36, 0.26, smoothstep(0.1, 0.2, haloW)), 0.56, hq) * hglow * 0.8);   // (measured again: the band clearly lighter than the sky above, nearly half its strokes pale)   // (more of them over the low hills at the left, warm cream-grey there, #999b81)
   // and, right along the ridges, a band of light strokes hugging each hill's outline (a few hundredths of the
   // canvas deep, over the hill's own dark contour), as Vincent painted the light over the hills
-  float rim = smoothstep(0.004, 0.012, rg.x) * smoothstep(0.055, 0.025, rg.x) * rg.z * horizonFade * (1.0 - uCloudAmt);
-  col = mix(col, mix(vec3(0.5, 0.62, 0.64), vec3(0.66, 0.72, 0.6), smoothstep(0.45, 0.7, s)), rim * (0.2 + 0.25 * smoothstep(0.3, 0.6, s)) * uNight);
+  // (measured: the band right over the ridges the lightest of the lower sky, pale sage and cream, #8fafa1,
+  // #bacdb2 and #c5ded0, so the hills stand dark against a clear light, its strokes laid along the slopes)
+  float rim = smoothstep(0.003, 0.01, rg.x) * smoothstep(0.085, 0.035, rg.x) * rg.z * horizonFade * (1.0 - uCloudAmt);
+  col = mix(col, mix(vec3(0.54, 0.66, 0.63), vec3(0.74, 0.8, 0.68), smoothstep(0.4, 0.68, hq)), rim * (0.4 + 0.35 * smoothstep(0.3, 0.6, hq)) * uNight);
   // the sky at the canvas's left, under the pale arm that arcs down from its top, is a lighter blue than the
   // middle (measured #567d91 beside the cypress's top)
   float leftLift = smoothstep(0.22, 0.1, gCanvasUV.x) * smoothstep(0.16, 0.26, gCanvasUV.y) * smoothstep(0.5, 0.4, gCanvasUV.y) * step(-0.3, gCanvasUV.x);

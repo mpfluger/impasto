@@ -11,7 +11,7 @@ float vnoise2(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 
 // Per material id. LEN: how far the brush drags colour (fraction of screen height).
 // WID: brush width relative to the spacing of stroke centres. JIT: how differently each stroke is mixed.
 //            sky   land  (2)   cyp   olive trunk wall  roof  water glow  crow  flower
-const LEN = [0.085, 0.06, 0.034, 0.05, 0.042, 0.03, 0.036, 0.034, 0.07, 0.012, 0.004, 0.008, 0.012, 0.03, 0.03, 0.03];
+const LEN = [0.085, 0.06, 0.034, 0.05, 0.042, 0.03, 0.036, 0.034, 0.07, 0.012, 0.004, 0.008, 0.03, 0.03, 0.012, 0.03];
 const WID = [1.45, 1.35, 1.0, 1.2, 1.15, 1.05, 1.05, 1.05, 1.3, 1.0, 1.0, 1.0, 1.1, 1.1, 1.1, 1.1]; // overlapping, so the canvas is always covered
 const JIT = [0.85, 1.0, 1.0, 1.0, 1.0, 0.8, 0.5, 0.7, 0.9, 0.25, 0.15, 0.35, 0.8, 0.8, 0.8, 0.8];
 
@@ -149,7 +149,7 @@ export class Post {
           // flowers are single blobs of paint; glows and crows are thin, flat touches
           if (ii == 11){ gl_FragColor = vec4(c0.rgb, 0.3 + 0.7 * sqrt(clamp(s0.x / 0.96, 0.0, 1.0))); return; }
           if (ii == 9 || ii == 10){ gl_FragColor = vec4(c0.rgb, 0.3); return; }
-          if (ii == 12){ gl_FragColor = vec4(c0.rgb, clamp(s0.x, 0.2, 0.9)); return; }   // the cypress's umber lines, each one stroke, its relief its own
+          if (ii == 14){ gl_FragColor = vec4(c0.rgb, clamp(s0.x, 0.2, 0.9)); return; }   // the cypress's umber lines, each one stroke, its relief its own
 
           dirMode = ii == 0 ? 0 : 1;
           paleK = ii == 0 ? 1.0 - 0.55 * uNight : (ii == 3 ? 0.15 : 1.0);   // the cypress takes almost no white
@@ -213,7 +213,7 @@ export class Post {
               float r5 = fract(sh * 53.7 + 0.29);
               bool darkDash = ii == 0 && r5 < 0.14 && lum(lc.rgb) < 0.42;   // in the sky only, and never across the moon or a star
               if (darkDash){ W *= 0.33; Ls *= 0.55; }
-              if (ii == 3){ W *= 0.95; Ls *= 1.5; }             // the cypress: long strokes sweeping up its flames
+              if (ii == 3){ W *= 1.15; Ls *= 1.4; }             // the cypress: long strokes sweeping up its flames
               if (ii == 0) Ls *= 1.3;                           // the sky's run long, with the wind
               if (ii == 7) Ls *= 1.45;                          // the roofs in long stripes down their slopes, as painted
               // one fixed orientation per stroke: the smoothed field gives its line, the signed flow at its own
@@ -315,8 +315,8 @@ export class Post {
               // own paint, all one width. (No teal, no light olive: the painting's cypress has neither.)
               if (ii == 3){
                 float rc = fract(sh * 5.37 + 0.21), ru = fract(sh * 17.9 + 0.33);
-                vec3 pc = rc < 0.3 ? vec3(0.09, 0.175, 0.15) : (rc < 0.55 ? vec3(0.12, 0.205, 0.17) : (rc < 0.72 ? vec3(0.165, 0.17, 0.15)
-                        : (rc < 0.86 ? vec3(0.165, 0.22, 0.205) : (rc < 0.93 ? vec3(0.09, 0.13, 0.115) : vec3(0.245, 0.28, 0.24)))));
+                vec3 pc = rc < 0.3 ? vec3(0.11, 0.185, 0.155) : (rc < 0.55 ? vec3(0.13, 0.21, 0.175) : (rc < 0.72 ? vec3(0.165, 0.17, 0.15)
+                        : (rc < 0.86 ? vec3(0.165, 0.22, 0.205) : (rc < 0.93 ? vec3(0.11, 0.15, 0.13) : vec3(0.22, 0.26, 0.225)))));
                 // (the lines a greyed umber, measured #39332b and #4e3c31: brown, not red)
                 if (umberS) pc = ru < 0.4 ? vec3(0.31, 0.22, 0.15) : (ru < 0.75 ? vec3(0.36, 0.25, 0.16) : vec3(0.25, 0.2, 0.15));
                 float lf = clamp(lum(lc.rgb) / 0.19, 0.8, 1.12);
@@ -479,11 +479,11 @@ export class Post {
           // the line where its wall meets its roof
           float idE = floor(c0.a);
           bool houseE = idE > 5.5 && idE < 7.5;
-          bool cypE = abs(idE - 3.0) < 0.5 || abs(idE - 12.0) < 0.5;   // (and its umber lines)
+          bool cypE = abs(idE - 3.0) < 0.5 || abs(idE - 14.0) < 0.5;   // (and its umber lines)
           // (the village's lines painted with a loaded brush, some five pixels wide and swelling and thinning along
           // their length, as in the painting)
           float lnz = vnoise2(vec2(az, el) * 24.0);
-          float wpx = (houseE ? 4.2 + 2.4 * vnoise2(vec2(az, el) * 9.0 + 5.0) : (cypE ? 5.0 : mix(1.2 + 1.4 * P.a, 3.4, abs(idE - 1.0) < 0.5 ? smoothstep(350.0, 480.0, d0) * smoothstep(-0.01, 0.02, el) : 0.0))) * uRes.y / 1080.0;   // (the cypress's flames bold, and the ranges of hills drawn round boldly, each against the one behind)
+          float wpx = (houseE ? 4.2 + 2.4 * vnoise2(vec2(az, el) * 9.0 + 5.0) : (cypE ? 5.0 + 6.0 * vnoise2(vec2(az, el) * 14.0 + 2.0) : mix(1.2 + 1.4 * P.a, 3.4, abs(idE - 1.0) < 0.5 ? smoothstep(350.0, 480.0, d0) * smoothstep(-0.01, 0.02, el) : 0.0))) * uRes.y / 1080.0;   // (the cypress's flames bold, and the ranges of hills drawn round boldly, each against the one behind)
           // (each way looked three times, at the line's full width and nearer in, so the line's edge is
           // shaded over a pixel or two rather than cut: a hard edge would flicker as the view creeps)
           float edge = 0.0, skyline = 0.0;
@@ -493,8 +493,10 @@ export class Post {
             float d1 = linD(uvE + o);
             // (the cypress: every flame that stands in front of another drawn round, as Vincent drew them)
             // (the cypress has none: its umber is in its own strokes, laid along the flames' edges)
-            float e1 = cypE ? 0.0 : smoothstep(0.05, 0.18, (d1 - d0) / d0);
             float id1 = floor(texture(tColor, uvE + o).a);
+            // (the cypress: drawn round where it stands against what lies behind it, in umber, as painted;
+            // within, its own traced lines draw the flames)
+            float e1 = cypE ? (abs(id1 - 3.0) < 0.5 || abs(id1 - 14.0) < 0.5 ? 0.0 : smoothstep(0.02, 0.08, (d1 - d0) / d0)) : smoothstep(0.05, 0.18, (d1 - d0) / d0);
             if (houseE && abs(id1 - idE) > 0.5 && abs(id1 - 9.0) > 0.5) e1 = 1.0;
             edge += e1 / 3.0;
             // land meeting the sky: a broader line, a few pixels thick like a loaded brush
@@ -514,8 +516,11 @@ export class Post {
           // the village's in deep Prussian and ultramarine blues, and a dark slate, not black (as in the painting)
           vec3 houseLine = lnz < 0.4 ? vec3(0.1, 0.16, 0.32) : (lnz < 0.75 ? vec3(0.09, 0.2, 0.3) : vec3(0.15, 0.16, 0.2));
           vec3 oc = abs(idE - 3.0) < 0.5 ? vec3(0.3, 0.21, 0.14) : (houseE ? houseLine : mix(uOutline, lineCol, 0.75));
-          // (the cypress's lines a greyed umber, #4e3c31 as measured on the painting, not red)
-          col = mix(col, cypE ? vec3(0.4, 0.28, 0.18) * (0.85 + 0.3 * lnz) : oc * (houseE ? 0.9 + 0.25 * lum(col) : 0.55 + 0.7 * lum(col)), edge * (cypE ? 0.92 : (houseE ? 0.92 : 0.8)) * uPaintOn);
+          // (the cypress's lines a greyed umber, #4e3c31 as measured on the painting, not red, darker by turns,
+          // and broken here and there where the brush was lifted)
+          if (cypE) edge *= smoothstep(0.15, 0.3, vnoise2(vec2(az, el) * 11.0 + 9.0));
+          vec3 cypLine = lnz < 0.3 ? vec3(0.19, 0.15, 0.11) : vec3(0.34, 0.25, 0.18) * (0.85 + 0.3 * lnz);
+          col = mix(col, cypE ? cypLine : oc * (houseE ? 0.9 + 0.25 * lum(col) : 0.55 + 0.7 * lum(col)), edge * (cypE ? 0.92 : (houseE ? 0.92 : 0.8)) * uPaintOn);
 
           col += texture(tBloom, vUv).rgb * uBloom;
           col += texture(tGlow, vUv).rgb;                      // fireflies, glowing over the paint

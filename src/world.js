@@ -237,6 +237,23 @@ const roadMaskFromDist = (d, x, z) => smoothstep(2.9 + snoise2(x * 0.08, z * 0.0
 // ---------- height ----------
 const _lay = [0, 0, 0, 0];
 export function heightAt(x, z) { return heightParts(x, z, _lay); }
+// The skyline all round where you stand: for each of HORIZON_N bearings (bearing a looks along (sin a,
+// cos a)), how high the land rises above level as seen from (x, y, z), as an angle; and, the same, the
+// outline of each of the three ranges of hills alone. The glow over the hills hangs on the first, so it
+// follows them whichever way you look, as it does across the painting; the strokes on each range run
+// along its own outline. -> out[0..3]
+export const HORIZON_N = 256;
+const _hl = [0, 0, 0, 0];
+export function horizonAt(x, y, z, a, out) {
+  const sx = Math.sin(a), sz = Math.cos(a);
+  out[0] = out[1] = out[2] = out[3] = -0.3;
+  for (let r = 4; r < 2600; r *= 1.11) {
+    const h = heightParts(x + sx * r, z + sz * r, _hl);
+    out[0] = Math.max(out[0], Math.atan2(h - y, r));
+    for (let i = 0; i < 3; i++) if (_hl[i] > 0) out[i + 1] = Math.max(out[i + 1], Math.atan2(_hl[i] - y, r));
+  }
+  return out;
+}
 // The height here, and in lay the three ranges of hills (0 where there is none) and the land beneath
 // them: the height is the highest of the four, then shaped by the knoll and the roads.
 export function heightParts(x, z, lay) {
@@ -641,7 +658,26 @@ export function buildWorld() {
     }
     // (none of them standing where it would hide a house from the start: the painting shows its village
     // between its trees)
-    place(120, 0.42, 1.25, 0.735, 0.82, 1.5, 2.1, 1.5);    // the band below the hills, between them and the village
+    // The band below the hills, between them and the village: rows of round trees along the fields, as
+    // painted, each standing clear of the next (a crown some 3 to 4% of the canvas wide), with a strip of
+    // field between one row and the next. (Scattered at random, larger, they ran together into one heap of
+    // arcs where the painting has distinct trees.)
+    {
+      const R4 = mulberry32(1891);
+      for (const [v, du] of [[0.728, 0], [0.758, 0.018], [0.789, 0.007], [0.818, 0.013]]) {
+        for (let u = 0.42 + du; u < 1.25;) {
+          const w = 0.034 + R4() * 0.014, g = groundAt(u, v + (R4() - 0.5) * 0.008);
+          u += w * (1.0 + R4() * 0.3);
+          if (!g || R4() < 0.06 || g[2] < 14 || g[2] > 480 || heightAt(g[0], g[1]) > 18) continue;   // (now and then a gap in the row; the farthest row stands at the hills' foot)
+          const [x, z, t] = g, s = Math.max(0.3, (w * KW * t) / 6.5);   // (a crown is some 6.5 times its scale across)
+          // (beyond the walkable land too: the far rows stand at the hills' foot, out past its edge)
+          if (!(Math.hypot(x, z) > 330 ? lakeField(x, z) >= 1.15 : okGround(x, z, 2.5)) || nearHouse(x, z, 2.5 * s) || olives.some((o) => Math.hypot(o.x - x, o.z - z) < 1.2 * Math.max(s, o.s))) continue;
+          if (cypresses.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 2 * s)) continue;
+          // (set low, the crown on the ground: the painting shows no trunks there, only round masses)
+          olives.push({ x, z, y: heightAt(x, z) - 0.2 - 1.5 * s, s, rot: R4() * Math.PI * 2, v: Math.floor(R4() * 3), round: true, warm: false, bw: 0.0068 * t });
+        }
+      }
+    }
     place(26, 0.35, 1.15, 0.75, 1.0, 0.7, 1.1, 2.2, false, 14, true);     // among the houses (a few: the painting's village is mostly roofs and walls)
     place(30, 0.45, 1.02, 0.8, 0.97, 1.0, 1.6, 1.2, false, 14, true);   // and some in between them, never hiding one
     // bushes at the lower left, yellow-green as painted, broad (each some 0.07-0.1 of the canvas's width) and

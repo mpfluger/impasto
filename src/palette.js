@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { NV, NS, NLAMPS } from './glsl.js';
-import { mulberry32, canvasDir, VIEW, skylineV, SKYLINE_N, SKYLINE_U0, SKYLINE_U1 } from './world.js';
+import { mulberry32, canvasDir, VIEW, skylineV, SKYLINE_N, SKYLINE_U0, SKYLINE_U1, HORIZON_N } from './world.js';
 
 const V3 = THREE.Vector3;
 
@@ -58,6 +58,10 @@ export function createUniforms(world) {
     uSunDir: u(new V3()), uMoonDir: u(new V3()), uSunSize: u(0.08), uStarAmt: u(1), uCloudAmt: u(0), uMoonAmt: u(1), uSunAmt: u(0), uSkySeedF: u(100),
     // the painting's view (world to camera) and the canvas size in it, so the sky can follow the canvas
     uSkyline: u(Array.from({ length: SKYLINE_N }, (_, i) => skylineV(SKYLINE_U0 + ((SKYLINE_U1 - SKYLINE_U0) * i) / (SKYLINE_N - 1)))),
+    tHorizon: u((() => {   // (filled from where you stand: see horizonAt in world.js)
+      const t = new THREE.DataTexture(new Float32Array(HORIZON_N * 4), HORIZON_N, 1, THREE.RGBAFormat, THREE.FloatType);
+      t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
+    })()),
     uCanvasM: u(new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(VIEW.pitch, VIEW.yaw, 0, 'YXZ'))).transpose()),
     uCanvasK: u(new THREE.Vector3(2 * Math.tan((VIEW.vfov * Math.PI) / 360) * VIEW.aspect, 2 * Math.tan((VIEW.vfov * Math.PI) / 360), 0.5 + VIEW.shift / 2)),
   };

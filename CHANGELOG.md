@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- The cypress's umber lines draw its flames, as in the painting: they run round the edges of the flames, and
+  the green strokes beside them are brushed along them. Its edge against the sky is drawn in the same broken
+  umber, and its strokes are broader and longer, its darks lifted a little, as measured.
+- The pale band of light over the hills follows their outline all round you, wherever you stand, brightest
+  where it hugs the ridges, as painted (it was laid at a fixed height above the painting's own skyline).
+- The hills' strokes run with each range's own ridge, rising and falling with it, so each reads as a form.
+- The trees in the fields behind the village stand in rows of distinct round crowns, from the hills' foot
+  down to the village, with gaps here and there, where they ran together into one heap of arcs.
+- The night sky a deeper, clearer blue, as measured on MoMA's photograph, where it was a greyed teal.
+
 - The painting's cypress is three trees standing together, as Vincent painted it: the spire with its flames,
   a tree of round flames just nearer you at its right, and a small one farther off, low at the right. Each has
   its own trunk, so you walk round them rather than into one wall of flames; from the start the outline on

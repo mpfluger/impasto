@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildWorld, VIEW } from './world.js';
+import { buildWorld, VIEW, horizonAt, HORIZON_N } from './world.js';
 import { buildScene } from './objects.js';
 import { createUniforms, TimeOfDay } from './palette.js';
 import { Post } from './post.js';
@@ -41,6 +41,7 @@ async function boot() {
   const t0 = performance.now();
   const world = buildWorld();
   const S = createUniforms(world);
+  const hzFrom = new THREE.Vector3(1e9, 0, 0); let hzAt = -1, hzFirst = true; const hzOut = [0, 0, 0, 0];
   const { scene, sky, fireflies, crows } = buildScene(S, world);
   console.log(`world built in ${(performance.now() - t0).toFixed(0)} ms`);
   const waterDeep = scene.children.find((o) => o.material?.uniforms?.uWaterDeep).material.uniforms.uWaterDeep.value;
@@ -283,6 +284,16 @@ async function boot() {
     reveal += (revealTarget - reveal) * Math.min(1, dt * (revealTarget > 0.5 ? 0.45 : 1.2));
     S.uTime.value = dreamT;
     S.uPlayer.value.copy(player.pos);
+    // the skyline round you, looked for again a few bearings a frame once you have walked a little way
+    // (all at once at the start)
+    const cp = camera.position;
+    if (hzAt < 0 && Math.hypot(cp.x - hzFrom.x, cp.z - hzFrom.z) + Math.abs(cp.y - hzFrom.y) > 1.5) { hzFrom.copy(cp); hzAt = 0; }
+    if (hzAt >= 0) {
+      const tH = S.tHorizon.value, H = tH.image.data, n = hzFirst ? HORIZON_N : 8;
+      for (let k = 0; k < n && hzAt < HORIZON_N; k++, hzAt++) H.set(horizonAt(hzFrom.x, hzFrom.y, hzFrom.z, (hzAt / HORIZON_N) * 2 * Math.PI - Math.PI, hzOut), hzAt * 4);
+      tH.needsUpdate = true;
+      if (hzAt >= HORIZON_N) { hzAt = -1; hzFirst = false; }
+    }
     const grade = tod.update(dreamT);
     sky.position.copy(camera.position);
     // fireflies and crows are not in the painting: they come with the dream

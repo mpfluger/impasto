@@ -211,6 +211,17 @@ function buildTerrain(S, world) {
       vec3 rightW = vec3(-VIEW_FWD.y, 0.0, VIEW_FWD.x);
       T = normalize(mix(T, normalize(T * sign(dot(T, rightW) + 1e-4) + vec3(0.0, 0.75, 0.0)), mt * inView));
       T = normalize(T - n * dot(T, n) + vec3(1e-5));
+      // Each range of hills brushed along its own outline, as painted: the strokes on a hill run with the
+      // ridge above it, rising and falling with it, so it reads as a form rather than ploughed in level
+      // lines (laid on the hill's face where they look the way its ridge runs: see horizonAt in world.js)
+      float rng = vLay.x + vLay.y + vLay.z;
+      if (mt * rng > 0.01){
+        vec4 ch = vLay.x > 0.5 ? vec4(0, 1, 0, 0) : (vLay.y > 0.5 ? vec4(0, 0, 1, 0) : vec4(0, 0, 0, 1));
+        vec3 Vd = normalize(vW - cameraPosition), Wd = skylineTangent(Vd, ch);
+        vec3 Ts = cross(n, cross(Vd, Wd));
+        if (dot(Ts, Wd) < 0.0) Ts = -Ts;
+        T = normalize(mix(T, normalize(Ts + vec3(1e-5)), mt * rng));
+      }
       strokeCellAlong(vRest, vW, dist, T, 6.0);   // long strokes, side by side
       float ao = 1.0 - R.a * 0.62;
       vec3 col = shadeLit(base, n, ao);
@@ -429,6 +440,33 @@ function cypLineTex() {
   t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true;
   return t;
 }
+// The way the strokes run, over the canvas: in the painting each flame is brushed along its own edges, so
+// the umber lines read as its outline and the greens between them sweep with them. Here, over a grid on the
+// canvas, the lines' own directions, each weighted by its nearness (as doubled angles: a stroke has no
+// front or back), and how near the nearest is (0 to 1).
+const CYP_FLOW = { u0: 0.06, v0: 0.04, u1: 0.5, v1: 1.08, nu: 88, nv: 208 };
+function cypFlowTex() {
+  const { u0, v0, u1, v1, nu, nv } = CYP_FLOW, d = new Uint8Array(nu * nv * 4);
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+    const px = u0 + (i + 0.5) / nu * (u1 - u0), py = (v0 + (j + 0.5) / nv * (v1 - v0)) / VIEW.aspect;
+    let c = 0, sn = 0, near = 1e3;
+    CYP_SEG.forEach(([ax, ay, bx, by]) => {
+      const ex = bx - ax, ey = by - ay, L2 = ex * ex + ey * ey || 1e-12;
+      const t = Math.max(0, Math.min(1, ((px - ax) * ex + (py - ay) * ey) / L2));
+      const dd = Math.hypot(px - ax - ex * t, py - ay - ey * t);
+      if (dd > 0.06) return;
+      near = Math.min(near, dd);
+      const w = Math.sqrt(L2) / (dd * dd + 1.6e-5), a = 2 * Math.atan2(ey, ex);
+      c += w * Math.cos(a); sn += w * Math.sin(a);
+    });
+    const l = Math.hypot(c, sn) || 1, k = (j * nu + i) * 4;
+    d[k] = Math.round((c / l * 0.5 + 0.5) * 255); d[k + 1] = Math.round((sn / l * 0.5 + 0.5) * 255);
+    d[k + 2] = Math.round(Math.exp(-near / 0.02) * 255); d[k + 3] = 255;
+  }
+  const t = new THREE.DataTexture(d, nu, nv, THREE.RGBAFormat);
+  t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return t;
+}
 function paintedCypressGeometry(c) {
   const tf = Math.tan((VIEW.vfov * Math.PI) / 360), K = 2 * tf * VIEW.aspect;
   const xs = (u) => (u - 0.5) * K, ys = (v) => ((0.5 - v) * 2 + VIEW.shift) * tf;
@@ -512,7 +550,7 @@ function buildCypresses(S, world) {
     varying vec3 vW; varying vec3 vN; varying vec3 vT; varying float vH; varying float vRnd; varying vec3 vInfo; varying vec3 vRest;
     varying vec3 vFlame; varying vec3 vRound; varying vec3 vRoundV;
     const int NL = ${CYP_LINF.length};
-    uniform highp sampler2D tLines;
+    uniform highp sampler2D tLines; uniform sampler2D tFlowC;
     vec4 LD(int x, int row){ return texelFetch(tLines, ivec2(x, row), 0); }
     // the painted line nearest the canvas point uv: x its distance over its half width there (narrowed at
     // its ends, where the brush landed and lifted), y which side, z how far along it in canvas widths, w
@@ -614,7 +652,7 @@ function buildCypresses(S, world) {
       // (at night, as measured from the painting: greyer greens, teal-blue strokes and pale grey-green lights)
       // (at night, as measured from MoMA's photograph: deep greens, a dark grey-green, umber in a fifth of
       // the strokes, running up the flames, and a few teal ones)
-      vec3 dark = mix(vec3(0.09, 0.26, 0.13), vec3(0.02, 0.16, 0.1), uNight);
+      vec3 dark = mix(vec3(0.09, 0.26, 0.13), vec3(0.08, 0.2, 0.15), uNight);
       vec3 mid = mix(vec3(0.17, 0.44, 0.2), vec3(0.05, 0.24, 0.16), uNight);
       vec3 hi = mix(vec3(0.36, 0.62, 0.27), vec3(0.2, 0.36, 0.26), uNight);
       vec3 blueGreen = mix(vec3(0.12, 0.38, 0.33), vec3(0.14, 0.34, 0.4), uNight), umber = vec3(0.6, 0.34, 0.13);
@@ -641,13 +679,22 @@ function buildCypresses(S, world) {
       lineCol = mix(lineCol, mix(col, base, uNight * 0.6), step(0.8, lineHair) * 0.45);   // (some hairs dragging the wet green)
       col = mix(col, lineCol, lineM);
       col = applyFog(col, dist);
-      // strokes run up each tongue along its own spine; each line is a stroke of its own paint (id 12), not
+      // strokes run up each tongue along its own spine; each line is a stroke of its own paint (id 14), not
       // swept into the green strokes beside it, its relief carried in the seed: a ridge along each edge,
       // furrowed by the hairs, as the stroke pass moulds its strokes
       float lr = smoothstep(0.0, 0.2, lineRim) * (1.0 - smoothstep(0.2, 0.62, lineRim));
       float lh = (0.46 + 0.1 * smoothstep(0.0, 0.1, lineRim) + 0.22 * lr) * (0.8 + 0.2 * lineHair);
-      writeOut(col, lineM > 0.5 ? 12.0 : 3.0, 1.0, screenDir(vW, vT), lineM > 0.5 ? vec2(0.5 + lh / 2.4, seeds.y) : seeds);
-    }`, { tLines: { value: cypLineTex() } }, { side: THREE.DoubleSide });
+      // the strokes brushed along the flames' umber edges where they are near (see cypFlowTex)
+      vec3 sT = vT;
+      if (vFlame.z > 0.0){
+        vec4 fl = texture(tFlowC, (vFlame.xy - vec2(${CYP_FLOW.u0}, ${CYP_FLOW.v0})) / vec2(${(CYP_FLOW.u1 - CYP_FLOW.u0).toFixed(4)}, ${(CYP_FLOW.v1 - CYP_FLOW.v0).toFixed(4)}));
+        float a = 0.5 * atan(fl.y * 2.0 - 1.0, fl.x * 2.0 - 1.0);
+        vec3 Tl = vRound * cos(a) + vRoundV * (sin(a) * ${VIEW.aspect.toFixed(4)});
+        if (dot(Tl, sT) < 0.0) Tl = -Tl;
+        sT = normalize(mix(sT, normalize(Tl) * length(sT), smoothstep(0.05, 0.6, fl.z) * 0.9));
+      }
+      writeOut(col, lineM > 0.5 ? 14.0 : 3.0, 1.0, screenDir(vW, sT), lineM > 0.5 ? vec2(0.5 + lh / 2.4, seeds.y) : seeds);
+    }`, { tLines: { value: cypLineTex() }, tFlowC: { value: cypFlowTex() } }, { side: THREE.DoubleSide });
   const list = world.cypresses.filter((c) => !c.painted);
   const group = new THREE.Group();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new V3(0, 1, 0);
