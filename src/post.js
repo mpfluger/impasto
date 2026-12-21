@@ -426,7 +426,7 @@ export class Post {
             vec2 nrmT = toward / tl, along = vec2(-nrmT.y, nrmT.x);
             float breathe = 0.65 + 0.35 * sin(uTime * 0.7 + dHere * 0.03);
             float swirl = sin(uTime * 0.45 + dHere * 0.02 + 2.0 * az);
-            float strength = smoothstep(0.0, 1.2, tl) * 19.0 * uDream * breathe;
+            float strength = smoothstep(0.0, 1.2, tl) * 19.0 * min(uDream, 2.0) * breathe;   // (deeper than twice the full dream it bent further than it looks, and folded)
             uv += (-nrmT * 0.8 + along * swirl * 0.9) * strength * pxs;
           }
           vec2 px = 1.0 / uRes;

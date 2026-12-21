@@ -88,6 +88,11 @@ async function boot() {
   let reveal = 0, revealTarget = TITLE_REVEAL;
   let dream = 0, quoteIdx = Math.floor(Math.random() * QUOTES.length), quoteShown = false;
   let dreaming = false; // only Z starts the dream (and keeps it while you walk), and Z again ends it
+  // How deep the dream goes, set with the mouse wheel: from a light dream to three times the full one
+  // (1 is the dream as it was before it could be deepened). Every effect of the dream scales with it,
+  // and the turning sky and heaving hills quicken with it too.
+  const DREAM_LEVELS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3];
+  let dreamLevel = 1, wheelAcc = 0;
   // Awake, the painting holds still, as on the canvas: nothing moves but you. Everything that moves by
   // itself (the turning, repainted sky, the breathing canvas, wind, water, fireflies, crows) runs on the
   // dream's clock, which only runs while you dream, slowly at first. The hour holds too, at The Starry
@@ -228,7 +233,7 @@ async function boot() {
       }
       case 'KeyZ':
         dreaming = !dreaming;
-        flash(dreaming ? 'dreaming' : 'awake');
+        flash(dreaming ? dreamWords() : 'awake');
         break;
       case 'Digit1': tod.jump(0.02); flash('the starry night'); break;
       case 'Digit2': tod.jump(0.245); flash('dawn'); break;
@@ -237,6 +242,30 @@ async function boot() {
     }
     capture(); // if the hold slipped, any key takes it back
   });
+  // The wheel deepens the dream (up) or lightens it (down), a step a notch; turned up while awake it
+  // begins a light dream, and turned down past the lightest it wakes you. Z still dreams and wakes, at
+  // whatever depth the wheel last left.
+  const dreamWords = () => {
+    const i = DREAM_LEVELS.indexOf(dreamLevel);
+    return `dreaming ${'\u25CF'.repeat(i + 1)}${'\u25CB'.repeat(DREAM_LEVELS.length - 1 - i)}`;
+  };
+  addEventListener('wheel', (e) => {
+    if (!started || helpOpen() || e.ctrlKey) return;   // (ctrl + wheel stays the browser's zoom)
+    e.preventDefault();
+    wheelAcc += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+    if (Math.abs(wheelAcc) < 50) return;   // (a notch of a mouse wheel is a step; a touchpad's glide adds up to one)
+    const up = wheelAcc < 0; wheelAcc = 0;
+    let i = DREAM_LEVELS.indexOf(dreamLevel);
+    if (!dreaming) {
+      if (!up) return;
+      dreaming = true; i = 0;
+    } else if (up) i = Math.min(DREAM_LEVELS.length - 1, i + 1);
+    else if (i === 0) { dreaming = false; flash('awake'); return; }
+    else i--;
+    dreamLevel = DREAM_LEVELS[i];
+    flash(dreamWords());
+    capture();
+  }, { passive: false });
   const gpuName = () => { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); };
   let flashTimer;
   function flash(text) {
@@ -264,7 +293,7 @@ async function boot() {
     // The dream comes only when you ask for it (Z). It used to come by itself after standing still a
     // while, so the painting would start to breathe and repaint with no sign that it was dreaming.
     // It deepens over a few seconds and, on waking, settles back a little faster.
-    const dTarget = dreaming ? 1 : 0;
+    const dTarget = dreaming ? dreamLevel : 0;
     dream += (dTarget - dream) * Math.min(1, dt * (dTarget > dream ? 0.35 : 0.9));
     if (dTarget === 0 && dream < 0.002) dream = 0; // fully awake: everything stops where it is
     if (debug.dream != null) dream = debug.dream;
@@ -297,11 +326,12 @@ async function boot() {
     const grade = tod.update(dreamT);
     sky.position.copy(camera.position);
     // fireflies and crows are not in the painting: they come with the dream
-    fireflies.userData.update(dreamT, player.pos, dream * (tod.night * 0.9 + 0.7));
-    crows.userData.update(dreamT, (1 - tod.night) * dream);
+    // (those two and the sound come no fuller beyond the full dream)
+    fireflies.userData.update(dreamT, player.pos, Math.min(1, dream) * (tod.night * 0.9 + 0.7));
+    crows.userData.update(dreamT, (1 - tod.night) * Math.min(1, dream));
     waterDeep.copy(grade.waterDeep); // water colour follows the mood
 
-    audio.update({ night: tod.night, day: tod.day, dream, wind: S.uWind.value.length(), speed: player.speed, height: player.pos.y });
+    audio.update({ night: tod.night, day: tod.day, dream: Math.min(1.5, dream), wind: S.uWind.value.length(), speed: player.speed, height: player.pos.y });
 
     camera.updateMatrixWorld();
     post.render(scene, camera, grade, { reveal, paint });
@@ -320,7 +350,7 @@ async function boot() {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-  window.__painting = { S, tod, player, post, camera, scene, debug, audio, view: VIEW, setScale: (s) => { scale = s; resize(); } };
+  window.__painting = { S, tod, player, post, camera, scene, debug, audio, view: VIEW, dreamLevel: () => dreamLevel, setScale: (s) => { scale = s; resize(); } };
 }
 
 boot().catch((e) => { console.error(e); fail('Something went wrong while stretching the canvas: ' + e.message); });

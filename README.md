@@ -27,6 +27,7 @@ A dedicated graphics card helps; resolution adapts automatically if the frame ra
 | **F** | fullscreen |
 | **1 2 3 4** | night, dawn, day, dusk |
 | **Z** | dream, and wake again |
+| **mouse wheel** | dream deeper (up) or lighter (down) |
 | **T** (hold) | let the hours pass |
 | **P** | lift the paint and see the 3D world beneath |
 | **M** | sound on / off |
@@ -34,8 +35,10 @@ A dedicated graphics card helps; resolution adapts automatically if the frame ra
 | **X** | back to the title |
 | **?** | all of the above |
 
-**Z** starts the dream; it stays while you walk, until you press Z again. Nothing else starts it,
-so whatever moves by itself is the dream. The hour holds at *The Starry Night* unless you change it
+**Z** starts the dream; it stays while you walk, until you press Z again. The mouse wheel sets how
+deep it goes, in eight steps from a light dream to three times the full one: turned up while awake it
+begins a light dream, and turned down past the lightest it wakes you. Nothing else starts it, so
+whatever moves by itself is the dream. The hour holds at *The Starry Night* unless you change it
 (1-4, or hold T).
 
 ## Running it locally

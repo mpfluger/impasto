@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The mouse wheel sets how deep the dream goes, in eight steps from a light dream to three times the full
+  one: the sky turns faster, the hills heave higher, the colours drift further and the background bends
+  more round things. Turned up while awake it begins a light dream; turned down past the lightest it wakes
+  you. Z dreams and wakes at whatever depth the wheel last left (at first, the dream as before).
+
 - The cypress's umber lines draw its flames, as in the painting: they run round the edges of the flames, and
   the green strokes beside them are brushed along them. Its edge against the sky is drawn in the same broken
   umber, and its strokes are broader and longer, its darks lifted a little, as measured.
