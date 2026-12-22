@@ -299,7 +299,8 @@ async function boot() {
     if (debug.dream != null) dream = debug.dream;
     S.uDream.value = dream;
     // the dream's clocks: still while awake, quickening as the dream deepens, so nothing ever lurches
-    dreamT += dt * dream;
+    // (beyond the full dream the clock that moves things runs only a little faster: see dreamMove in glsl.js)
+    dreamT += dt * (dream <= 1 ? dream : 1 + (dream - 1) * 0.25);
     swirlT += dt * dream * 1.8;
     S.uSwirlT.value = swirlT;
     if (dream > 0.45 && !quoteShown && !hideUI) {

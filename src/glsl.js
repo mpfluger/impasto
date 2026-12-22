@@ -68,6 +68,10 @@ export const UNIFORMS = /* glsl */ `
 #define NLAMPS ${NLAMPS}
 uniform float uTime;
 uniform float uDream;
+// How far things move in a dream: as deep as the dream up to the full dream, and beyond it growing only
+// slowly (a quarter as fast), so a deep dream drifts further in colour without the hills and the picture
+// heaving and wobbling three times as far. (As main.js's dreamMove, which sets the dream's clock.)
+float dreamMove(){ return uDream <= 1.0 ? uDream : 1.0 + (uDream - 1.0) * 0.25; }
 uniform float uNight;
 uniform float uDay;
 uniform vec3 uLightDir;

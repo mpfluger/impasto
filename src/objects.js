@@ -95,7 +95,7 @@ function buildTerrain(S, world) {
       // as at rest, so the ranges stay joined where one meets the next; the land you walk on never moves.)
       vec3 L = aHill.xyz; float g = aHill.w;
       float ang = atan(p.z, p.x);
-      vec3 sw = 1.0 + uDream * 0.3 * sin(uTime * vec3(0.23, 0.17, 0.11) + ang * vec3(2.0, -3.0, 1.0) + vec3(0.0, 2.1, 4.2));
+      vec3 sw = 1.0 + dreamMove() * 0.3 * sin(uTime * vec3(0.23, 0.17, 0.11) + ang * vec3(2.0, -3.0, 1.0) + vec3(0.0, 2.1, 4.2));
       float hm = max(g, max(L.x, max(L.y, L.z)));
       p.y += (max(g, max(L.x * sw.x, max(L.y * sw.y, L.z * sw.z))) - hm) * smoothstep(370.0, 430.0, length(p.xz)) * aMove;
       // (which range this is, for its colour)
@@ -555,7 +555,7 @@ function buildCypresses(S, world) {
       vec3 w = ip + M * position;
       vRest = w;
       float sway = sin(uTime * 0.6 + rnd * 6.0) * 0.4 + snoise(vec3(ip.xz * 0.02, uTime * 0.15));
-      w.xz += (uWind * (sway * 0.5 + 0.4)) * h * h * sy * 0.025 * (1.0 + uDream * 1.3);
+      w.xz += (uWind * (sway * 0.5 + 0.4)) * h * h * sy * 0.025 * (1.0 + dreamMove() * 1.3);
       vW = w; vN = normalize(M * (normal / vec3(sx * sx, sy * sy, sx * sx))); vT = normalize(M * aTan);
       vH = h; vRnd = rnd; vInfo = aInfo;
       vRound = M * vec3(aRound.x, 0.0, 0.0); vRoundV = M * vec3(0.0, aRound.y / sy, 0.0);   // metres per step across, and up, the canvas
@@ -796,7 +796,7 @@ function buildOlives(S, world) {
       vRest = w.xyz; vScl = length(instanceMatrix[0].xyz); vCrown = (instanceMatrix * vec4(0.0, 3.3, 0.0, 1.0)).xyz;
       vec3 ip = instanceMatrix[3].xyz;
       float sway = snoise(vec3(ip.xz * 0.05, uTime * 0.2));
-      w.xz += uWind * (0.15 + 0.25 * sway) * aPart * max(position.y - 1.2, 0.0) * 0.3 * (1.0 + uDream * 0.9);
+      w.xz += uWind * (0.15 + 0.25 * sway) * aPart * max(position.y - 1.2, 0.0) * 0.3 * (1.0 + dreamMove() * 0.9);
       vW = w.xyz; vN = normalize(mat3(instanceMatrix) * normal); vPart = aPart;
       gl_Position = projectionMatrix * viewMatrix * w;
     }`, /* glsl */ `
@@ -1251,7 +1251,7 @@ function pointsMaterial(S, isGlow) {
       ${isGlow ? '' : `
       // flowers nod in slow waves of wind
       float gust = snoise(vec3(p.xz * 0.035 - uWind * uTime * 0.4, uTime * 0.05));
-      p.xz += uWind * (0.06 + 0.1 * gust) * (1.0 + uDream * 0.5);
+      p.xz += uWind * (0.06 + 0.1 * gust) * (1.0 + dreamMove() * 0.5);
       vec2 away = p.xz - uPlayer.xz; float dp = length(away);
       p.xz += away / max(dp, 0.01) * smoothstep(1.4, 0.2, dp) * 0.5;`}
       vec4 mv = viewMatrix * vec4(p, 1.0);

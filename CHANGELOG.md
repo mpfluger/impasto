@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A deep dream heaves and wobbles less: beyond the full dream, how far and how fast the hills roll and the
+  picture sways and bends grows only a quarter as fast as the dream deepens (at three times the full dream,
+  half a second changes about a third as much of the picture as before), and the outlines' ripple is a third
+  as large. The colours still drift as far. Up to the full dream nothing changes.
+
 - Deeper than the full dream, the outlines themselves waver: round anything standing in front of something
   farther off the picture ripples in quicker, finer waves, growing as you dream deeper (at the full dream
   and below, nothing changes).

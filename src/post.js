@@ -60,7 +60,7 @@ export class Post {
           float id0 = floor(c0.a);
           if (uPaintOn < 0.5){ gl_FragColor = vec4(c0.rgb, id0); gSeed = vec4(0.5); return; }
           int ii = int(clamp(id0, 0.0, 15.0));
-          float L = uLen[ii] * uRes.y * (1.0 + uDream * 0.45);
+          float L = uLen[ii] * uRes.y * (1.0 + (uDream <= 1.0 ? uDream : 1.0 + (uDream - 1.0) * 0.25) * 0.45);   // (beyond the full dream, stretching slowly: see dreamMove)
           const int N = 6;
           vec2 stepUv = vec2(L / float(N)) / uRes;
           vec3 acc = c0.rgb; float accA = f0.z; float wsum = 1.0;
@@ -404,7 +404,8 @@ export class Post {
           float az = atan(vdir.x, vdir.z), el = asin(clamp(vdir.y, -1.0, 1.0));
           // the slow, broad waves of the first version: the picture sways rather than wiggles
           vec2 ripple = vec2(sin(el * 8.5 + 2.0 * az + uTime * 0.7), cos(5.0 * az + el * 1.5 + uTime * 0.6));
-          float amp = 0.0046 * uDream * (0.6 + 0.7 * toSide);
+          float dMove = uDream <= 1.0 ? uDream : 1.0 + (uDream - 1.0) * 0.25;   // (see dreamMove in glsl.js: beyond the full dream the picture sways only a little further)
+          float amp = 0.0046 * dMove * (0.6 + 0.7 * toSide);
           vec2 uv = vUv + ripple * amp;
           // In a dream the background flows around things: near the outline of anything standing nearer, what lies
           // behind is gently pushed away from it and swirled along it, slowly breathing. The object itself
@@ -430,15 +431,15 @@ export class Post {
           // wobble; it comes back only when you dream deeper than the full dream, growing with it)
           float deep = clamp(uDream - 1.0, 0.0, 2.0);
           if (deep > 0.0 && edgeR > 0.0){
-            vec2 wob = vec2(sin(el * 26.0 + 3.0 * az + uTime * 1.3), cos(el * 7.0 - 11.0 * az + uTime * 1.1));
-            uv += wob * edgeR * deep * 6.0 * pxs;
+            vec2 wob = vec2(sin(el * 26.0 + 3.0 * az + uTime * 0.8), cos(el * 7.0 - 11.0 * az + uTime * 0.7));
+            uv += wob * edgeR * deep * 2.0 * pxs;   // (at most 4 px at 1080p: at 12 it was too much)
           }
           float tl = length(toward);
           if (tl > 1e-3){
             vec2 nrmT = toward / tl, along = vec2(-nrmT.y, nrmT.x);
             float breathe = 0.65 + 0.35 * sin(uTime * 0.7 + dHere * 0.03);
             float swirl = sin(uTime * 0.45 + dHere * 0.02 + 2.0 * az);
-            float strength = smoothstep(0.0, 1.2, tl) * 19.0 * min(uDream, 2.0) * breathe;   // (deeper than twice the full dream it bent further than it looks, and folded)
+            float strength = smoothstep(0.0, 1.2, tl) * 19.0 * dMove * breathe;
             uv += (-nrmT * 0.8 + along * swirl * 0.9) * strength * pxs;
           }
           vec2 px = 1.0 / uRes;
