@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Deeper than the full dream, the outlines themselves waver: round anything standing in front of something
+  farther off the picture ripples in quicker, finer waves, growing as you dream deeper (at the full dream
+  and below, nothing changes).
+- The hills' strokes come down their faces toward you, slanting up to the right, as painted, and run along
+  the outline only right under each ridge; they are finer, much the same width near and far, and nearly
+  straight, and the hills' blues are more saturated and less violet, as measured on MoMA's photograph.
+- Each star's disc is one flat dab of yellow with an orange dot at its heart, as painted, where ring
+  strokes had carried the disc's paint round and lost the dot.
+- Darker patches in the sky, as painted: the blue deepens to a near-black ultramarine left of the moon and
+  high up left of the great spiral, and the sky high up is a violet-tinged ultramarine with fewer pale
+  streaks, where it was cyan.
+
 - The mouse wheel sets how deep the dream goes, in eight steps from a light dream to three times the full
   one: the sky turns faster, the hills heave higher, the colours drift further and the background bends
   more round things. Turned up while awake it begins a light dream; turned down past the lightest it wakes

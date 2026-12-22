@@ -11,7 +11,7 @@ float vnoise2(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 
 // Per material id. LEN: how far the brush drags colour (fraction of screen height).
 // WID: brush width relative to the spacing of stroke centres. JIT: how differently each stroke is mixed.
 //            sky   land  (2)   cyp   olive trunk wall  roof  water glow  crow  flower
-const LEN = [0.085, 0.06, 0.034, 0.05, 0.042, 0.03, 0.036, 0.034, 0.07, 0.012, 0.004, 0.008, 0.03, 0.03, 0.012, 0.03];
+const LEN = [0.085, 0.06, 0.034, 0.05, 0.042, 0.03, 0.036, 0.034, 0.07, 0.012, 0.004, 0.008, 0.03, 0.03, 0.012, 0.003];
 const WID = [1.45, 1.35, 1.0, 1.2, 1.15, 1.05, 1.05, 1.05, 1.3, 1.0, 1.0, 1.0, 1.1, 1.1, 1.1, 1.1]; // overlapping, so the canvas is always covered
 const JIT = [0.85, 1.0, 1.0, 1.0, 1.0, 0.8, 0.5, 0.7, 0.9, 0.25, 0.15, 0.35, 0.8, 0.8, 0.8, 0.8];
 
@@ -149,6 +149,7 @@ export class Post {
           // flowers are single blobs of paint; glows and crows are thin, flat touches
           if (ii == 11){ gl_FragColor = vec4(c0.rgb, 0.3 + 0.7 * sqrt(clamp(s0.x / 0.96, 0.0, 1.0))); return; }
           if (ii == 9 || ii == 10){ gl_FragColor = vec4(c0.rgb, 0.3); return; }
+          if (ii == 15){ gl_FragColor = vec4(c0.rgb, 0.5 + 0.1 * s0.x); return; }   // a star's disc, one flat dab with its orange heart
           if (ii == 14){ gl_FragColor = vec4(c0.rgb, clamp(s0.x, 0.2, 0.9)); return; }   // the cypress's umber lines, each one stroke, its relief its own
 
           dirMode = ii == 0 ? 0 : 1;
@@ -236,7 +237,7 @@ export class Post {
               float y = dot(v, dc), x = dot(v, vec2(-dc.y, dc.x));
               x -= y * (dc.x * dp.y - dc.y * dp.x) * 0.5;        // bend a little with the field
               // and each stroke has its own curve: some straight, some bowed like a comma
-              float curv = (r4 - 0.5) * 1.1 / Ls;
+              float curv = (r4 - 0.5) * (ii == 1 ? 0.4 : 1.1) / Ls;   // (the land's and hills' nearly straight dashes, as painted)
               x -= y * y * curv;
               // the cypress's sway in an S, like the flames they draw
               if (ii == 3) x -= y * y * y * (r1 - 0.5) * 1.2 / (Ls * Ls);
@@ -411,6 +412,7 @@ export class Post {
           vec2 pxs = 1.0 / uRes * (uRes.y / 1080.0);
           float dHere = linD(vUv);
           vec2 toward = vec2(0.0);
+          float edgeR = 0.0;   // how near an outline this is, on either side of it (for the deep dream's wavering outlines)
           if (uDream > 0.0) for (int k = 0; k < 8; k++){
             float a = float(k) * 0.7854;
             vec2 dir = vec2(cos(a), sin(a));
@@ -419,7 +421,17 @@ export class Post {
               float dn = linD(vUv + dir * rad * pxs);
               float occ = smoothstep(0.06, 0.3, (dHere - dn) / dHere);   // a nearer thing lies that way
               toward += dir * occ * (j == 0 ? 0.5 : (j == 1 ? 0.33 : 0.2));
+              edgeR = max(edgeR, smoothstep(0.06, 0.3, abs(dHere - dn) / min(dHere, dn)) * (j == 0 ? 1.0 : (j == 1 ? 0.6 : 0.25)));
             }
+          }
+          // Deeper than the full dream, the outlines themselves waver: round anything standing in front of
+          // something farther off, on both sides of its edge, the picture ripples in quicker, finer waves,
+          // as in the first version of the dream (taken out there because it made strokes near outlines
+          // wobble; it comes back only when you dream deeper than the full dream, growing with it)
+          float deep = clamp(uDream - 1.0, 0.0, 2.0);
+          if (deep > 0.0 && edgeR > 0.0){
+            vec2 wob = vec2(sin(el * 26.0 + 3.0 * az + uTime * 1.3), cos(el * 7.0 - 11.0 * az + uTime * 1.1));
+            uv += wob * edgeR * deep * 6.0 * pxs;
           }
           float tl = length(toward);
           if (tl > 1e-3){

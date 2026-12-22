@@ -181,7 +181,7 @@ function buildTerrain(S, world) {
       mcol = mix(mcol, mix(vec3(0.13, 0.19, 0.44), vec3(0.14, 0.2, 0.32), uNight), smoothstep(0.0, -0.5, ridge) * 0.6);
       mcol = mix(mcol, mix(vec3(0.55, 0.64, 0.88), vec3(0.5, 0.62, 0.6), uNight), smoothstep(0.5, 0.9, ridge) * smoothstep(0.6, 0.9, sy) * 0.5);
       // and, as in the painting, light blue strokes running along them, so they roll rather than lie flat
-      mcol = mix(mcol, mix(vec3(0.5, 0.64, 0.95), vec3(0.48, 0.66, 0.78), uNight), smoothstep(0.72, 0.95, sy) * smoothstep(0.1, 0.5, ridge + 0.4) * 0.7);
+      mcol = mix(mcol, mix(vec3(0.5, 0.64, 0.95), vec3(0.48, 0.66, 0.78), uNight), smoothstep(0.72, 0.95, sy) * smoothstep(0.1, 0.5, ridge + 0.4) * 0.45);
       // Each range in its own colour, as painted (measured on MoMA's photograph): the far hills at the left a
       // lighter teal-blue (#356079), the hill left of the spire indigo (#293255) with strong blue, the rounded
       // hill right of it mid blue, the long ridge in front at the right a cobalt (#2d4b75, #46647a); the big hill
@@ -200,6 +200,8 @@ function buildTerrain(S, world) {
       mcol = mix(mcol, mix(vec3(0.2, 0.33, 0.66), vec3(0.34, 0.5, 0.66), smoothstep(0.75, 0.95, sx)), vLay.x * outV);
       mcol = mix(mcol, mix(vec3(0.27, 0.3, 0.55), vec3(0.12, 0.3, 0.58), smoothstep(0.6, 0.85, sx)), vLay.y * outV);
       mcol = mix(mcol, mix(vec3(0.27, 0.4, 0.58), vec3(0.46, 0.68, 0.72), smoothstep(0.7, 0.92, sx)), vLay.z * outV);
+      // (by night their blues saturated, as measured: #254775 deep, #3a5c78 and #506f85 lighter, not greyed lilac)
+      mcol = mix(vec3(dot(mcol, vec3(0.299, 0.587, 0.114))), mcol, 1.0 + 0.35 * uNight) * mix(vec3(1.0), vec3(0.87, 1.02, 0.91), uNight);   // (and toward teal: they came out violet)
       base = mix(base, mcol * (1.0 - 0.4 * uNight), mt);   // the hills stand darker than the night sky
       // and the high hill under the moon is nearly black-blue, as Vincent painted it
       // (only the big hill on the painting's right, behind the long ridge in front of it)
@@ -211,18 +213,30 @@ function buildTerrain(S, world) {
       vec3 rightW = vec3(-VIEW_FWD.y, 0.0, VIEW_FWD.x);
       T = normalize(mix(T, normalize(T * sign(dot(T, rightW) + 1e-4) + vec3(0.0, 0.75, 0.0)), mt * inView));
       T = normalize(T - n * dot(T, n) + vec3(1e-5));
-      // Each range of hills brushed along its own outline, as painted: the strokes on a hill run with the
-      // ridge above it, rising and falling with it, so it reads as a form rather than ploughed in level
-      // lines (laid on the hill's face where they look the way its ridge runs: see horizonAt in world.js)
+      // Each range of hills brushed as painted (measured on MoMA's photograph): right under its own ridge
+      // the strokes run along the outline, rising and falling with it; below that they come down the
+      // hill's face toward you, slanting up to the right, square to the ridge above and leaning with it, so
+      // the hill reads as a rounded form (see horizonAt in world.js). (Run along the ridge all the way down,
+      // the hills were ploughed in level lines; along each spot's own fall line, the bumps of the land
+      // turned every stroke its own way.)
       float rng = vLay.x + vLay.y + vLay.z;
       if (mt * rng > 0.01){
         vec4 ch = vLay.x > 0.5 ? vec4(0, 1, 0, 0) : (vLay.y > 0.5 ? vec4(0, 0, 1, 0) : vec4(0, 0, 0, 1));
         vec3 Vd = normalize(vW - cameraPosition), Wd = skylineTangent(Vd, ch);
         vec3 Ts = cross(n, cross(Vd, Wd));
         if (dot(Ts, Wd) < 0.0) Ts = -Ts;
-        T = normalize(mix(T, normalize(Ts + vec3(1e-5)), mt * rng));
+        Ts = normalize(Ts + vec3(1e-5));
+        float below = horizonAt(atan(Vd.x, Vd.z), ch) - asin(clamp(Vd.y, -1.0, 1.0));   // (how far under its ridge, in angle)
+        vec3 Th = normalize(mix(normalize(vec3(0.0, 1.0, 0.0) + Ts * 0.9), Ts, smoothstep(0.045, 0.012, below)));
+        T = normalize(mix(T, Th, mt * rng));
       }
-      strokeCellAlong(vRest, vW, dist, T, 6.0);   // long strokes, side by side
+      // (the hills' strokes finer than the land's, as measured: some 0.3% of the canvas wide)
+      float sDist = dist * mix(1.0, 0.8, mt);
+      strokeCellAlong(vRest, vW, sDist, T, 6.0);   // long strokes, side by side
+      // The hills' strokes all much the same width near and far, as painted: not stepping between one size
+      // and twice it with distance, as the land's do, but each drawn at the size its distance calls for
+      // (its centres still laid at the stepped spacing, so none slides as you walk)
+      { float sc = strokeScale(vRest, vW, sDist); gS.w *= mix(1.0, exp2(log2(max(sDist * uStrokeWorld, 1e-4))) / sc, mt * 0.85); }
       float ao = 1.0 - R.a * 0.62;
       vec3 col = shadeLit(base, n, ao);
       // the far hills turn away from the moon, but the painting gives them their blues all the same

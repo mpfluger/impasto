@@ -425,7 +425,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   col = mix(col, uSkyTop, smoothstep(0.34, 0.85, hc));   // (as measured: deep ultramarine only high up, teal in the middle)
   // by night, the ground of the sky in the blues measured on MoMA's photograph: a greyed cobalt, a little
   // deeper and more ultramarine high up
-  col = mix(col, mix(vec3(0.15, 0.42, 0.55), vec3(0.13, 0.32, 0.58), smoothstep(0.34, 0.85, hc)), uNight);
+  col = mix(col, mix(vec3(0.15, 0.42, 0.55), vec3(0.2, 0.29, 0.47), smoothstep(0.32, 0.62, hc)), uNight);   // (high up a violet-tinged ultramarine, #3b547e, measured at the canvas's top)
   vec2 dxz = normalize(d.xz + vec2(1e-5));
   float sunAz = max(0.0, dot(dxz, normalize(uSunDir.xz + vec2(1e-5))));
   col = mix(col, uSunCol, pow(sunAz, 5.0) * (1.0 - smoothstep(0.0, 0.45, hc)) * uSunAmt * 0.45);
@@ -482,7 +482,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
   float sB = smoothstep(0.68, 0.98, s) * horizonFade;
   float sD = smoothstep(0.36, 0.1, s);
   float strandAmt = 1.0 - uCloudAmt * 0.6;
-  col = mix(col, uSwirlA, sA * 0.78 * strandAmt);
+  col = mix(col, uSwirlA, sA * 0.78 * strandAmt * (1.0 - 0.4 * smoothstep(0.38, 0.62, hc) * uNight));   // (fewer pale streaks high up)
   col = mix(col, uSwirlB, sB * 0.75 * strandAmt);
   col = mix(col, col * 0.75, sD * (0.4 - 0.15 * uNight) * (1.0 - 0.7 * big));
   col = mix(col, vec3(0.16, 0.23, 0.43), sD * 0.45 * uNight * (1.0 - 0.7 * big));   // (by night its darks are ultramarine, as measured, not grey-teal)
@@ -498,6 +498,23 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
     sp = mix(sp, vec3(0.36, 0.51, 0.6), smoothstep(0.48, 0.7, x));
     sp = mix(sp, vec3(0.52, 0.6, 0.61), smoothstep(0.72, 0.95, x));   // (its palest a light grey-blue, #839c9f, not cyan)
     col = mix(col, sp, spW * 0.9 * (1.0 - uCloudAmt));
+  }
+
+  // Darker patches in the sky, as painted: here and there the blue deepens to a near-black ultramarine
+  // over a stretch of strokes (measured on MoMA's photograph, the share of dark strokes in a grid over the
+  // sky: left of the moon, and high up left of the great spiral). Beyond the canvas, a few such patches
+  // scattered by noise.
+  {
+    vec3 cq = uCanvasM * d; float pk = 0.0, inC = 0.0;
+    if (cq.z < -0.05){
+      vec2 uv = vec2(cq.x / -cq.z / uCanvasK.x + 0.5, uCanvasK.z - cq.y / -cq.z / uCanvasK.y);
+      vec2 a1 = (uv - vec2(0.7, 0.1)) / vec2(0.06, 0.05), a2 = (uv - vec2(0.255, 0.11)) / vec2(0.05, 0.045), a3 = (uv - vec2(0.375, 0.12)) / vec2(0.03, 0.03);
+      pk = exp(-dot(a1, a1)) + exp(-dot(a2, a2)) * 0.8 + exp(-dot(a3, a3)) * 0.6;
+      inC = smoothstep(-0.25, -0.05, uv.x) * smoothstep(1.25, 1.05, uv.x) * smoothstep(-0.3, -0.1, uv.y);
+    }
+    pk = mix(smoothstep(0.62, 0.82, fbm3(d * 2.4 + 40.0) * 0.5 + 0.5) * 0.8, pk, inC);
+    float pd = pk * smoothstep(0.35, 0.7, 0.5 + 0.5 * snoise(d * 26.0 + 5.0)) * (1.0 - big * 0.7);   // (broken up stroke by stroke)
+    col = mix(col, vec3(0.1, 0.17, 0.32), min(1.0, pd * 1.3) * 0.8 * uNight * (1.0 - uCloudAmt));
   }
 
   // the wave, in pale creams and light blues, broken by the strands, its strokes running along it
@@ -581,6 +598,9 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
         // (measured again: the halo's pale rings carry on out to near its edge, a third of it pale)
         float halo = smoothstep(1.2, 0.75, x) * tw;
         if (x < L.x + 0.22 && uStarAmt > 0.5) gSkyId = 13.0;      // its own patch of paint, so no sky stroke crosses it
+        // and its disc a flat dab of yellow with the orange dot at its heart, as painted: laid in ring strokes
+        // like the halo, the strokes took the disc's paint round with them and the dot vanished
+        if (x < L.x - 0.015 && uStarAmt > 0.5) gSkyId = 15.0;
         float rings = smoothstep(0.25, 0.75, 0.5 + 0.5 * cos(x * (11.0 + mod(float(j), 4.0)) + float(j)));
         vec3 hc = mix(ha, hb, rings * (1.0 - 0.5 * smoothstep(0.6, 1.0, x)));
         hc = mix(hc, hb, smoothstep(L.x + 0.2, L.x + 0.05, x) * 0.6);   // brightest close round the disc
@@ -589,7 +609,7 @@ vec3 skyShade(vec3 d, out vec3 tang, out vec3 wd, float t){
         hc *= 1.0 - 0.18 * uNight;                                        // (greyed a little by night, as painted)
         col = mix(col, hc, halo * uStarAmt);
         col = mix(col, starCore(L.y), smoothstep(L.x + 0.02, L.x - 0.02, x) * uStarAmt);
-        col = mix(col, mix(vec3(0.92, 0.5, 0.12), vec3(0.7, 0.54, 0.22), uNight), smoothstep(L.w, L.w - 0.04, x) * uStarAmt);
+        col = mix(col, mix(vec3(0.92, 0.5, 0.12), vec3(0.84, 0.46, 0.14), uNight), smoothstep(L.w, L.w - 0.03, x) * uStarAmt);   // (an orange dot, as in the photograph, not ochre)
         vec3 ct = cross(S.xyz, d); float cl2 = length(ct);
         if (cl2 > 1e-5) tang += ct / cl2 * flowW(smoothstep(1.2, 0.55, x) * 8.0 * uStarAmt);
       }
